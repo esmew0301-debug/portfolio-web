@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { experience, person, playgroundProjects, selectedWork, webDesign } from "@/lib/content";
+import { useEffect, useRef, useState } from "react";
+import { experience, interactiveProjects, person, playgroundProjects, selectedWork, webDesign } from "@/lib/content";
 import { CreativeCTA } from "./creative-cta";
 
 // Homepage after zegzulka.com, on black: a fixed top bar (name with "Work" under it on the left, Experience and
@@ -23,6 +23,8 @@ type Tile = {
   box: [number, number, number, number];
   /** object-position for the crop. */
   focus?: string;
+  /** Live interactive project: opens `href` in a new tab and shows "Try Out" on hover. */
+  external?: boolean;
 };
 
 const nio = selectedWork[0];
@@ -32,6 +34,7 @@ const mag = selectedWork[3];
 const vegan = playgroundProjects[0];
 const loreal = playgroundProjects[1];
 const tequila = webDesign[0];
+const [oceanDive, mahjong] = interactiveProjects;
 
 // The composition (gap 0.6): left column NIO / L'Oréal + RIMAC / Magazine / Trip, right column End of an Era / Tequila /
 // Vegan Kitchen, with band edges offset so they interlock.
@@ -45,15 +48,63 @@ const TILES: Tile[] = [
   { title: loreal.title, href: loreal.href, image: "/images/loreal/card-box-v5.jpg", alt: "L'Oréal Men Duo Uniskin gift box (white) with the foundation and cleansing oil, on black", box: [0, 34.6, 25.7, 26] },
   // UC San Diego RIMAC: shown for reference only (no case study yet), so it is not a link.
   { title: "RIMAC", company: "UC San Diego", image: "/images/rimac/cover-v2.jpg", alt: "UC San Diego RIMAC app on a phone held in one hand: treadmill availability, busy hours and events", box: [26.3, 34.6, 25.7, 26], focus: "50% 40%" },
+  // Interactive projects: a new bottom band (same gap; height 26 like L'Oréal / RIMAC, close to the ~1.9:1 recordings).
+  { title: oceanDive.title, href: oceanDive.href, image: oceanDive.poster, video: oceanDive.video, alt: oceanDive.alt, box: [0, 129.4, 52, 26], external: true },
+  { title: mahjong.title, href: mahjong.href, image: mahjong.poster, video: mahjong.video, alt: mahjong.alt, box: [52.6, 129.4, 47.4, 26], external: true },
 ];
-const HEIGHT = 128.8;
+const HEIGHT = 155.4;
+
+// Interactive covers stop on their poster frame for people who prefer reduced motion.
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  return reduced;
+}
+
+function CoverVideo({ t }: { t: Tile }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (reduced) {
+      v.pause();
+      v.currentTime = 0;
+    } else {
+      v.play().catch(() => {});
+    }
+  }, [reduced]);
+  return (
+    <video
+      ref={ref}
+      src={t.video}
+      poster={t.image}
+      autoPlay={!reduced}
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      aria-label={t.alt}
+      className="h-full w-full object-cover"
+      style={{ objectPosition: t.focus }}
+    />
+  );
+}
 
 function Cover({ t, className, style }: { t: Tile; className?: string; style?: React.CSSProperties }) {
   const body = (
     <>
       {/* the media insets a little on hover, like the reference */}
       <div className="absolute inset-0 transition-[inset] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:inset-[6px]">
-        {t.video ? (
+        {t.video && t.external ? (
+          <CoverVideo t={t} />
+        ) : t.video ? (
           <video
             src={t.video}
             poster={t.image}
@@ -75,12 +126,21 @@ function Cover({ t, className, style }: { t: Tile; className?: string; style?: R
       <div className="pointer-events-none absolute bottom-[14px] left-[14px] flex flex-wrap gap-1.5 opacity-100 transition-opacity duration-300 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100">
         <span className="bg-black px-2.5 py-1.5 text-[13px] leading-none text-white">{t.title}</span>
         {t.company && t.company !== t.title && <span className="bg-black px-2.5 py-1.5 text-[13px] leading-none text-white/70">{t.company}</span>}
+        {t.external && <span className="bg-black px-2.5 py-1.5 text-[13px] leading-none text-white/70">Try Out</span>}
       </div>
     </>
   );
   const cls = `group relative block overflow-hidden bg-[#111] ${className ?? ""}`;
   return t.href ? (
-    <a href={t.href} data-cursor="view" className={cls} style={style}>
+    <a
+      href={t.href}
+      data-cursor="view"
+      data-cursor-label={t.external ? "Try Out" : undefined}
+      aria-label={t.external ? `${t.title}: try it out (opens in a new tab)` : undefined}
+      {...(t.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className={cls}
+      style={style}
+    >
       {body}
     </a>
   ) : (

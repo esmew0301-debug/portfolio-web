@@ -11,6 +11,7 @@ export const person = {
   schoolEmail: "siw056@ucsd.edu",
   phone: "858-361-7845",
   linkedin: "https://www.linkedin.com/in/sihan-wangabcd333/?isSelfProfile=true",
+  github: "https://github.com/esmew0301-debug",
   avatar: "/images/avatar.jpg",
   status: "Cognitive Science @ UC San Diego",
 };
@@ -234,6 +235,25 @@ export const webDesign = [
   },
 ];
 
+// Interactive projects: the homepage card opens the live site in a new tab (no case study).
+// Card videos are web encodes of the user's screen recordings (reference/interactive/*.mov, outside site/), 1440 wide, 30 fps, no audio.
+export const interactiveProjects = [
+  {
+    title: "Ocean Dive",
+    href: "https://bubbledive-sage.vercel.app/",
+    video: "/videos/ocean_dive_card.mp4",
+    poster: "/images/ocean-dive/card-poster.jpg",
+    alt: "Ocean Dive: a pixel-art ocean quiz game where players choose Host or Player",
+  },
+  {
+    title: "Mahjong Together",
+    href: "https://mahjongtogether.vercel.app/",
+    video: "/videos/mahjong_together_card.mp4",
+    poster: "/images/mahjong/card-poster.jpg",
+    alt: "Mahjong Together: watch a game or play Sichuan Mahjong together online",
+  },
+];
+
 // Images that flash along the cursor path in the hero.
 export const trailImages = [
   "/images/trail-01.jpg",
@@ -261,6 +281,13 @@ export const footerConnect = [
   { label: "LinkedIn", href: person.linkedin, external: true },
   { label: "Email", href: `mailto:${person.email}`, external: false },
   { label: "Portfolio", href: figma.tripPlanner, external: true },
+];
+
+// Site footer: text links only.
+export const footerLinks = [
+  { label: "Gmail", href: `mailto:${person.email}` },
+  { label: "GitHub", href: person.github },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/sihan-wangabcd333/" },
 ];
 
 // Homepage "Experience" view (same entries as the Experiment page, newest first).

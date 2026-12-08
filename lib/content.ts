@@ -25,10 +25,10 @@ export const figma = {
     "https://www.figma.com/design/xrn8Ye8h9ucJhsSwJPvmwl/%E4%BD%9C%E5%93%81%E9%9B%86?node-id=0-1&t=GpPrJvQZCYIB83FG-1",
   veganKitchen:
     "https://www.figma.com/design/iFORJBARqgkcdyO3WLr4YV/Final?node-id=110-1065&t=qYWwM8Wmt5ze4762-1",
-  // TODO(Sihan): replace with the full low-fidelity flow link; until then it opens the main Trip Planning file.
-  tripWireframes:
-    "https://www.figma.com/design/xrn8Ye8h9ucJhsSwJPvmwl/%E4%BD%9C%E5%93%81%E9%9B%86?node-id=0-1&t=GpPrJvQZCYIB83FG-1",
 };
+
+// The AI Trip Planning project is shown as its live, interactive in-car demo instead of a case study.
+export const tripPlanningLiveDemo = "https://ai-trip-planning-eta.vercel.app/";
 
 export type NavLink = {
   label: string;
@@ -158,11 +158,11 @@ export const selectedWork: WorkItem[] = [
     title: "AI-Powered Automotive Trip Planning",
     description:
       "A concept for an AI trip planner that builds multi-stop trips from what drivers want to do, across phone and car.",
-    // Card cover: the car + phone UIs on a licensed interior photo (tools/trip_cover_composite.py).
-    // "Curious to see more?" cards on the other case studies (the homepage card plays the video instead).
     image: "/images/trip-planner-more.jpg",
     alt: "AI trip-planning experience on an in-vehicle display, with the mobile companion app and a destination card",
-    href: "/work/ai-trip-planning",
+    // No case study: the card opens the deployed, fully interactive demo (old /work/ai-trip-planning links redirect
+    // there, see next.config.ts).
+    href: tripPlanningLiveDemo,
     // Homepage card only (the case-study hero is separate): web encode of animo-parallax-totem-2160p.mp4
     // (the 934 MB original stays with the user; not copied into reference/ for disk space), 1440x1080, 30 fps, no audio.
     video: "/videos/trip_planner_animo_totem.mp4",

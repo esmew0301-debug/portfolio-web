@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { experience, interactiveProjects, person, playgroundProjects, selectedWork, webDesign } from "@/lib/content";
+import { ArrowUpRight } from "lucide-react";
 import { CreativeCTA } from "./creative-cta";
 
 // Homepage after zegzulka.com, on black: a fixed top bar (name with "Work" under it on the left, Experience and
@@ -26,8 +27,12 @@ type Tile = {
   phoneRatio?: number;
   /** Tiles sharing a key sit side by side on phones too (widths and height from their desktop boxes). */
   phoneRow?: string;
-  /** Live interactive project: opens `href` in a new tab and shows "Try Out" on hover. */
+  /** Live interactive project: opens `href` in a new tab and shows `cta` (default "Try Out") on hover. */
   external?: boolean;
+  /** Hover label for external tiles, e.g. "Live Demo". */
+  cta?: string;
+  /** Show a small external-link arrow after the label. */
+  ctaIcon?: boolean;
 };
 
 const nio = selectedWork[0];
@@ -55,7 +60,7 @@ const TILES: Tile[] = [
   { title: "Tequila Brand Website", company: "Posse.io", href: tequila.href, image: tequila.poster, video: tequila.video, alt: tequila.alt, box: [55.6, 60, 44.4, 29] },
   { title: "Magazine Platform", company: "Posse.io", href: mag.href, image: mag.poster ?? mag.image, video: mag.video, alt: mag.alt, box: [0, 68.8, 55, 36] },
   { title: vegan.title, href: vegan.href, image: vegan.image, alt: "Val's Vegan Kitchen app on a phone held in two hands", box: [55.6, 89.6, 44.4, 33.5], focus: "50% 46%", phoneRatio: 1.33 },
-  { title: trip.label, href: trip.href, image: "/images/trip-planning/card-interior.jpg", alt: "The AI trip planner on a car's centre screen at night, showing a multi-stop route", box: [0, 105.4, 55, 41.9] },
+  { title: trip.label, href: trip.href, image: "/images/trip-planning/card-interior.jpg", alt: "The AI trip planner's live in-car interface on a car's centre screen at night: a planned La Jolla day trip with stops and route", box: [0, 105.4, 55, 41.9], external: true, cta: "Live Demo", ctaIcon: true },
   { title: mahjong.title, href: mahjong.href, image: mahjong.poster, video: mahjong.video, alt: mahjong.alt, box: [55.6, 123.7, 44.4, 23.6], external: true },
 ];
 const HEIGHT = 147.3;
@@ -143,7 +148,12 @@ function Cover({ t, className, style }: { t: Tile; className?: string; style?: R
       <div className="pointer-events-none absolute bottom-[14px] left-[14px] flex flex-wrap gap-1.5 opacity-100 transition-opacity duration-300 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100">
         <span className="bg-black px-2.5 py-1.5 text-[13px] leading-none text-white">{t.title}</span>
         {t.company && t.company !== t.title && <span className="bg-black px-2.5 py-1.5 text-[13px] leading-none text-white/70">{t.company}</span>}
-        {t.external && <span className="bg-black px-2.5 py-1.5 text-[13px] leading-none text-white/70">Try Out</span>}
+        {t.external && (
+          <span className="inline-flex items-center gap-1 bg-black px-2.5 py-1.5 text-[13px] leading-none text-white/70">
+            {t.cta ?? "Try Out"}
+            {t.ctaIcon && <ArrowUpRight aria-hidden className="h-3 w-3" strokeWidth={1.75} />}
+          </span>
+        )}
       </div>
     </>
   );
@@ -152,8 +162,8 @@ function Cover({ t, className, style }: { t: Tile; className?: string; style?: R
     <a
       href={t.href}
       data-cursor="view"
-      data-cursor-label={t.external ? "Try Out" : undefined}
-      aria-label={t.external ? `${t.title}: try it out (opens in a new tab)` : undefined}
+      data-cursor-label={t.external ? (t.cta ?? "Try Out") : undefined}
+      aria-label={t.external ? `${t.title}: ${(t.cta ?? "Try it out").toLowerCase()} (opens in a new tab)` : undefined}
       {...(t.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className={cls}
       style={style}

@@ -773,8 +773,6 @@ html[data-case-theme="dark"] .case-sheet :is(
   img[src*="vegan%2Ffeedback-"],
   img[src*="leucadia/new-"],
   img[src*="leucadia%2Fnew-"],
-  img[src*="trip-planning/palette"],
-  img[src*="trip-planning%2Fpalette"],
   .edge-hairline
 ) { outline: 1px solid rgb(255 255 255 / 0.16); outline-offset: -1px; }
 

@@ -5,7 +5,7 @@ import { EOE_ANCHORS, EoeWorld, paintEoe } from "./eoe";
 import { DraftWorld, draftAnchors, paintDraft } from "./draft";
 import { EOE_JOURNEY } from "./eoe-journey";
 import { NIO_JOURNEY } from "./nio-journey";
-import { JourneyWorld, journeyCanvases, type JourneyDef } from "../journey/engine";
+import { JourneyWorld, journeySpread, type JourneyDef } from "../journey/engine";
 import { LA_COVER_ANCHORS, LA_COVER_VIEW, LaCoverWorld, NIO_COVER_ANCHORS, NIO_COVER_VIEW, NioCoverWorld, paintLaCover, paintNioCover, type CoverView } from "./previews";
 
 export type WorldDef = {
@@ -21,7 +21,7 @@ export type WorldDef = {
 };
 
 const journeyWorld = (def: JourneyDef): WorldDef => ({
-  paint: () => journeyCanvases(def).spread,
+  paint: () => journeySpread(def),
   Component: function Journey() {
     return <JourneyWorld def={def} />;
   },

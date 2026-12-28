@@ -401,6 +401,10 @@ export function cardGeometry(outline: Pt[], thickness: number) {
   const order = [...front, ...side, ...back];
   const P = new Float32Array(order.length * 3);
   const UV = new Float32Array(order.length * 2);
+  // which face each vertex belongs to (0 printed front, 1 cut edge, 2 back): one material draws all three
+  const F = new Float32Array(order.length);
+  F.fill(1, front.length, front.length + side.length);
+  F.fill(2, front.length + side.length);
   order.forEach((vi, i) => {
     const x = pos.getX(vi), y = pos.getY(vi), z = pos.getZ(vi);
     P[i * 3] = x;
@@ -412,6 +416,7 @@ export function cardGeometry(outline: Pt[], thickness: number) {
   const out = new THREE.BufferGeometry();
   out.setAttribute("position", new THREE.BufferAttribute(P, 3));
   out.setAttribute("uv", new THREE.BufferAttribute(UV, 2));
+  out.setAttribute("face", new THREE.BufferAttribute(F, 1));
   out.addGroup(0, front.length, 0);
   out.addGroup(front.length, side.length, 1);
   out.addGroup(front.length + side.length, back.length, 2);
@@ -443,6 +448,44 @@ export function printTexture(key: string, outline: Pt[], base: string, print?: P
   return t;
 }
 
+/*
+ * Print lifetimes. Every mounted card holds its print; a print no page uses moves to a recently-used pool so turning
+ * back is free, and beyond the pool's size the oldest are freed (GPU texture, canvas and its materials). Without this
+ * every page ever visited stayed in GPU memory: ~600 textures after one tour of the book.
+ */
+const refs = new Map<string, number>();
+const idle = new Set<string>(); // insertion order = least recently released first
+const IDLE_MAX = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches ? 120 : 360;
+export function retainPrint(key: string) {
+  refs.set(key, (refs.get(key) ?? 0) + 1);
+  idle.delete(key);
+}
+export function releasePrint(key: string) {
+  const n = (refs.get(key) ?? 1) - 1;
+  if (n > 0) return void refs.set(key, n);
+  refs.delete(key);
+  idle.delete(key);
+  idle.add(key);
+  while (idle.size > IDLE_MAX) {
+    const old = idle.values().next().value as string;
+    idle.delete(old);
+    const t = texCache.get(old);
+    if (!t) continue;
+    texCache.delete(old);
+    for (const [mk, m] of paperCache) {
+      if (m.map !== t) continue;
+      m.dispose();
+      paperCache.delete(mk);
+    }
+    const m = matCache.get(t);
+    if (m) {
+      m.dispose();
+      matCache.delete(t);
+    }
+    t.dispose();
+  }
+}
+
 let edgeMat: THREE.MeshLambertMaterial | null = null;
 let backMat: THREE.MeshLambertMaterial | null = null;
 export function edgeMaterial() {
@@ -459,6 +502,40 @@ export function printMaterial(t: THREE.Texture) {
     m = new THREE.MeshLambertMaterial({ map: t });
     matCache.set(t, m);
   }
+  return m;
+}
+
+/**
+ * One material for a whole card: the printed front, the cut edge and the back, told apart by the geometry's `face`
+ * attribute. A card is then one draw call in the colour pass and one in the shadow pass instead of three each, and
+ * every card shares one shader program. Looks identical to the three-material version (same Lambert shading).
+ */
+const paperCache = new Map<string, THREE.MeshLambertMaterial>();
+export function paperMaterial(front: THREE.Texture, edge = "#5b4331", back: string | "print" = "#e4d8c2") {
+  const key = `${front.uuid}|${edge}|${back}`;
+  let m = paperCache.get(key);
+  if (m) return m;
+  m = new THREE.MeshLambertMaterial({ map: front });
+  const edgeColor = { value: new THREE.Color(edge) };
+  const backColor = { value: new THREE.Color(back === "print" ? "#ffffff" : back) };
+  const backPrint = back === "print";
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.edgeColor = edgeColor;
+    sh.uniforms.backColor = backColor;
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float face;\nvarying float vFace;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFace = face;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 edgeColor;\nuniform vec3 backColor;\nvarying float vFace;")
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        if (vFace > 0.5 && vFace < 1.5) diffuseColor.rgb = edgeColor;
+        ${backPrint ? "" : "else if (vFace >= 1.5) diffuseColor.rgb = backColor;"}`,
+      );
+  };
+  m.customProgramCacheKey = () => (backPrint ? "paper-bp" : "paper");
+  paperCache.set(key, m);
   return m;
 }
 

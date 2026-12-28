@@ -4,10 +4,8 @@
 // UI state comes in as props; everything that moves runs on the frame loop so React only re-renders on page changes.
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import type { BookPage } from "@/lib/book-content";
@@ -17,7 +15,7 @@ import { HotspotContext, LeafContext, RiseContext, newRise, type HotspotApi, typ
 import { canvasTexture } from "./paper";
 import { WORLDS } from "./worlds";
 import { FoldOut } from "./journey/fold-out";
-import { JourneyContext, journeyCanvases, journeyEnd, newRuntime, type JourneyRuntime } from "./journey/engine";
+import { JourneyContext, journeyEnd, journeyPanel, newRuntime, type JourneyDef, type JourneyRuntime } from "./journey/engine";
 
 export type Phase = "closed" | "opening" | "open";
 
@@ -39,26 +37,85 @@ export type SceneProps = {
   milestone: number;
   onArrive: (i: number) => void;
   onDepart: () => void;
+  /** A turn to a page that wasn't built ahead of time: true while it is being built. */
+  onPreparing?: (preparing: boolean) => void;
 };
 
 
 
+/* ------------------------------------------------------------------ quality ----------------------------------------- */
+
+/**
+ * Rendering quality, measured on an M1 at 1440x900 (see tools/book_perf.mjs). The costly parts were fill-rate, not
+ * geometry: the multisampled lens target and the pixel ratio. Paper edges keep 4x MSAA everywhere; the pixel ratio is
+ * what adapts. Phones start lower (their screens are dense enough that 1.5x reads as sharp) and use a smaller shadow map.
+ */
+type Quality = { dprMax: number; dprMin: number; shadowMap: number; shadowRadius: number };
+function pickQuality(): Quality {
+  const touch = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+  const small = typeof screen !== "undefined" && Math.min(screen.width, screen.height) < 700;
+  return touch || small
+    ? { dprMax: 1.5, dprMin: 0.85, shadowMap: 1024, shadowRadius: 1.6 }
+    : { dprMax: 1.75, dprMin: 1, shadowMap: 2048, shadowRadius: 2.5 };
+}
+const DPR_STEP = 0.25;
+
+/**
+ * Keeps the frame inside its budget by stepping the pixel ratio: down when the median frame over ~1.5 s runs long,
+ * back up after a sustained stretch of headroom. The median ignores the one-off spikes of a page mounting.
+ */
+function AdaptiveResolution({ q }: { q: Quality }) {
+  const setDpr = useThree((s) => s.setDpr);
+  const st = useRef({ dpr: 0, buf: [] as number[], good: 0, cool: 0 });
+  useFrame((state, dt) => {
+    const k = st.current;
+    if (!k.dpr) k.dpr = Math.min(q.dprMax, window.devicePixelRatio || 1);
+    if (document.hidden || dt <= 0 || dt > 0.5) return;
+    k.buf.push(dt * 1000);
+    if (k.buf.length < 90) return;
+    const sorted = [...k.buf].sort((a, b) => a - b);
+    const med = sorted[sorted.length >> 1];
+    k.buf.length = 0;
+    if (k.cool > 0) return void k.cool--;
+    let next = k.dpr;
+    if (med > 21 && k.dpr > q.dprMin) next = Math.max(q.dprMin, k.dpr - DPR_STEP);
+    else if (med < 12.5 && k.dpr < Math.min(q.dprMax, window.devicePixelRatio || 1)) {
+      if (++k.good >= 3) next = Math.min(q.dprMax, k.dpr + DPR_STEP);
+    } else k.good = 0;
+    if (next !== k.dpr) {
+      k.dpr = next;
+      k.good = 0;
+      k.cool = 1; // let the new size settle before judging it
+      setDpr(next);
+      state.invalidate();
+    }
+  });
+  return null;
+}
+
 export default function BookScene(props: SceneProps) {
+  const [q] = useState(pickQuality);
   return (
     <Canvas
       shadows={{ type: THREE.PCFShadowMap }}
-      dpr={[1, 1.75]}
+      dpr={[q.dprMin, q.dprMax]}
       gl={{ antialias: false, powerPreference: "high-performance" }}
       camera={{ fov: 30, near: 0.5, far: 400, position: [4, 26, 22] }}
-      onCreated={({ gl }) => {
+      onCreated={({ gl, scene }) => {
         gl.toneMapping = THREE.NeutralToneMapping;
         gl.toneMappingExposure = 1.0;
+        // shader error checks query the driver on a program's first use, which on ANGLE/Metal waits for the native
+        // shader build (1.5 s on first opening the book). The shaders are fixed; keep the checks in development only.
+        gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
+        // ?perf: expose the renderer to the profiling script (draw calls, triangles, live GPU objects)
+        if (location.search.includes("perf")) Object.assign(window, { __bookGl: gl, __bookScene: scene });
       }}
       onPointerMissed={() => props.setHovered(null)}
       aria-hidden
     >
       <color attach="background" args={["#CFC5B5"]} />
-      <Lights />
+      <AdaptiveResolution q={q} />
+      <Lights q={q} />
       <Table />
       <Book {...props} />
       <TiltShift />
@@ -80,7 +137,7 @@ function lightFocus(camera: THREE.Camera) {
   return _focus;
 }
 
-function Lights() {
+function Lights({ q }: { q: Quality }) {
   const key = useRef<THREE.DirectionalLight>(null);
   const span = useRef(15);
   const { scene, camera } = useThree();
@@ -129,8 +186,8 @@ function Lights() {
         intensity={2.5}
         position={[-26, 30, 14]}
         castShadow
-        shadow-mapSize={[4096, 4096]}
-        shadow-radius={5}
+        shadow-mapSize={[q.shadowMap, q.shadowMap]}
+        shadow-radius={q.shadowRadius}
         shadow-bias={-0.0003}
         shadow-normalBias={0.012}
       />
@@ -162,37 +219,56 @@ const tiltShader = (axis: "x" | "y") => ({
     }`,
 });
 
-/** A long macro lens: one sharp band across the middle, blur growing above and below. */
+/**
+ * A long macro lens: one sharp band across the middle, blur growing above and below.
+ * Only the scene render is multisampled; the two blur passes and the output pass run on plain targets. (Three's
+ * EffectComposer clones its MSAA target for ping-pong, which made every blur pass resolve 4x MSAA too: it cost
+ * more than the whole scene.)
+ */
 function TiltShift() {
   const { gl, scene, camera, size } = useThree();
-  const composer = useRef<{ c: EffectComposer; h: ShaderPass; v: ShaderPass } | null>(null);
+  const dpr = useThree((s) => s.viewport.dpr);
+  const chain = useRef<{ scene: THREE.WebGLRenderTarget; a: THREE.WebGLRenderTarget; b: THREE.WebGLRenderTarget; h: ShaderPass; v: ShaderPass; out: OutputPass } | null>(null);
   useEffect(() => {
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
-    const c = new EffectComposer(gl, rt);
-    c.addPass(new RenderPass(scene, camera));
-    const h = new ShaderPass(tiltShader("x"));
-    const v = new ShaderPass(tiltShader("y"));
-    c.addPass(h);
-    c.addPass(v);
-    c.addPass(new OutputPass());
-    composer.current = { c, h, v };
-    return () => {
-      composer.current = null;
-      c.dispose();
+    const opts = { type: THREE.HalfFloatType, depthBuffer: false };
+    const c = {
+      // 8-bit sRGB storage: half the bandwidth of half-float, no banding (sRGB-encoded) and no visible clipping
+      // before tone mapping (mean difference 0.2/255 against half-float on the LA cover)
+      scene: new THREE.WebGLRenderTarget(1, 1, { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace, samples: 4 }),
+      a: new THREE.WebGLRenderTarget(1, 1, opts),
+      b: new THREE.WebGLRenderTarget(1, 1, opts),
+      h: new ShaderPass(tiltShader("x")),
+      v: new ShaderPass(tiltShader("y")),
+      out: new OutputPass(),
     };
-  }, [gl, scene, camera]);
+    c.out.renderToScreen = true;
+    chain.current = c;
+    liveSceneTarget = c.scene;
+    return () => {
+      chain.current = null;
+      liveSceneTarget = null;
+      [c.scene, c.a, c.b].forEach((t) => t.dispose());
+      [c.h, c.v, c.out].forEach((p) => p.dispose());
+    };
+  }, []);
   useEffect(() => {
-    const k = composer.current;
-    if (!k) return;
-    k.c.setPixelRatio(gl.getPixelRatio());
-    k.c.setSize(size.width, size.height);
+    const c = chain.current;
+    if (!c) return;
+    const w = Math.round(size.width * dpr), h = Math.round(size.height * dpr);
+    [c.scene, c.a, c.b].forEach((t) => t.setSize(w, h));
     // ~14 px of blur at the frame edges, whatever the size
-    k.h.uniforms.amount.value = 2.6 / size.width;
-    k.v.uniforms.amount.value = 2.6 / size.height;
-  }, [gl, size, scene, camera]);
+    c.h.uniforms.amount.value = 2.6 / size.width;
+    c.v.uniforms.amount.value = 2.6 / size.height;
+  }, [dpr, size]);
   useFrame(() => {
-    if (composer.current) composer.current.c.render();
-    else gl.render(scene, camera);
+    const c = chain.current;
+    if (!c) return void gl.render(scene, camera);
+    gl.setRenderTarget(c.scene);
+    gl.render(scene, camera);
+    c.h.render(gl, c.a, c.scene, 0, false);
+    c.v.render(gl, c.b, c.a, 0, false);
+    c.out.render(gl, null as unknown as THREE.WebGLRenderTarget, c.b, 0, false);
+    gl.setRenderTarget(null);
   }, 1);
   return null;
 }
@@ -216,27 +292,130 @@ type Turn = {
   leaving: boolean;
   leaf: { p: number };
   tween: gsap.core.Tween | null;
+  /** Frames waited after announcing a cold build (-1: the page was ready), so the notice paints before the work. */
+  cold: number;
 };
 
-/** One mounted spread with its own fold state. */
-function WorldSlot({ index, page, register }: { index: number; page: BookPage; register: (i: number, r: RiseState) => () => void }) {
-  const rise = useRef<RiseState>(newRise());
+/**
+ * One mounted spread with its own fold state. A dormant spread is a neighbouring page built ahead of time: it lies
+ * hidden under the current one, so turning to it never waits for its pieces to be cut and printed.
+ */
+function WorldSlot({ index, page, dormant, register }: { index: number; page: BookPage; dormant: boolean; register: (i: number, r: RiseState) => () => void }) {
+  const rise = useRef<RiseState>(newRise({ dormant }));
+  const root = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    rise.current.dormant = dormant;
+    // a hidden page needs no world matrices: three would otherwise update every object in it every frame
+    const g = root.current;
+    if (g) {
+      g.matrixWorldAutoUpdate = !dormant;
+      if (!dormant) g.updateMatrixWorld(true);
+    }
+  }, [dormant]);
   useEffect(() => register(index, rise.current), [index, register]);
   const World = WORLDS[page.scene].Component;
   return (
     <RiseContext.Provider value={rise}>
-      <World page={page} />
+      <group ref={root} visible={!dormant}>
+        <World page={page} />
+      </group>
     </RiseContext.Provider>
   );
 }
 
+/** Fold-out panel textures, one set per journey for the whole visit (they used to be re-created on every entry). */
+const stripCache = new Map<string, THREE.Texture[]>();
+function panelTexture(jd: JourneyDef, k: number) {
+  let arr = stripCache.get(jd.key);
+  if (!arr) stripCache.set(jd.key, (arr = []));
+  return (arr[k] ??= canvasTexture(journeyPanel(jd, k), 8));
+}
+function stripTexturesFor(page: BookPage) {
+  const jd = WORLDS[page.scene].journey;
+  return jd ? Array.from({ length: jd.panels }, (_, k) => panelTexture(jd, k)) : null;
+}
+
+/** The pages worth having ready from page i: its neighbours in reading order, its journey, or the cover it belongs to. */
+function neighbours(pages: BookPage[], i: number) {
+  const home = pages[i].parent ? pages.findIndex((p) => p.id === pages[i].parent) : i;
+  const out: number[] = [];
+  const child = pages.findIndex((p) => p.parent === pages[home].id);
+  if (pages[i].parent) out.push(home);
+  else if (child >= 0) out.push(child);
+  for (const d of [1, -1]) {
+    for (let k = home + d; k >= 0 && k < pages.length; k += d) {
+      if (!pages[k].hidden) {
+        out.push(k);
+        break;
+      }
+    }
+  }
+  return out.filter((k) => k !== i);
+}
+
+const PERF = typeof location !== "undefined" && location.search.includes("perf");
+let _compileTarget: THREE.WebGLRenderTarget | null = null;
+const compileTarget = () => (_compileTarget ??= new THREE.WebGLRenderTarget(1, 1));
+
+/**
+ * Draw-state warm-up. On ANGLE/Metal the native pipeline for a shader is built on its first *draw* with a given vertex
+ * layout and target (not at compile time), ~100-200 ms each. While the book is closed every pop-up is hidden, so all of
+ * those first draws used to land in the second the cover swings open. This draws one representative of each kind,
+ * alone and unculled, into the live scene target (which also renders it into the shadow map), one kind per idle moment.
+ */
+let liveSceneTarget: THREE.WebGLRenderTarget | null = null;
+const warmedKinds = new Set<string>();
+function kindOf(o: THREE.Mesh) {
+  const mats = Array.isArray(o.material) ? o.material : [o.material];
+  const m = mats.map((x) => `${x.type}:${x.customProgramCacheKey()}:${"map" in x && x.map ? 1 : 0}:${"bumpMap" in x && x.bumpMap ? 1 : 0}:${x.side}:${x.transparent ? 1 : 0}`).join("/");
+  const g = o.geometry;
+  return `${m}|${Object.keys(g.attributes).sort().join(",")}|${g.index ? 1 : 0}|${o.castShadow ? 1 : 0}${o.receiveShadow ? 1 : 0}|${(o as THREE.InstancedMesh).isInstancedMesh ? 1 : 0}`;
+}
+function warmOne(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+  if (!liveSceneTarget) return false;
+  let rep: THREE.Mesh | null = null;
+  scene.traverse((o) => {
+    if (rep || !(o as THREE.Mesh).isMesh) return;
+    const k = kindOf(o as THREE.Mesh);
+    if (warmedKinds.has(k)) return;
+    warmedKinds.add(k);
+    rep = o as THREE.Mesh;
+  });
+  if (!rep) return false;
+  const r = rep as THREE.Mesh;
+  // show only the representative (and its ancestors, and the lights), draw it once, put everything back
+  const saved: [THREE.Object3D, boolean][] = [];
+  scene.traverse((o) => {
+    saved.push([o, o.visible]);
+    if (!(o as THREE.Light).isLight) o.visible = false;
+  });
+  for (let p: THREE.Object3D | null = r; p; p = p.parent) p.visible = true;
+  const culled = r.frustumCulled;
+  r.frustumCulled = false;
+  const prev = gl.getRenderTarget();
+  gl.setRenderTarget(liveSceneTarget);
+  gl.render(scene, camera);
+  gl.setRenderTarget(prev);
+  r.frustumCulled = culled;
+  saved.forEach(([o, v]) => (o.visible = v));
+  return true;
+}
+
+/** Textures already sent to the GPU (weak: a texture freed by the print cache simply drops out). */
+const uploaded = new WeakSet<THREE.Texture>();
+
+const idle = (fn: (d?: IdleDeadline) => void) =>
+  typeof requestIdleCallback !== "undefined" ? requestIdleCallback(fn, { timeout: 1500 }) : (setTimeout(fn, 200) as unknown as number);
+const cancelIdle = (h: number) => (typeof cancelIdleCallback !== "undefined" ? cancelIdleCallback(h) : clearTimeout(h));
+
 function Book({
-  pages, phase, page, focus, hovered, setHovered, onSelect, onOpened, onSettled, markers, reduced, panelOpen, milestone, onArrive, onDepart,
+  pages, phase, page, focus, hovered, setHovered, onSelect, onOpened, onSettled, markers, reduced, panelOpen, milestone, onArrive, onDepart, onPreparing,
 }: SceneProps) {
   const book = useRef<BookHandle>(null);
   const hot = useRef<HotspotApi>({ hovered: null, setHover: setHovered, select: onSelect, enabled: false });
-  // the spreads on the book: one at rest, two while a leaf turns between them
+  // the spreads on the book: one at rest, two while a leaf turns between them; plus the dormant neighbours
   const [mounted, setMounted] = useState<number[]>([page]);
+  const [warm, setWarm] = useState<number[]>([]);
   const slots = useRef(new Map<number, RiseState>());
   const register = useCallback((i: number, r: RiseState) => {
     slots.current.set(i, r);
@@ -247,7 +426,7 @@ function Book({
   const leafGet = useCallback(() => book.current?.leafCurve() ?? null, []);
   const ctl = useRef({ shown: page, openT0: -1, opened: false, turn: null as Turn | null, instantFrames: 0, cover: 0 });
   const cam = useRef({ target: new THREE.Vector3(4.6, 0.6, 0.4), dist: 34, pitch: 0.95, yaw: -0.26, init: false });
-  const { camera, size } = useThree();
+  const { camera, size, gl, scene } = useThree();
 
   // journeys: the shared rider state, the fold-out and its unfold progress
   const runtime = useRef<JourneyRuntime>(newRuntime());
@@ -255,10 +434,7 @@ function Book({
   const stripP = useRef(0);
   const jc = useRef({ t0: -1, mounted: null as number | null });
   const journeyOf = (i: number) => WORLDS[pages[i].scene].journey;
-  const stripTextures = useMemo(() => {
-    const jd = strip !== null ? WORLDS[pages[strip].scene].journey : undefined;
-    return jd ? journeyCanvases(jd).panels.map((cv) => canvasTexture(cv, 8)) : null;
-  }, [strip, pages]);
+  const stripTextures = useMemo(() => (strip !== null ? stripTexturesFor(pages[strip]) : null), [strip, pages]);
   const getRuntime = useCallback(() => runtime.current, []);
   const mountStrip = (i: number | null) => {
     if (jc.current.mounted === i) return;
@@ -274,16 +450,111 @@ function Book({
     r.reduced = reduced;
   }, [milestone, onArrive, onDepart, reduced]);
 
-  // ground textures, printed once per page when first needed
+  // ground textures, printed once per page when first needed (or ahead of time, for the neighbours)
   const grounds = useRef(new Map<number, { L: THREE.Texture; R: THREE.Texture }>());
   const tex = (i: number) => {
     let t = grounds.current.get(i);
     if (!t) {
       t = spreadHalves(WORLDS[pages[i].scene].paint(pages[i], i));
       grounds.current.set(i, t);
+    } else {
+      // most recently used last
+      grounds.current.delete(i);
+      grounds.current.set(i, t);
     }
     return t;
   };
+
+  /*
+   * At rest, get the next turn ready: once the pop-ups have risen, and only when the browser is idle, print the
+   * neighbours' grounds and upload them, then build their spreads in a transition (React slices the work, so the
+   * current page keeps animating). Shaders compile in parallel straight after.
+   */
+  useEffect(() => {
+    if (mounted.length !== 1) return;
+    const here = mounted[0];
+    const want = neighbours(pages, here);
+    const handles: number[] = [];
+    let cancelled = false;
+    // one neighbour at a time, the likeliest next page first (a cover's journey, then the next page, then the
+    // previous): its ground, its fold-out, then its spread. Each is its own idle task, so none blocks for long.
+    const steps: (() => void)[] = [() => setWarm((w) => w.filter((i) => want.includes(i)))];
+    for (const i of want) {
+      steps.push(
+        () => {
+          const t = tex(i);
+          gl.initTexture(t.L);
+          gl.initTexture(t.R);
+        },
+        // a journey's fold-out panels: each printed and uploaded on its own
+        ...Array.from({ length: WORLDS[pages[i].scene].journey?.panels ?? 0 }, (_, k) => () => gl.initTexture(panelTexture(WORLDS[pages[i].scene].journey!, k))),
+        () => startTransition(() => setWarm((w) => (w.includes(i) ? w : [...w, i]))),
+      );
+    }
+    const run = () => {
+      const f = steps.shift();
+      if (cancelled || !f) return;
+      const t = performance.now();
+      f();
+      if (PERF) performance.measure(`warm-step:${here}:${steps.length}`, { start: t });
+      handles.push(idle(run));
+    };
+    const t0 = setTimeout(() => handles.push(idle(run)), 1200);
+    // free the grounds of pages far behind (each is a 2400 x 1600 print, ~20 MB of GPU memory)
+    const keep = new Set([here, ...want]);
+    for (const [i, t] of grounds.current) {
+      if (grounds.current.size <= 6) break;
+      if (keep.has(i)) continue;
+      t.L.dispose();
+      t.R.dispose();
+      grounds.current.delete(i);
+    }
+    return () => {
+      cancelled = true;
+      clearTimeout(t0);
+      handles.forEach(cancelIdle);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted, pages, gl]);
+
+  // compile the shaders of whatever was just built (in parallel where the browser supports it), before it is seen.
+  // Compiled against an offscreen target: the scene renders into the lens's target, and three builds different
+  // shader variants for the screen (tone-mapped) and for a target (linear). Compiling for the screen warmed nothing.
+  // Then upload every texture in the scene, the hidden ones too, a few per idle moment: hidden pop-ups would otherwise
+  // upload (and build mipmaps) on the very frames they first appear, which are the book opening and the page turns.
+  useEffect(() => {
+    const prev = gl.getRenderTarget();
+    gl.setRenderTarget(compileTarget());
+    gl.compileAsync(scene, camera).catch(() => {});
+    gl.setRenderTarget(prev);
+    const pending = new Set<THREE.Texture>();
+    scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshLambertMaterial | THREE.MeshLambertMaterial[] | undefined;
+      if (!m) return;
+      (Array.isArray(m) ? m : [m]).forEach((x) => x.map && !uploaded.has(x.map) && pending.add(x.map));
+    });
+    const queue = [...pending];
+    let h = 0;
+    const run = (deadline?: IdleDeadline) => {
+      // a few at a time, while the browser has idle time left in this frame
+      let n = 0;
+      const t0 = performance.now();
+      while (queue.length && (n < 1 || (deadline && deadline.timeRemaining() > 12))) {
+        const t = queue.shift()!;
+        if (t.image) gl.initTexture(t);
+        uploaded.add(t);
+        n++;
+      }
+      if (PERF) performance.measure(`upload:${n}`, { start: t0 });
+      // textures done: one new kind of draw per idle moment
+      const w0 = performance.now();
+      const drew = !queue.length && warmOne(gl, scene, camera);
+      if (PERF && drew) performance.measure("warm-draw", { start: w0 });
+      if (queue.length || drew) h = idle(run);
+    };
+    h = idle(run);
+    return () => cancelIdle(h);
+  }, [mounted, warm, gl, scene, camera]);
 
   useEffect(() => {
     hot.current.hovered = hovered;
@@ -341,7 +612,7 @@ function Book({
     /* ---- page turns ---- */
     if (c.opened && !c.turn && page !== c.shown) {
       const leaving = !!journeyOf(c.shown);
-      c.turn = { from: c.shown, to: page, dir: page > c.shown ? 1 : -1, t0: now, stage: leaving ? "fold" : "mount", leaving, leaf: { p: 0 }, tween: null };
+      c.turn = { from: c.shown, to: page, dir: page > c.shown ? 1 : -1, t0: now, stage: leaving ? "fold" : "mount", leaving, leaf: { p: 0 }, tween: null, cold: -1 };
       if (leaving) {
         r.up = false;
         r.at = now;
@@ -362,8 +633,12 @@ function Book({
         }
       }
       if (tr.stage === "mount") {
-        // the next spread already lies underneath, folded, before the leaf moves
-        if (!mounted.includes(tr.to)) {
+        // the next spread already lies underneath, folded, before the leaf moves. If it wasn't built ahead of time,
+        // put up the "preparing" notice and give it two frames to paint before the (blocking) build.
+        if (!mounted.includes(tr.to) && !slots.current.has(tr.to) && tr.cold < 2) {
+          if (tr.cold < 0) onPreparing?.(true);
+          tr.cold = Math.max(0, tr.cold) + 1;
+        } else if (!mounted.includes(tr.to)) {
           const a = tex(tr.from), b = tex(tr.to);
           if (tr.dir === 1) {
             book.current?.setLeafTextures(a.R, b.L);
@@ -385,6 +660,7 @@ function Book({
           to.at = now;
           to.instant = false;
           tr.stage = "leaf";
+          if (tr.cold >= 0) onPreparing?.(false);
           tr.tween = gsap.to(tr.leaf, { p: 1, duration: reduced ? 0.01 : 1.55, ease: "power2.inOut" });
         }
       }
@@ -555,8 +831,10 @@ function Book({
       const a = anchors[id];
       const show = !!a && c.opened && !c.turn;
       if (!show) {
-        el.style.opacity = "0";
-        el.style.pointerEvents = "none";
+        if (el.style.opacity !== "0") {
+          el.style.opacity = "0";
+          el.style.pointerEvents = "none";
+        }
         return;
       }
       v.set(a[0], a[1] + SURF, a[2]).project(camera);
@@ -566,10 +844,15 @@ function Book({
       const mx = Math.min(130, size.width * 0.22), top = portrait ? 120 : 44, bottom = size.height - 90;
       const x = Math.min(size.width - mx, Math.max(mx, rx));
       const y = Math.min(bottom, Math.max(top, ry));
-      el.dataset.edge = String(x !== rx || y !== ry);
-      el.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-      el.style.opacity = "";
-      el.style.pointerEvents = "";
+      // write only what changed: an attribute or style write every frame forces a style recalculation
+      const edge = String(x !== rx || y !== ry);
+      if (el.dataset.edge !== edge) el.dataset.edge = edge;
+      const tf = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      if (el.style.transform !== tf) el.style.transform = tf;
+      if (el.style.opacity !== "") {
+        el.style.opacity = "";
+        el.style.pointerEvents = "";
+      }
     });
   });
 
@@ -580,8 +863,8 @@ function Book({
         <BookBody ref={book} />
         {stripTextures && <FoldOut textures={stripTextures} progress={stripP} />}
         <group position={[0, SURF, 0]}>
-          {mounted.map((i) => (
-            <WorldSlot key={i} index={i} page={pages[i]} register={register} />
+          {[...mounted, ...warm.filter((i) => !mounted.includes(i))].map((i) => (
+            <WorldSlot key={i} index={i} page={pages[i]} dormant={!mounted.includes(i)} register={register} />
           ))}
         </group>
         </JourneyContext.Provider>

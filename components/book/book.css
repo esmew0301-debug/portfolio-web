@@ -1283,3 +1283,26 @@ html.has-custom-cursor:has(.book-root) a {
     animation: none;
   }
 }
+
+/* a turn to a page that wasn't ready: a paper slip, shown only if the wait is noticeable */
+.book-preparing {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: 4;
+  margin: 0;
+  padding: 10px 18px 11px;
+  transform: translate(-50%, -50%) rotate(-0.8deg);
+  background: var(--paper) var(--fibre);
+  box-shadow: var(--shadow);
+  font-style: italic;
+  font-size: 16px;
+  pointer-events: none;
+  opacity: 0;
+  animation: preparing-in 0.25s ease-out 0.15s forwards;
+}
+@keyframes preparing-in {
+  to {
+    opacity: 1;
+  }
+}

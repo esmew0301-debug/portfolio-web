@@ -4,11 +4,11 @@
 // facing +x (the direction of travel) and driven by the same RiderMotion the bicycle uses (distance travelled and
 // speed), so wheels roll and legs kick in step with the road.
 
-import { useMemo, useRef, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Card, type CardSpec } from "../pieces";
-import { cardGeometry, printMaterial, printTexture, shade, type PrintFn, type Pt } from "../paper";
+import { cardGeometry, paperMaterial, printTexture, releasePrint, retainPrint, shade, type PrintFn, type Pt } from "../paper";
 import { BicycleRider, barOutline, circle, place, solve, type RiderMotion, type RiderStyle } from "./bicycle";
 
 export type CharacterProps = { motion: MutableRefObject<RiderMotion> };
@@ -43,9 +43,12 @@ export function Solid({ k, outline, base, band, print, depth, px = 384, position
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [k]);
   const mats = useMemo(() => {
-    const face = printMaterial(printTexture(k, outline, base, print, { px }));
-    return [face, new THREE.MeshLambertMaterial({ color: band }), face];
+    return paperMaterial(printTexture(k, outline, base, print, { px }), band, "print");
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [k]);
+  useEffect(() => {
+    retainPrint(k);
+    return () => releasePrint(k);
   }, [k]);
   return <mesh geometry={geo} material={mats} position={position} rotation={rotation} castShadow receiveShadow />;
 }

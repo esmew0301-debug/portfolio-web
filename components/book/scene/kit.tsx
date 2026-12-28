@@ -348,7 +348,10 @@ export function smoothPath(pts: Pt[], samples = 8): Pt[] {
 
 /* ------------------------------------------------------------------ ground printing --------------------------------- */
 
-export const SPREAD = { w: 18, d: 12, px: 2400, py: 1600 };
+// Ground prints are painted in world units, so their resolution is free: phones (touch screens) print at 70 %
+// (1680 x 1120, still above what a portrait screen shows of a page) for half the painting time and GPU memory.
+const GROUND_RES = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches ? 0.7 : 1;
+export const SPREAD = { w: 18, d: 12, px: Math.round(2400 * GROUND_RES), py: Math.round(1600 * GROUND_RES) };
 
 export type Ground = {
   ctx: CanvasRenderingContext2D;

@@ -94,13 +94,14 @@ export const journeyEnd = (def: JourneyDef) => 9 + 9 * def.panels;
 
 /* ------------------------------------------------------------------ printing ---------------------------------------- */
 
-const printed = new Map<string, { spread: HTMLCanvasElement; panels: HTMLCanvasElement[] }>();
+const printed = new Map<string, { spread?: HTMLCanvasElement; panels: HTMLCanvasElement[] }>();
 
-/** The spread and each fold-out panel, printed from one world-space painter so roads and edges line up. */
-export function journeyCanvases(def: JourneyDef) {
-  let p = printed.get(def.key);
-  if (p) return p;
-  const paint = (g: Ground) => {
+/**
+ * The spread and each fold-out panel, printed from one world-space painter so roads and edges line up. Each canvas
+ * is printed on first request, so the book can prepare them one at a time in idle moments.
+ */
+function painterFor(def: JourneyDef) {
+  return (g: Ground) => {
     def.paint(g);
     paperPath(g, def.road, 0.66, def.roadStyle.color, def.roadStyle.dash);
     // a printed stop line across the road at each milestone
@@ -122,12 +123,19 @@ export function journeyCanvases(def: JourneyDef) {
       ctx.restore();
     });
   };
-  p = {
-    spread: makeGround(def.seed, def.paper, paint, { x0: -9, width: 18 }),
-    panels: Array.from({ length: def.panels }, (_, i) => makeGround(def.seed, def.paper, paint, { x0: 9 + 9 * i, width: 9 })),
-  };
-  printed.set(def.key, p);
+}
+function printedFor(def: JourneyDef) {
+  let p = printed.get(def.key);
+  if (!p) printed.set(def.key, (p = { panels: [] }));
   return p;
+}
+export function journeySpread(def: JourneyDef) {
+  const p = printedFor(def);
+  return (p.spread ??= makeGround(def.seed, def.paper, painterFor(def), { x0: -9, width: 18 }));
+}
+export function journeyPanel(def: JourneyDef, i: number) {
+  const p = printedFor(def);
+  return (p.panels[i] ??= makeGround(def.seed, def.paper, painterFor(def), { x0: 9 + 9 * i, width: 9 }));
 }
 
 /* ------------------------------------------------------------------ signposts --------------------------------------- */
@@ -237,8 +245,9 @@ function Rider({ def, route, stopS }: { def: JourneyDef; route: Route; stopS: nu
   const heading = useRef<number | null>(null);
 
   useFrame((state, dtRaw) => {
-    // the traveller gets off while a page turns: the spread it belongs to isn't the live journey yet (or any more)
-    if (rise.current.onLeaf) {
+    // the traveller gets off while a page turns, and while its journey is only built ahead of time: the spread it
+    // belongs to isn't the live journey yet (or any more), and the shared runtime belongs to the live one
+    if (rise.current.onLeaf || rise.current.dormant) {
       if (group.current) group.current.visible = false;
       return;
     }

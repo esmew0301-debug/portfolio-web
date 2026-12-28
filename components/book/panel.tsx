@@ -4,7 +4,7 @@
 // decisions as folded cards, steps as an index. Missing material is never invented and never shown to visitors:
 // `todo` blocks and empty fields only appear in draft mode (/book?draft), for the owner's review.
 
-import { createContext, useContext, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Block, Media } from "@/lib/book-content";
 
 /** Draft mode shows the content gaps; the public page leaves them out. */
@@ -25,25 +25,45 @@ function useReducedMotion() {
   );
 }
 
-/** The real media: a looping muted recording (poster first, still for reduced motion) or the image. */
+/**
+ * The real media: a looping muted recording (poster first, still for reduced motion) or the image. A recording only
+ * plays while it is on screen: a case study holds several, and decoding them all at once competed with the 3D book.
+ */
 export function MediaView({ m, controls = false }: { m: Media; controls?: boolean }) {
   const reduced = useReducedMotion();
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || reduced) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) v.play().catch(() => {});
+        else v.pause();
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(v);
+    return () => {
+      io.disconnect();
+      v.pause();
+    };
+  }, [reduced, m.video]);
   if (m.video)
     return (
       <video
+        ref={ref}
         src={m.video}
         poster={m.src}
         muted
         loop
         playsInline
-        autoPlay={!reduced}
         controls={controls || reduced}
         preload="metadata"
         aria-label={m.alt}
       />
     );
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={m.src} alt={m.alt} loading="lazy" />;
+  return <img src={m.src} alt={m.alt} loading="lazy" decoding="async" />;
 }
 
 function Photo({ m, i }: { m: Media; i: number }) {

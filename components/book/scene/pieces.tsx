@@ -5,10 +5,10 @@
 // Like a real pop-up book, a piece's fold follows its spread's opening angle: while a page turns, the pieces on the
 // turning leaf ride on it, the closing spread folds flat and the opening one unfolds.
 
-import { createContext, useContext, useMemo, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
-import { cardGeometry, cardMaterials, printTexture, type PrintFn, type Pt } from "./paper";
+import { cardGeometry, paperMaterial, printTexture, releasePrint, retainPrint, type PrintFn, type Pt } from "./paper";
 import { LEAF_T, sampleLeaf, type LeafCurve } from "./book-body";
 
 /* ------------------------------------------------------------------ rise state -------------------------------------- */
@@ -29,10 +29,12 @@ export type RiseState = {
   open: number;
   /** Which half of this spread is printed on the turning leaf (its pieces ride on it), or null. */
   onLeaf: "L" | "R" | null;
+  /** Built ahead of time under the current spread (a neighbouring page): hidden, folded flat, not clickable. */
+  dormant: boolean;
 };
 
 export const newRise = (o: Partial<RiseState> = {}): RiseState => ({
-  up: false, at: 0, instant: false, cover: 0, strip: 0, stripN: 0, open: Math.PI, onLeaf: null, ...o,
+  up: false, at: 0, instant: false, cover: 0, strip: 0, stripN: 0, open: Math.PI, onLeaf: null, dormant: false, ...o,
 });
 
 /** The turning leaf's centre line, read every frame by the pieces that ride on it. */
@@ -95,6 +97,17 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: Po
     const dt = Math.min(Math.max(dtRaw, 0), 0.05);
     const r = rise.current;
     const st = s.current;
+    // built ahead of time and hidden: hold folded flat and skip the rest (its page lies under the current one)
+    if (r.dormant) {
+      if (st.a !== FLAT || !st.init) {
+        st.a = FLAT;
+        st.v = 0;
+        st.init = true;
+        st.gateAt = -1;
+        if (hinge.current) hinge.current.rotation.x = FLAT;
+      }
+      return;
+    }
     const now = state.clock.elapsedTime;
     // left-page pieces are between the leaves until the cover has landed; fold-out pieces wait for their panel
     let gate = at[0] > 0 ? r.cover > 1.0 : r.cover > Math.PI * 0.965;
@@ -210,9 +223,13 @@ export function Card({ k, outline, base, print, backPrint, px, seed, position, r
   const geo = geometry(k, outline, thickness);
   const mats = useMemo(() => {
     const front = printTexture(k, outline, base, print, { px, seed });
-    return cardMaterials(front, backPrint ? front : undefined);
+    return paperMaterial(front, undefined, backPrint ? "print" : undefined);
     // the cache key identifies the print
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [k]);
+  useEffect(() => {
+    retainPrint(k);
+    return () => releasePrint(k);
   }, [k]);
   return <mesh geometry={geo} material={mats} position={position} rotation={rotation} castShadow receiveShadow />;
 }
@@ -324,6 +341,8 @@ export const HotspotContext = createContext<{ current: HotspotApi }>({
 /** Makes its pieces clickable; on hover they lift a little and the cursor becomes a pointer. */
 export function Hotspot({ id, children }: { id: string; children: ReactNode }) {
   const api = useContext(HotspotContext);
+  // a page built ahead of time is invisible, but the raycaster still finds it: it must not take the pointer
+  const rise = useContext(RiseContext);
   const lift = useRef(0);
   const ctx = useRef(0);
   useFrame((_, dt) => {
@@ -335,7 +354,7 @@ export function Hotspot({ id, children }: { id: string; children: ReactNode }) {
     <HoverContext.Provider value={ctx}>
       <group
         onPointerOver={(e) => {
-          if (!api.current.enabled) return;
+          if (!api.current.enabled || rise.current.dormant) return;
           e.stopPropagation();
           api.current.setHover(id);
           document.body.style.cursor = "pointer";
@@ -345,7 +364,7 @@ export function Hotspot({ id, children }: { id: string; children: ReactNode }) {
           document.body.style.cursor = "";
         }}
         onClick={(e) => {
-          if (!api.current.enabled) return;
+          if (!api.current.enabled || rise.current.dormant) return;
           e.stopPropagation();
           api.current.select(id);
         }}

@@ -21,6 +21,20 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /** The journey page that belongs to a project page, if it has one. */
 const journeyFor = (pages: BookPage[], i: number) => pages.findIndex((p) => p.parent === pages[i]?.id);
 
+/** Every picture (still or video poster) referenced anywhere in these milestones, in reading order. */
+function mediaSources(ms: unknown): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown) => {
+    if (!v || typeof v !== "object") return;
+    if (Array.isArray(v)) return v.forEach(walk);
+    const o = v as Record<string, unknown>;
+    if (typeof o.src === "string" && typeof o.alt === "string") out.push(o.src);
+    Object.values(o).forEach(walk);
+  };
+  walk(ms);
+  return [...new Set(out)];
+}
+
 /** Landmark labels for a page: id → short label. */
 function markersFor(pages: BookPage[], i: number): { id: string; label: string; n?: number }[] {
   const page = pages[i];
@@ -52,6 +66,8 @@ export function BookExperience({ serif }: { serif: string }) {
   const [visited, setVisited] = useState<number[]>([]);
   const [panelClosed, setPanelClosed] = useState(false);
   const [interacted, setInteracted] = useState(false);
+  // a turn to a page that could not be built ahead of time (a far jump): say so while it is cut and printed
+  const [preparing, setPreparing] = useState(false);
   const markers = useRef(new Map<string, HTMLElement>());
   const drag = useRef<{ x: number; y: number } | null>(null);
   const wheel = useRef({ acc: 0, last: 0 });
@@ -235,6 +251,18 @@ export function BookExperience({ serif }: { serif: string }) {
 
   const marks = useMemo(() => markersFor(pages, shown), [pages, shown]);
 
+  // on a chapter cover, fetch the first pictures of the chapter behind it while the visitor reads the cover
+  useEffect(() => {
+    if (turning || !current.cover || current.journey) return;
+    const j = journeyFor(pages, shown);
+    const first = j >= 0 ? pages[j].journey?.slice(0, 2) : current.story?.slice(0, 1);
+    const srcs = mediaSources(first ?? []).slice(0, 4);
+    if (!srcs.length) return;
+    const go = () => srcs.forEach((src) => (new Image().src = src));
+    const h = typeof requestIdleCallback !== "undefined" ? requestIdleCallback(go, { timeout: 4000 }) : window.setTimeout(go, 1500);
+    return () => (typeof cancelIdleCallback !== "undefined" ? cancelIdleCallback(h) : clearTimeout(h));
+  }, [current, pages, shown, turning]);
+
   const panel: Panel | null = useMemo(() => {
     if (turning) return null;
     if (journey) {
@@ -307,11 +335,17 @@ export function BookExperience({ serif }: { serif: string }) {
             milestone={milestone}
             onArrive={onArrive}
             onDepart={onDepart}
+            onPreparing={setPreparing}
           />
         )}
       </div>
 
       {ready === "wait" && <div className="book-loading">Unfolding the pages…</div>}
+      {preparing && (
+        <p className="book-preparing" role="status">
+          Preparing your next chapter…
+        </p>
+      )}
 
       {/* ---- the closed book ---- */}
       {phase === "closed" && ready === "ok" && (

@@ -340,7 +340,8 @@ function cypressSpec(seed: number): CardSpec {
   };
 }
 
-const BOUGAINVILLEA: Greens = { name: "bougainvillea", leaf: "#C9638B", dark: "#9C456A", light: "#E591B1", accent: "#F6E3D0", trunk: "#6E5A45" };
+// flowering shrubs: green leaves, bougainvillea-pink blossoms
+const BOUGAINVILLEA: Greens = { name: "bougainvillea", leaf: "#7E9A6A", dark: "#5F7A50", light: "#A4BC8C", accent: "#D9608E", trunk: "#6E5A45" };
 
 /** A movie-palace marquee: lettered both sides, its rim lit with bulbs. */
 function Marquee() {
@@ -749,7 +750,7 @@ function Observatory() {
         ))}
       </Pop>
       <Pop at={[x - 2.85, z + 0.2]} delay={0.15}>
-        <ImageBoard k="la-hero" src="/images/eoe/page-hero-v3.jpg" w={1.5} h={2.0} frame="#466F7A" legs={0.35} />
+        <ImageBoard k="la-hero" src="/images/eoe/page-hero-v3.jpg" w={2.0} h={1.3} frame="#466F7A" legs={0.3} />
       </Pop>
       <Flat
         at={[x + 1.5, z + 1.95]}
@@ -836,11 +837,11 @@ const LETTERS: Record<string, Pt[]> = {
 };
 
 /** The Hollywood Sign, letter by letter on its scaffold legs, up on the last hillside. */
-const SIGN_SCALE = 1.3;
+const SIGN_SCALE = 1.75;
 const SIGN = "HOLLYWOOD".split("").reduce<{ ch: string; at: number; i: number; w: number }[]>((out, ch, i) => {
   const w = Math.max(...LETTERS[ch].map(([px]) => px)) * SIGN_SCALE;
   const prev = out[out.length - 1];
-  out.push({ ch, at: prev ? prev.at + prev.w + 0.17 : 45.8, i, w });
+  out.push({ ch, at: prev ? prev.at + prev.w + 0.13 : 45.55, i, w });
   return out;
 }, []);
 
@@ -849,16 +850,19 @@ function HollywoodSign() {
   const placed = SIGN;
   return (
     <>
-      <Flat at={[49.6, -5.45]} spec={hillsSpec(900, 8.3, 2.6, "#D7B67D")} />
+      {/* Mount Lee behind, the sign on its slope, and the slope in front hiding the scaffold feet */}
+      <Flat at={[49.6, -5.6]} spec={hillsSpec(900, 8.6, 3.9, "#D7B67D")} />
       {placed.map(({ ch, at, i, w }) => (
-        <Pop key={i} at={[at + w / 2, -5.15]} delay={0.3 + i * 0.06}>
-          <Bar k="la-sign-leg" a={[-w * 0.25, 0]} b={[-w * 0.25, 1.0]} w={0.03} color="#8E877C" />
-          <Bar k="la-sign-leg" a={[w * 0.25, 0]} b={[w * 0.25, 1.0]} w={0.03} color="#8E877C" />
-          <group position={[-w / 2, 0.95, 0.03]} scale={S}>
+        <Pop key={i} at={[at + w / 2, -5.2]} delay={0.3 + i * 0.06}>
+          <Bar k="la-sign-leg2" a={[-w * 0.25, 0]} b={[-w * 0.25, 2.05]} w={0.03} color="#8E877C" />
+          <Bar k="la-sign-leg2" a={[w * 0.25, 0]} b={[w * 0.25, 2.05]} w={0.03} color="#8E877C" />
+          <Bar k="la-sign-brace" a={[-w * 0.25, 1.5]} b={[w * 0.25, 2.0]} w={0.02} color="#8E877C" />
+          <group position={[-w / 2, 2.0, 0.03]} scale={S}>
             <Card k={`la-letter-${ch}`} outline={LETTERS[ch]} base="#FBF8F1" px={256} />
           </group>
         </Pop>
       ))}
+      <Flat at={[49.6, -4.85]} spec={hillsSpec(910, 8.5, 2.05, "#CBA772")} />
     </>
   );
 }
@@ -885,7 +889,7 @@ function Backdrop() {
 
 function fill(x: number, z: number, i: number, at: { front: boolean; near: number }) {
   // the sign's hillside stays clear
-  if (x > 45.2 && z < -4.4) return null;
+  if (x > 44.8 && z < -3.0) return null;
   const k = i % 6;
   if (at.front || at.near < 1.1) {
     if (k === 0 || k === 3) return <Flat key={i} at={[x, z]} spec={agaveSpec(i % 5)} rotY={(i % 3) * 0.2 - 0.2} />;
@@ -923,5 +927,7 @@ export const EOE_JOURNEY: JourneyDef = {
   keep: L.map(({ x, z }, i) => ({ path: [[x - (i === 5 ? 4.9 : 3.2), z + 0.6], [x + 3.3, z + 0.6]] as Pt[], r: 2.3 })),
   greens: () => ({ name: "palm", leaf: LA.palm, dark: LA.palmDark, light: "#93AD86", accent: LA.coral, trunk: LA.trunk }),
   fill,
-  fillCount: 120,
+  fillCount: 150,
+  // at the observatory, the camera lifts to take in the Hollywood Sign
+  lift: (x) => Math.min(1, Math.max(0, (x - 45) / 4)) * 1.1,
 };

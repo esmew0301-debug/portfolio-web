@@ -47,6 +47,8 @@ export type JourneyDef = {
   fill?: (x: number, z: number, i: number, at: { front: boolean; near: number }) => ReactNode | null | undefined;
   hill?: (x: number, row: number) => string;
   fillCount: number;
+  /** How far the follow camera lifts its gaze at road position x, to take in a tall landmark (0 = none). */
+  lift?: (x: number) => number;
 };
 
 /* ------------------------------------------------------------------ runtime ----------------------------------------- */

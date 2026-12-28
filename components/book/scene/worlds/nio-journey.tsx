@@ -17,7 +17,7 @@ import {
   type Ground,
 } from "../kit";
 import { ImageBoard, type JourneyDef } from "../journey/engine";
-import { ElectricCar, type CharacterProps } from "../journey/characters";
+import { ElectricCar, Solid, type CharacterProps } from "../journey/characters";
 import { Bar } from "../journey/bicycle";
 
 export const N = {
@@ -792,6 +792,114 @@ function Tiananmen() {
 const ridgeY = (x: number) =>
   0.95 + Math.sin(x * 0.8) * 0.42 + Math.sin(x * 1.9 + 1) * 0.18;
 
+/** The Great Wall itself: a crenellated wall riding a zigzag ridge, segment by segment, with a watchtower at
+ * every bend. Each segment is a thick die-cut slab: the hillside below, the wall on top. */
+const WALL_PATH: [number, number, number][] = [
+  [0.6, -2.85, 0.15],
+  [1.85, -3.65, 0.6],
+  [3.05, -3.0, 1.05],
+  [4.35, -3.9, 1.5],
+  [5.7, -3.15, 0.95],
+  [7.0, -4.0, 1.3],
+  [8.4, -3.35, 0.55],
+];
+const WALL_H = 0.42;
+const STONE = "#CFC4B1";
+
+function wallSegment(i: number) {
+  const [ax, az, ay] = WALL_PATH[i];
+  const [bx, bz, by] = WALL_PATH[i + 1];
+  const len = Math.hypot(bx - ax, bz - az);
+  const h = len / 2;
+  const top = (t: number) => ay + (by - ay) * t + WALL_H;
+  // crenellated top, walked right to left
+  const crest: Pt[] = [];
+  const n = Math.max(6, Math.round(len / 0.11));
+  for (let k = n; k > 0; k--) {
+    const t1 = k / n, t0 = (k - 1) / n;
+    const up = k % 2 === 0 ? 0.075 : 0;
+    crest.push([-h + t1 * len, top(t1) + up], [-h + t0 * len, top(t0) + up]);
+  }
+  const outline: Pt[] = [[-h, 0], [h, 0], ...crest];
+  return {
+    at: [(ax + bx) / 2, (az + bz) / 2] as [number, number],
+    rotY: Math.atan2(-(bz - az), bx - ax),
+    spec: {
+      k: `nio-gw-seg-${i}`,
+      outline,
+      base: STONE,
+      px: 768,
+      print: (p) => {
+        // the hillside under the wall, with brush strokes of scrub
+        p.poly([[-h, -0.05], [h, -0.05], [h, by], [-h, ay]], "#8F9C78");
+        p.poly([[-h, -0.05], [h, -0.05], [h, by * 0.55], [-h, ay * 0.55]], "#7E8C69");
+        const r = rng(400 + i);
+        for (let k = 0; k < 14; k++) {
+          const t = r(), xx = -h + t * len, yy = (ay + (by - ay) * t) * (0.2 + r() * 0.6);
+          p.circle(xx, yy, 0.05 + r() * 0.04, "#6E7D5B", { lift: 0.3 });
+        }
+        // courses of stone, and the walkway's parapet line
+        for (let c = 1; c < 4; c++) {
+          const f = c / 4;
+          p.line([[-h, ay + WALL_H * f], [h, by + WALL_H * f]], "#B5A993", 0.012, 0.8);
+        }
+        for (let xx = -h + 0.2; xx < h; xx += 0.34) {
+          const t = (xx + h) / len;
+          const y0 = ay + (by - ay) * t;
+          p.line([[xx, y0], [xx, y0 + WALL_H * 0.75]], "#B5A993", 0.01, 0.6);
+        }
+        p.line([[-h, ay + 0.01], [h, by + 0.01]], "#9C907C", 0.02, 0.9);
+      },
+    } as CardSpec,
+  };
+}
+
+function watchtower(i: number) {
+  const [x, z, y] = WALL_PATH[i];
+  const H = y + WALL_H + 0.42;
+  return (
+    <Pop key={`t${i}`} at={[x, z]} pivotZ={-0.26} delay={0.05 + i * 0.03}>
+      <BoxFold
+        k={`nio-gw-tower-${i}`}
+        w={0.55}
+        d={0.52}
+        h={H}
+        wall={STONE}
+        roof="#B3A895"
+        facade={(p) => {
+          p.rect(-0.275, -0.05, 0.55, y + 0.02, "#8F9C78");
+          for (let k = 0; k < 4; k++) p.rect(-0.25 + k * 0.15, H, 0.09, 0.1, "#BDB2A0", 0, { lift: 0.3 });
+          p.layer((c) => {
+            c.moveTo(p.X(-0.07), p.Y(y + 0.12));
+            c.lineTo(p.X(-0.07), p.Y(y + 0.3));
+            c.arc(p.X(0), p.Y(y + 0.3), 0.07 * p.k, Math.PI, 0);
+            c.lineTo(p.X(0.07), p.Y(y + 0.12));
+            c.closePath();
+          }, "#5E5348", { lift: 0.4 });
+        }}
+        sidePrint={(p) => p.rect(-0.26, -0.05, 0.52, y + 0.02, "#7E8C69")}
+        seed={200 + i}
+      />
+    </Pop>
+  );
+}
+
+function WallRun() {
+  return (
+    <>
+      {WALL_PATH.slice(0, -1).map((_, i) => {
+        const seg = wallSegment(i);
+        return (
+          <Pop key={`s${i}`} at={seg.at} rotY={seg.rotY} delay={0.03 + i * 0.03}>
+            <Solid k={seg.spec.k} outline={seg.spec.outline} base={STONE} band="#B9AE9B" print={seg.spec.print} depth={0.2} px={768} position={[0, 0, -0.1]} />
+          </Pop>
+        );
+      })}
+      {[1, 2, 3, 4, 5].map((i) => watchtower(i))}
+    </>
+  );
+}
+
 /** 2 · Context: the Great Wall on its ridge, a watchtower by the road and three banners for the three brands. */
 function GreatWall() {
   const { x, z } = L[1];
@@ -807,18 +915,6 @@ function GreatWall() {
       .map((xx) => [xx, ridgeY(xx) - 0.02] as Pt),
     [-W / 2, 0],
   ].reverse() as Pt[];
-  // the wall rides the ridge: its base just under it, crenellated on top
-  const wallTop: Pt[] = [];
-  for (let xx = -W / 2 + 0.1; xx < W / 2 - 0.1; xx += 0.12) {
-    const y = ridgeY(xx) + 0.2;
-    const up = Math.round((xx + W / 2) / 0.12) % 2 === 0;
-    wallTop.push([xx, y + (up ? 0.07 : 0)], [xx + 0.12, y + (up ? 0.07 : 0)]);
-  }
-  const wallBase: Pt[] = xs
-    .filter((xx) => xx > -W / 2 + 0.05 && xx < W / 2 - 0.05)
-    .map((xx) => [xx, ridgeY(xx) - 0.12] as Pt);
-  const wall: Pt[] = [...wallBase, ...wallTop.reverse()];
-  const towers = [-2.2, 1.0, 3.2];
   return (
     <Hotspot id="m1">
       <Pop at={[cx, -4.1]} delay={0.02}>
@@ -842,59 +938,8 @@ function GreatWall() {
             }
           }}
         />
-        <group position={[0, 0, 0.03]}>
-          <Card
-            k="nio-wall"
-            outline={wall}
-            base="#C9BFAE"
-            px={1024}
-            print={(p) => {
-              for (let xx = -W / 2; xx < W / 2; xx += 0.3)
-                p.line(
-                  [
-                    [xx, ridgeY(xx) - 0.08],
-                    [xx, ridgeY(xx) + 0.15],
-                  ],
-                  "#A99E8B",
-                  0.01,
-                  0.6,
-                );
-            }}
-          />
-        </group>
-        {towers.map((tx, i) => (
-          <group key={i} position={[tx, ridgeY(tx) - 0.1, 0.06]}>
-            <Card
-              k={`nio-wtower-${i}`}
-              outline={[
-                [-0.24, 0],
-                [0.24, 0],
-                [0.24, 0.5],
-                [0.2, 0.5],
-                [0.2, 0.58],
-                [0.1, 0.58],
-                [0.1, 0.5],
-                [-0.1, 0.5],
-                [-0.1, 0.58],
-                [-0.2, 0.58],
-                [-0.2, 0.5],
-                [-0.24, 0.5],
-              ]}
-              base="#BDB2A0"
-              px={256}
-              print={(p) => {
-                p.layer((c) => {
-                  c.moveTo(p.X(-0.06), p.Y(0.12));
-                  c.lineTo(p.X(-0.06), p.Y(0.3));
-                  c.arc(p.X(0), p.Y(0.3), 0.06 * p.k, Math.PI, 0);
-                  c.lineTo(p.X(0.06), p.Y(0.12));
-                  c.closePath();
-                }, "#5E5348");
-              }}
-            />
-          </group>
-        ))}
       </Pop>
+      <WallRun />
       {/* the watchtower by the road, and a stretch of wall running off from it */}
       <Pop at={[x - 0.9, z + 0.1]} pivotZ={-0.55} delay={0.08}>
         <BoxFold
@@ -1412,32 +1457,56 @@ function PagodaArchive() {
   );
 }
 
-/** The Oriental Pearl Tower's half-width at height y. */
-function pearlHalf(y: number) {
-  const sphere = (c: number, r: number) =>
-    Math.abs(y - c) < r ? Math.sqrt(r * r - (y - c) * (y - c)) : 0;
-  const legs = y < 1.0 ? 0.5 - y * 0.36 : 0;
-  const column =
-    y < 3.75 ? 0.1 : y < 4.4 ? 0.035 * (1 - (y - 3.75) / 0.7) + 0.008 : 0;
-  return Math.max(
-    legs,
-    column,
-    sphere(1.35, 0.44),
-    sphere(2.95, 0.32),
-    sphere(3.62, 0.13),
+/** A paper globe: three discs slotted together, so it reads round from any side. */
+function globe(k: string, r: number) {
+  const spec: CardSpec = {
+    k,
+    outline: Array.from({ length: 36 }, (_, i) => [Math.cos((i / 36) * Math.PI * 2) * r, r + Math.sin((i / 36) * Math.PI * 2) * r] as Pt),
+    base: "#C9575A",
+    px: 384,
+    backPrint: true,
+    print: (p) => {
+      p.circle(-r * 0.32, r * 1.35, r * 0.34, "#DE8A86", { lift: 0.35 });
+      p.circle(-r * 0.42, r * 1.48, r * 0.12, "#F2C2BA", { lift: 0.3 });
+      p.rect(-r, r - 0.018, r * 2, 0.036, "#E8D9C4", 0, { lift: 0.3 });
+    },
+  };
+  return (
+    <>
+      {[0, Math.PI / 3, (2 * Math.PI) / 3].map((a, i) => (
+        <Card key={i} {...spec} rotation={[0, a, 0]} />
+      ))}
+    </>
   );
 }
 
-function pearlOutline(): Pt[] {
-  const ys = Array.from({ length: 90 }, (_, i) => (i / 89) * 4.45);
-  const right = ys.map((y) => [Math.max(0.005, pearlHalf(y)), y] as Pt);
-  return [
-    ...right,
-    ...right
-      .slice()
-      .reverse()
-      .map(([a, b]) => [-a, b] as Pt),
-  ];
+/** The Oriental Pearl Tower: three slanted legs, three columns, and its pink spheres strung up the shaft. */
+function PearlTower() {
+  const legs: Pt[] = [[-0.62, 0], [-0.5, 0], [-0.07, 1.25], [0.07, 1.25], [0.5, 0], [0.62, 0], [0.12, 1.6], [0.07, 4.3], [0.025, 5.25], [-0.025, 5.25], [-0.07, 4.3], [-0.12, 1.6]];
+  const shaft: CardSpec = {
+    k: "nio-pearl-shaft",
+    outline: legs,
+    base: "#E6DCC8",
+    px: 512,
+    backPrint: true,
+    print: (p) => {
+      p.line([[-0.05, 1.6], [-0.04, 4.3]], "#C9BDA6", 0.02, 0.8);
+      p.line([[0.05, 1.6], [0.04, 4.3]], "#C9BDA6", 0.02, 0.8);
+      for (const y of [0.45, 0.85]) p.line([[-0.56 + y * 0.35, y], [0.56 - y * 0.35, y]], "#B9AE9C", 0.03);
+    },
+  };
+  return (
+    <group>
+      <Cross spec={shaft} rotY={0} />
+      <Cross spec={shaft} rotY={Math.PI / 3} />
+      <group position={[0, 1.55, 0]}>{globe("nio-pearl-a", 0.52)}</group>
+      <group position={[0, 3.32, 0]}>{globe("nio-pearl-b", 0.34)}</group>
+      <group position={[0, 4.35, 0]}>{globe("nio-pearl-c", 0.14)}</group>
+      {[2.55, 2.9].map((y) => (
+        <group key={y} position={[0, y, 0]}>{globe(`nio-pearl-bead-${y}`, 0.09)}</group>
+      ))}
+    </group>
+  );
 }
 
 function bund(k: string, w: number, h: number, kind: number) {
@@ -1485,49 +1554,8 @@ function Shanghai() {
   const { x, z } = L[5];
   return (
     <Hotspot id="m5">
-      <Pop at={[x + 0.2, -4.0]} delay={0.04}>
-        <group scale={0.68}>
-          <Cross
-            spec={{
-              k: "nio-pearl",
-              outline: pearlOutline(),
-              base: N.cream,
-              px: 768,
-              print: (p) => {
-                for (const [c, r] of [
-                  [1.35, 0.44],
-                  [2.95, 0.32],
-                  [3.62, 0.13],
-                ] as const) {
-                  p.circle(0, c, r, "#C9575A", { lift: 0.5 });
-                  p.circle(-r * 0.3, c + r * 0.3, r * 0.3, "#DE8A86", {
-                    lift: 0.3,
-                  });
-                  p.rect(-r, c - 0.015, r * 2, 0.03, "#E8D9C4", 0, {
-                    lift: 0.3,
-                  });
-                }
-                p.line(
-                  [
-                    [-0.45, 0],
-                    [0, 1.0],
-                  ],
-                  "#B9AE9C",
-                  0.03,
-                );
-                p.line(
-                  [
-                    [0.45, 0],
-                    [0, 1.0],
-                  ],
-                  "#B9AE9C",
-                  0.03,
-                );
-              },
-            }}
-            rotY={0}
-          />
-        </group>
+      <Pop at={[x + 0.5, -4.1]} delay={0.04}>
+        <PearlTower />
       </Pop>
       {[
         [-3.5, 1.0, 1.3, 0],
@@ -1799,5 +1827,7 @@ export const NIO_JOURNEY: JourneyDef = {
     trunk: "#6B4F3A",
   }),
   fill,
-  fillCount: 120,
+  fillCount: 150,
+  // at the Bund, the camera lifts to take in the Pearl Tower
+  lift: (x) => Math.min(1, Math.max(0, (x - 36) / 4)) * 1.1,
 };

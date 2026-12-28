@@ -485,9 +485,10 @@ function Book({
         } else {
           // follow the rider, a little ahead of the bike, low enough to see the landmarks stand
           const [px, pz] = rt.pos;
-          want.target.set(px + rt.dir * (rt.moving ? 1.1 : 0.3), SURF + 0.5, pz - 1.4);
-          want.dist = portrait ? 18.5 : 13.5;
-          want.pitch = portrait ? 0.86 : 0.62;
+          const lift = jd.lift?.(px) ?? 0;
+          want.target.set(px + rt.dir * (rt.moving ? 1.1 : 0.3), SURF + 0.5 + lift, pz - 1.4 - lift * 0.8);
+          want.dist = (portrait ? 18.5 : 13.5) + lift * 2.2;
+          want.pitch = (portrait ? 0.86 : 0.62) - lift * 0.06;
           // the focus sits in the middle of the strip the panel leaves free
           if (panelOpen && !portrait) want.target.x += want.dist * tanV * aspect * panelFrac;
           if (panelOpen && portrait) want.target.z += 4.6;
@@ -501,6 +502,16 @@ function Book({
         want.pitch = portrait ? 0.95 : 0.74;
         if (panelOpen && !portrait) want.target.x += want.dist * tanV * aspect * panelFrac;
         if (panelOpen && portrait) want.target.z += 3.2;
+      }
+    }
+    // development only: a review camera (window.__bookCam = {target:[x,y,z], dist, pitch, yaw}) for overview shots
+    if (process.env.NODE_ENV !== "production") {
+      const ov = (window as unknown as { __bookCam?: { target: [number, number, number]; dist: number; pitch: number; yaw: number } }).__bookCam;
+      if (ov) {
+        want.target.set(...ov.target);
+        want.dist = ov.dist;
+        want.pitch = ov.pitch;
+        want.yaw = ov.yaw;
       }
     }
     // gentle parallax from the pointer

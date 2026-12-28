@@ -200,7 +200,7 @@ function pageEdgeCanvas() {
 /* ------------------------------------------------------------------ page planes ------------------------------------- */
 
 /** A page-sized grid from the gutter (s = 0) to the outer edge (s = PAGE_W), uv u = s / PAGE_W, v = far→near. */
-function pageGeometry(segS: number, faceUp: boolean, y: number) {
+export function pageGeometry(segS: number, faceUp: boolean, y: number) {
   const g = new THREE.BufferGeometry();
   const nz = 2;
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];

@@ -121,6 +121,35 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
                 ))}
               </ul>
             );
+          case "feature":
+            return (
+              <div key={i} className="feature-cards">
+                {b.items.map((f, j) => (
+                  <section key={f.feature} className="feature-card" style={{ rotate: `${j % 2 ? 0.35 : -0.3}deg` }}>
+                    <h3>
+                      <span>Feature</span>
+                      {f.feature}
+                    </h3>
+                    <dl>
+                      {(
+                        [
+                          ["Problem", f.problem],
+                          ["Decision", f.decision],
+                          ["Solution", f.solution],
+                          ["Value", f.value],
+                        ] as const
+                      ).map(([label, v]) => (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd>{v ?? <span className="todo-inline">To add</span>}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {f.media && <Photo m={f.media} i={j} />}
+                  </section>
+                ))}
+              </div>
+            );
           case "todo":
             return (
               <p key={i} className="panel-todo">

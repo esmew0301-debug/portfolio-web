@@ -31,17 +31,22 @@ export type Block =
   | { kind: "media"; items: Media[] }
   | { kind: "list"; items: { title: string; text?: string; meta?: string }[] }
   | { kind: "todo"; text: string }
+  /** Final-product cards. Missing fields render as "To add", never as invented text. */
+  | { kind: "feature"; items: { feature: string; problem?: string; decision?: string; solution?: string; value?: string; media?: Media }[] }
   | { kind: "links"; items: { label: string; href: string; external?: boolean }[] };
 
-export type ChapterId = "start" | "problem" | "discovery" | "decisions" | "execution" | "outcome";
+/** One stop on a project journey: the PM case study, told milestone by milestone. */
+export type Milestone = { id: string; kicker: string; title: string; blocks: Block[] };
 
-export const CHAPTERS: { id: ChapterId; title: string; kicker: string }[] = [
-  { id: "start", title: "Where It Started", kicker: "Context" },
-  { id: "problem", title: "What Needed to Change", kicker: "Problem" },
-  { id: "discovery", title: "Understanding the User", kicker: "Discovery" },
-  { id: "decisions", title: "Why I Chose This Direction", kicker: "Decisions" },
-  { id: "execution", title: "Turning Decisions Into Products", kicker: "Execution" },
-  { id: "outcome", title: "What We Built", kicker: "Outcome" },
+/** The seven milestones every project journey follows (a project may skip one it has no material for). */
+export const MILESTONE_KINDS = [
+  { kicker: "Project Overview", text: "Role, scope, challenge and what was delivered, at a glance." },
+  { kicker: "Background & Context", text: "The product, the workflow and the situation before the work." },
+  { kicker: "Research & Discovery", text: "What I did to learn the domain and the people in it." },
+  { kicker: "Insights & Problem Definition", text: "What the problem really was, and for whom." },
+  { kicker: "Product Strategy & Decisions", text: "Each decision, why, and what it was weighed against." },
+  { kicker: "Execution & Collaboration", text: "Requirements, flows, and who did what." },
+  { kicker: "Final Product & Outcome", text: "What shipped, the problem each feature solves, and what I learned." },
 ];
 
 export type Panel = { id: string; kicker: string; title: string; blocks: Block[] };
@@ -52,10 +57,16 @@ export type BookPage = {
   chip: string;
   title: string;
   subtitle: string;
-  scene: "hub" | "eoe" | "draft";
+  scene: "hub" | "eoe" | "eoe-journey" | "draft";
+  /** Journey pages are reached from their project page and don't get a chip of their own. */
+  hidden?: boolean;
+  /** The project page a journey belongs to. */
+  parent?: string;
+  /** The project journey: one milestone per stop on the road. */
+  journey?: Milestone[];
   /** Accent used by the draft scene and the UI. */
   accent: string;
-  /** Hub: the area panels. Projects: one panel per chapter, keyed by ChapterId. */
+  /** Hub: the area panels. */
   panels: Panel[];
   /** Project pages that don't have their own scene yet show this summary. */
   summary?: { role?: string; when?: string; text: string; image?: Media; links: { label: string; href: string; external?: boolean }[] };
@@ -107,19 +118,9 @@ const hubPanels: Panel[] = [
     blocks: [
       {
         kind: "text",
-        text: "Every project page follows the same six chapters, so you can compare how I worked across very different products. The problem and the decisions come before the screens.",
+        text: "Every project is a journey along one road with the same seven stops, so you can compare how I worked across very different products. The problem and the decisions come before the screens.",
       },
-      {
-        kind: "list",
-        items: [
-          { title: "Where It Started", text: "The product, the workflow and the context before I joined." },
-          { title: "What Needed to Change", text: "Who had the problem and why it mattered." },
-          { title: "Understanding the User", text: "What I did to learn the domain and the people in it." },
-          { title: "Why I Chose This Direction", text: "Each decision, the reason, and what it cost." },
-          { title: "Turning Decisions Into Products", text: "Requirements, flows and the work with the team." },
-          { title: "What We Built", text: "The result, and what I learned." },
-        ],
-      },
+      { kind: "list", items: MILESTONE_KINDS.map((m) => ({ title: m.kicker, text: m.text })) },
     ],
   },
   {
@@ -155,54 +156,51 @@ const hubPanels: Panel[] = [
   },
 ];
 
-/* --------------------------------------------------------- End of an Era (sample scene) ------------------------------ */
+/* --------------------------------------------------------- End of an Era (first journey) --------------------------- */
+// Everything below comes from app/work/end-of-an-era/page.tsx. Gaps are todos.
 
-const eoePanels: Panel[] = [
+const eoeJourney: Milestone[] = [
   {
-    id: "start",
-    kicker: "Chapter 1 · Context",
-    title: "Where It Started",
+    id: "overview",
+    kicker: "Project Overview",
+    title: "End of an Era",
     blocks: [
       { kind: "lead", text: "A legal-tech platform that guides executors through settling a loved one's estate." },
-      {
-        kind: "text",
-        text: "Executors must inventory assets, settle debts and file taxes, often within legal deadlines and with no legal or financial background.",
-      },
       {
         kind: "facts",
         items: [
           { label: "Role", value: "Product Development Intern" },
           { label: "When", value: "Feb – May 2026" },
-          { label: "My scope", value: "Requirements and workflows for six steps of Secure & Inventory Assets" },
+          { label: "Scope", value: "Requirements and workflows for six steps of Secure & Inventory Assets" },
+          { label: "Challenge", value: "Executors face legal deadlines without legal or financial training, starting either from existing records or from zero." },
+          { label: "Key decisions", value: "Two tracks in one flow · balances that lock · debts carried over · every belonging tracked" },
+          { label: "Delivered", value: "Six steps (10–15), each designed for both the Planner and No Planner scenarios, with a design system and component set" },
         ],
+      },
+      { kind: "todo", text: "Outcome: add what shipped or the feedback received. No numbers unless you have them." },
+      { kind: "todo", text: "Confirm which of the key decisions were yours and which were made with the team." },
+    ],
+  },
+  {
+    id: "context",
+    kicker: "Background & Context",
+    title: "Where It Started",
+    blocks: [
+      {
+        kind: "text",
+        text: "Executors must inventory assets, settle debts and file taxes, often within legal deadlines and with no legal or financial background.",
       },
       {
         kind: "media",
         items: [{ src: `${E}/page-hero-v3.jpg`, alt: "End of an Era on a laptop: the Inventory Real Estate & Vehicles step", wide: true }],
       },
-      { kind: "todo", text: "Add what the product and workflow looked like before your work, and what triggered the project." },
-    ],
-  },
-  {
-    id: "problem",
-    kicker: "Chapter 2 · Problem",
-    title: "What Needed to Change",
-    blocks: [
-      {
-        kind: "text",
-        text: "Executors arrive from two very different starting points. In a Planner estate the deceased planned ahead, so records already exist. In a No Planner estate the executor starts from zero.",
-      },
-      {
-        kind: "text",
-        text: "Either way, they face legal deadlines without legal or financial training, so every step has to make clear what is required and what to do next.",
-      },
-      { kind: "todo", text: "Add the evidence behind the problem (user feedback, support tickets, stakeholder input) if you have it." },
+      { kind: "todo", text: "Add what the product and workflow looked like before your work, who the stakeholders were, and what triggered the project." },
     ],
   },
   {
     id: "discovery",
-    kicker: "Chapter 3 · Discovery",
-    title: "Understanding the User",
+    kicker: "Research & Discovery",
+    title: "Mapping an Unfamiliar Domain",
     blocks: [
       {
         kind: "text",
@@ -223,8 +221,32 @@ const eoePanels: Panel[] = [
     ],
   },
   {
+    id: "insights",
+    kicker: "Insights & Problem Definition",
+    title: "Two Starting Points",
+    blocks: [
+      {
+        kind: "text",
+        text: "Executors arrive from two very different starting points. In a Planner estate the deceased planned ahead, so records already exist. In a No Planner estate the executor starts from zero.",
+      },
+      {
+        kind: "text",
+        text: "Either way, they face legal deadlines without legal or financial training, so every step has to make clear what is required and what to do next.",
+      },
+      {
+        kind: "list",
+        items: [
+          { title: "Planner estates", text: "Records already exist: the executor should confirm or update them, not re-enter them." },
+          { title: "No Planner estates", text: "Nothing exists yet: every task needs one clear next action." },
+          { title: "Both", text: "What is required, and what comes next, must be clear at every step." },
+        ],
+      },
+      { kind: "todo", text: "Add the evidence behind this problem definition (user feedback, support tickets, stakeholder input) if you have it." },
+    ],
+  },
+  {
     id: "decisions",
-    kicker: "Chapter 4 · Decisions",
+    kicker: "Product Strategy & Decisions",
     title: "Why I Chose This Direction",
     blocks: [
       {
@@ -263,7 +285,7 @@ const eoePanels: Panel[] = [
   },
   {
     id: "execution",
-    kicker: "Chapter 5 · Execution",
+    kicker: "Execution & Collaboration",
     title: "Turning Decisions Into Products",
     blocks: [
       { kind: "text", text: "Requirements and workflows for six steps, each shown for both the Planner and No Planner scenarios." },
@@ -285,26 +307,61 @@ const eoePanels: Panel[] = [
           { src: `${E}/components-buttons.webp`, alt: "Buttons in their states, step tags, checkboxes and radio buttons", caption: "Components: buttons" },
         ],
       },
-      { kind: "todo", text: "Add how you worked with engineering and stakeholders (reviews, handoff, testing)." },
+      {
+        kind: "facts",
+        items: [
+          { label: "I owned", value: "Requirements and workflows for steps 10–15" },
+          { label: "I contributed to", value: "To add" },
+          { label: "The team", value: "To add" },
+        ],
+      },
+      { kind: "todo", text: "Add how you worked with engineering and stakeholders (reviews, handoff, testing), and who owned the design system." },
     ],
   },
   {
     id: "outcome",
-    kicker: "Chapter 6 · Outcome",
+    kicker: "Final Product & Outcome",
     title: "What We Built",
     blocks: [
       {
         kind: "text",
-        text: "Six steps of Secure & Inventory Assets, designed for both scenarios, with a shared design system and component set.",
+        text: "Six steps of Secure & Inventory Assets, designed for both scenarios, with a design system and component set.",
       },
       {
-        kind: "media",
+        kind: "feature",
         items: [
-          { src: `${E}/realestate-planner-1.webp`, alt: "Planner estate: properties and vehicles imported from planning" },
-          { src: `${E}/personal-noplanner-3.webp`, alt: "Belongings catalogued with status" },
+          {
+            feature: "Two tracks, one flow",
+            problem: "Executors start either from existing records (Planner) or from zero (No Planner).",
+            decision: "Keep both scenarios in the same steps.",
+            solution: "Planner records arrive tagged to confirm or update; every No Planner task has one next action.",
+            media: { src: `${E}/realestate-planner-1.webp`, alt: "Planner estate: properties and vehicles imported from planning" },
+          },
+          {
+            feature: "Balances that lock",
+            problem: "A date-of-death valuation could change by accident.",
+            decision: "Lock a confirmed balance; changing it takes a re-confirm.",
+            solution: "Confirmed date-of-death balances stay locked in Track Important Accounts.",
+            media: { src: `${E}/tia-planner-3.webp`, alt: "Add Account with a confirmed date-of-death balance" },
+          },
+          {
+            feature: "Debts carried over",
+            problem: "Missing documents are easy to overlook.",
+            decision: "Carry credit reports over from planning and count what's missing.",
+            solution: "Reports arrive attached; missing documents are counted, so the gaps are visible.",
+            media: { src: `${E}/liab-planner-2.webp`, alt: "Planner: credit report pre-uploaded from planning" },
+          },
+          {
+            feature: "Every belonging, tracked",
+            problem: "Recipients and appraisal needs surface late.",
+            decision: "Track value, recipient, appraisal and distribution status on each item.",
+            solution: "Recipients are captured up front and appraisal needs are flagged early.",
+            media: { src: `${E}/personal-noplanner-3.webp`, alt: "Belongings catalogued with appraisal and distribution status" },
+          },
         ],
       },
-      { kind: "todo", text: "Add verified outcomes (what shipped, feedback received) and what you learned. No numbers unless you have them." },
+      { kind: "todo", text: "Value: add verified outcomes for each feature (what shipped, feedback received). No numbers unless you have them." },
+      { kind: "todo", text: "What I learned, and what I'd do next." },
       {
         kind: "links",
         items: [
@@ -315,6 +372,9 @@ const eoePanels: Panel[] = [
     ],
   },
 ];
+
+/** EoE spread landmark → journey milestone it opens. */
+export const EOE_SPREAD_STOPS: Record<string, number> = { start: 0, problem: 1, discovery: 2, decisions: 4, execution: 5, outcome: 6 };
 
 /* --------------------------------------------------------------- the book ------------------------------------------ */
 
@@ -335,7 +395,19 @@ export const bookPages: BookPage[] = [
     subtitle: "A financial workflow platform · from tangled to clear",
     scene: "eoe",
     accent: "#3F7F92",
-    panels: eoePanels,
+    panels: [],
+  },
+  {
+    id: "end-of-an-era-journey",
+    chip: "End of an Era",
+    title: "End of an Era",
+    subtitle: "The journey · seven stops",
+    scene: "eoe-journey",
+    accent: "#3F7F92",
+    panels: [],
+    hidden: true,
+    parent: "end-of-an-era",
+    journey: eoeJourney,
   },
   {
     id: "posse",

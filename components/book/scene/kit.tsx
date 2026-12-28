@@ -361,28 +361,47 @@ export type Ground = {
   rand: () => number;
 };
 
-export function makeGround(seed: number, paper: string, paint: (g: Ground) => void) {
-  const W = SPREAD.px, H = SPREAD.py;
+export type GroundOpts = {
+  /** Left edge of this canvas in world units (the spread starts at -9). */
+  x0?: number;
+  /** Width in world units (18 for the spread, 9 for a fold-out panel). */
+  width?: number;
+};
+
+/**
+ * Print a page surface. `paint` draws in world coordinates, so one painter can print the spread and every fold-out
+ * panel: each canvas just shows its own window, and the same seed keeps torn edges and paths aligned across seams.
+ */
+export function makeGround(seed: number, paper: string, paint: (g: Ground) => void, opts: GroundOpts = {}) {
+  const x0 = opts.x0 ?? -SPREAD.w / 2;
+  const width = opts.width ?? SPREAD.w;
+  const s = SPREAD.px / SPREAD.w;
+  const W = Math.round(width * s), H = SPREAD.py;
   const cv = document.createElement("canvas");
   cv.width = W;
   cv.height = H;
   const ctx = cv.getContext("2d")!;
-  const s = W / SPREAD.w;
-  const g: Ground = { ctx, W, H, gx: (x) => (x + SPREAD.w / 2) * s, gz: (z) => (z + SPREAD.d / 2) * s, s, rand: rng(seed) };
+  const g: Ground = { ctx, W, H, gx: (x) => (x - x0) * s, gz: (z) => (z + SPREAD.d / 2) * s, s, rand: rng(seed) };
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, W, H);
-  mottle(ctx, W, H, g.rand, 0.06);
+  mottle(ctx, W, H, rng(seed + 1000 + Math.round(x0)), 0.06);
   paint(g);
-  fibre(ctx, W, H, g.rand, 0.8);
-  // the gutter: a soft fold shadow down the middle, and a faint page-edge darkening
-  const gut = ctx.createLinearGradient(W / 2 - s * 1.1, 0, W / 2 + s * 1.1, 0);
-  gut.addColorStop(0, "rgba(90,60,35,0)");
-  gut.addColorStop(0.45, "rgba(90,60,35,0.10)");
-  gut.addColorStop(0.5, "rgba(80,50,28,0.20)");
-  gut.addColorStop(0.55, "rgba(90,60,35,0.10)");
-  gut.addColorStop(1, "rgba(90,60,35,0)");
-  ctx.fillStyle = gut;
-  ctx.fillRect(W / 2 - s * 1.1, 0, s * 2.2, H);
+  fibre(ctx, W, H, rng(seed + 2000 + Math.round(x0)), 0.8);
+  const crease = (cx: number, half: number, a: number) => {
+    const gut = ctx.createLinearGradient(cx - half, 0, cx + half, 0);
+    gut.addColorStop(0, "rgba(90,60,35,0)");
+    gut.addColorStop(0.45, `rgba(90,60,35,${a / 2})`);
+    gut.addColorStop(0.5, `rgba(80,50,28,${a})`);
+    gut.addColorStop(0.55, `rgba(90,60,35,${a / 2})`);
+    gut.addColorStop(1, "rgba(90,60,35,0)");
+    ctx.fillStyle = gut;
+    ctx.fillRect(cx - half, 0, half * 2, H);
+  };
+  if (x0 < 0 && x0 + width > 0) crease(g.gx(0), s * 1.1, 0.2); // the gutter
+  else {
+    crease(0, s * 0.25, 0.12); // fold-out creases at both edges
+    crease(W, s * 0.25, 0.12);
+  }
   return cv;
 }
 

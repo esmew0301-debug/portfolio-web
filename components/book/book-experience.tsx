@@ -1,13 +1,14 @@
 "use client";
 
 // The Portfolio Book: a closed book on a table that opens into a pop-up paper world, one spread per project.
-// This component owns the state (phase, page, selected landmark, chapter) and the HTML layer: the cover call to
-// action, the name tag, page chips, landmark labels and the reading panel. The 3D scene is loaded on demand.
+// This component owns the state (phase, page, selected landmark, journey milestone) and the HTML layer: the cover
+// call to action, the name tag, page chips, landmark labels, the journey progress bar and the reading panel.
+// The 3D scene is loaded on demand.
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CHAPTERS, bookOwner, bookPages, type BookPage, type ChapterId, type Panel } from "@/lib/book-content";
+import { EOE_SPREAD_STOPS, bookOwner, bookPages, type BookPage, type Panel } from "@/lib/book-content";
 import type { Phase } from "./scene/book-scene";
 import { FONTS } from "./scene/paper";
 import { PanelBody } from "./panel";
@@ -16,11 +17,19 @@ const BookScene = dynamic(() => import("./scene/book-scene"), { ssr: false });
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** The journey page that belongs to a project page, if it has one. */
+const journeyFor = (pages: BookPage[], i: number) => pages.findIndex((p) => p.parent === pages[i]?.id);
+
 /** Landmark labels for a page: id → short label. */
-function markersFor(page: BookPage): { id: string; label: string; n?: number }[] {
+function markersFor(pages: BookPage[], i: number): { id: string; label: string; n?: number }[] {
+  const page = pages[i];
   if (page.scene === "hub") return page.panels.map((p) => ({ id: p.id, label: p.title }));
   if (page.scene === "draft") return [{ id: "summary", label: "Read the summary" }];
-  return CHAPTERS.map((c, i) => ({ id: c.id, label: c.title, n: i + 1 }));
+  if (page.scene === "eoe") {
+    const j = pages[journeyFor(pages, i)]?.journey ?? [];
+    return Object.entries(EOE_SPREAD_STOPS).map(([id, k]) => ({ id, label: j[k]?.kicker ?? id, n: k + 1 }));
+  }
+  return [];
 }
 
 export function BookExperience({ serif }: { serif: string }) {
@@ -32,8 +41,16 @@ export function BookExperience({ serif }: { serif: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [reduced, setReduced] = useState(false);
+  // journey state: where the rider is headed, where it has stopped, what has been seen
+  const [milestone, setMilestone] = useState(0);
+  const [arrived, setArrived] = useState<number | null>(null);
+  const [visited, setVisited] = useState<number[]>([]);
+  const [panelClosed, setPanelClosed] = useState(false);
+  const [interacted, setInteracted] = useState(false);
   const markers = useRef(new Map<string, HTMLElement>());
-  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  const wheel = useRef({ acc: 0, last: 0 });
+  const lastStop = useRef<number | null>(null);
 
   // fonts first (the prints use them), then WebGL check, deep link and returning visitors
   useEffect(() => {
@@ -41,11 +58,14 @@ export function BookExperience({ serif }: { serif: string }) {
     // Browser-only state (reduced motion, deep link, returning visitor) can only be read after mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    const hash = decodeURIComponent(location.hash.slice(1));
-    const deep = pages.findIndex((p) => p.id === hash);
+    const [hashId, hashStop] = decodeURIComponent(location.hash.slice(1)).split("/");
+    const deep = pages.findIndex((p) => p.id === hashId);
     if (deep > 0) {
       setPage(deep);
       setShown(deep);
+      const n = Number(hashStop);
+      const stops = pages[deep].journey?.length ?? 0;
+      if (n >= 1 && n <= stops) setMilestone(n - 1);
     }
     let opened = false;
     try {
@@ -68,14 +88,53 @@ export function BookExperience({ serif }: { serif: string }) {
   const current = pages[shown];
   const turning = page !== shown;
   const isOpen = phase === "open";
+  const journey = !turning ? current.journey : undefined;
+  const headingToJourney = !!pages[page].journey;
+  /** The page a visitor thinks they're on: a journey counts as its project's page. */
+  const homeOf = useCallback((i: number) => (pages[i].parent ? pages.findIndex((p) => p.id === pages[i].parent) : i), [pages]);
+  const visible = useMemo(() => pages.map((p, i) => ({ p, i })).filter(({ p }) => !p.hidden), [pages]);
+  const visIndex = visible.findIndex(({ i }) => i === homeOf(page));
 
   const go = useCallback(
     (i: number) => {
       if (i < 0 || i >= pages.length) return;
       setSelected(null);
+      setArrived(null);
+      setPanelClosed(false);
       setPage(i);
     },
     [pages.length],
+  );
+  /** Previous / next page in reading order, skipping journey pages. */
+  const step = useCallback(
+    (dir: 1 | -1) => {
+      const k = visIndex + dir;
+      if (k >= 0 && k < visible.length) go(visible[k].i);
+    },
+    [go, visIndex, visible],
+  );
+
+  const enterJourney = useCallback(
+    (from: number, stop: number) => {
+      const j = journeyFor(pages, from);
+      if (j < 0) return;
+      setMilestone(stop);
+      setVisited([]);
+      lastStop.current = null;
+      go(j);
+    },
+    [go, pages],
+  );
+
+  const ride = useCallback(
+    (i: number) => {
+      if (!journey) return;
+      const n = Math.min(journey.length - 1, Math.max(0, i));
+      setInteracted(true);
+      setPanelClosed(false);
+      setMilestone(n);
+    },
+    [journey],
   );
 
   const onSettled = useCallback(
@@ -95,9 +154,32 @@ export function BookExperience({ serif }: { serif: string }) {
     } catch {}
   }, []);
 
-  const onSelect = useCallback((id: string) => setSelected(id), []);
+  const onArrive = useCallback((i: number) => {
+    const prev = lastStop.current;
+    lastStop.current = i;
+    setArrived(i);
+    setVisited((v) => {
+      const out = new Set(v);
+      // the stops ridden past count as seen too
+      const a = prev ?? i;
+      for (let k = Math.min(a, i); k <= Math.max(a, i); k++) out.add(k);
+      return [...out];
+    });
+  }, []);
+  const onDepart = useCallback(() => setArrived(null), []);
 
-  // keyboard: arrows turn pages, Escape closes the panel
+  const onSelect = useCallback(
+    (id: string) => {
+      if (current.journey && /^m\d+$/.test(id)) return ride(Number(id.slice(1)));
+      if (current.scene === "eoe" && id in EOE_SPREAD_STOPS) return enterJourney(shown, EOE_SPREAD_STOPS[id]);
+      setSelected(id);
+    },
+    [current, enterJourney, ride, shown],
+  );
+
+  const backToBook = useCallback(() => go(homeOf(shown)), [go, homeOf, shown]);
+
+  // keyboard: arrows turn pages (or ride between milestones), Escape closes the panel
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && /input|textarea/i.test(e.target.tagName)) return;
@@ -107,39 +189,72 @@ export function BookExperience({ serif }: { serif: string }) {
         return;
       }
       if (!isOpen) return;
-      if (e.key === "ArrowRight") go(page + 1);
-      else if (e.key === "ArrowLeft") go(page - 1);
+      if (journey) {
+        if (e.key === "ArrowRight") ride(milestone + 1);
+        else if (e.key === "ArrowLeft") ride(milestone - 1);
+        else if (e.key === "Escape") setPanelClosed(true);
+        else if (e.key === "Enter" && arrived !== null && document.activeElement === document.body) setPanelClosed(false);
+        return;
+      }
+      if (e.key === "ArrowRight") step(1);
+      else if (e.key === "ArrowLeft") step(-1);
       else if (e.key === "Escape") setSelected(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, isOpen, page, phase, reduced]);
+  }, [arrived, isOpen, journey, milestone, phase, reduced, ride, step]);
 
-  const marks = useMemo(() => markersFor(current), [current]);
-  const chapterIndex = CHAPTERS.findIndex((c) => c.id === selected);
+  const marks = useMemo(() => markersFor(pages, shown), [pages, shown]);
 
   const panel: Panel | null = useMemo(() => {
-    if (!selected || turning) return null;
+    if (turning) return null;
+    if (journey) {
+      if (arrived === null || panelClosed) return null;
+      const m = journey[arrived];
+      return { id: m.id, kicker: `Milestone ${arrived + 1} of ${journey.length} · ${m.kicker}`, title: m.title, blocks: m.blocks };
+    }
+    if (!selected) return null;
     if (current.scene === "draft" && current.summary) {
       return { id: "summary", kicker: current.summary.role ?? "Project", title: current.title, blocks: [] };
     }
     return current.panels.find((p) => p.id === selected) ?? null;
-  }, [current, selected, turning]);
+  }, [arrived, current, journey, panelClosed, selected, turning]);
+
+  // gestures: horizontal drag / swipe and the wheel. In a journey they ride between stops; elsewhere they turn pages.
+  const fromUi = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest(".book-panel, button, a, nav");
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (fromUi(e.target)) return;
+    drag.current = { x: e.clientX, y: e.clientY };
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const s = drag.current;
+    drag.current = null;
+    if (!s || !isOpen) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    if (journey) ride(milestone + (dx < 0 ? 1 : -1));
+    else if (!selected) step(dx < 0 ? 1 : -1);
+  };
+  const onWheel = (e: React.WheelEvent) => {
+    if (!journey || fromUi(e.target)) return;
+    const w = wheel.current;
+    const now = performance.now();
+    if (now - w.last < 700) return;
+    w.acc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (Math.abs(w.acc) > 40) {
+      ride(milestone + (w.acc > 0 ? 1 : -1));
+      w.acc = 0;
+      w.last = now;
+    }
+  };
 
   if (ready === "nogl") return <Fallback />;
 
+  const nextProject = visIndex + 1 < visible.length ? visible[visIndex + 1] : null;
+  const pageTag = pages[homeOf(page)];
+
   return (
-    <div
-      className="book-root"
-      onTouchStart={(e) => (swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
-      onTouchEnd={(e) => {
-        const s = swipe.current;
-        swipe.current = null;
-        if (!s || !isOpen || selected) return;
-        const dx = e.changedTouches[0].clientX - s.x, dy = e.changedTouches[0].clientY - s.y;
-        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(page + (dx < 0 ? 1 : -1));
-      }}
-    >
+    <div className="book-root" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onWheel={onWheel}>
       <h1 className="sr-only">
         {bookOwner.name}, {bookOwner.role}. {bookOwner.tagline}
       </h1>
@@ -159,6 +274,9 @@ export function BookExperience({ serif }: { serif: string }) {
             markers={markers}
             reduced={reduced}
             panelOpen={!!panel}
+            milestone={milestone}
+            onArrive={onArrive}
+            onDepart={onDepart}
           />
         )}
       </div>
@@ -193,17 +311,26 @@ export function BookExperience({ serif }: { serif: string }) {
             </div>
             <div className="paper-tag paper-tag-page" aria-live="polite">
               <span className="paper-tag-folio">
-                {pad(page + 1)} / {pad(pages.length)}
+                {pad(visIndex + 1)} / {pad(visible.length)}
               </span>
-              <span className="paper-tag-title">{pages[page].chip}</span>
+              <span className="paper-tag-title">{pageTag.chip}</span>
               <span className="paper-tag-sub">
-                {chapterIndex >= 0 && !turning ? `Chapter ${chapterIndex + 1} of 6 · ${CHAPTERS[chapterIndex].kicker}` : pages[page].subtitle}
+                {journey
+                  ? `The journey · stop ${milestone + 1} of ${journey.length}`
+                  : headingToJourney
+                    ? "Opening the journey…"
+                    : pages[page].subtitle}
               </span>
             </div>
+            {journey && (
+              <button className="paper-btn paper-btn-sm journey-back" onClick={backToBook}>
+                <span aria-hidden>←</span> Back to the book
+              </button>
+            )}
           </div>
 
           <nav className="book-top-links" aria-label="Elsewhere">
-            <a href="/files/Sihan-Wang-Resume.pdf" className="paper-btn paper-btn-sm" download>
+            <a href="/files/Sihan-Wang-Resume.pdf" className="paper-btn paper-btn-sm hide-sm" download>
               Resume
             </a>
             <Link href="/" className="paper-btn paper-btn-sm">
@@ -224,7 +351,7 @@ export function BookExperience({ serif }: { serif: string }) {
                   className="paper-flag"
                   data-active={selected === m.id || hovered === m.id}
                   style={{ opacity: 0 }}
-                  onClick={() => setSelected(m.id)}
+                  onClick={() => onSelect(m.id)}
                   onMouseEnter={() => setHovered(m.id)}
                   onMouseLeave={() => setHovered(null)}
                   onFocus={() => setHovered(m.id)}
@@ -236,26 +363,75 @@ export function BookExperience({ serif }: { serif: string }) {
               ))}
           </div>
 
-          {/* page chips */}
-          <nav className="book-chips" aria-label="Pages">
-            <button className="chip-arrow" onClick={() => go(page - 1)} disabled={page === 0} aria-label="Previous page">
-              ‹
-            </button>
-            <div className="chip-row">
-              {pages.map((p, i) => (
-                <button key={p.id} className="chip" data-active={i === page} aria-current={i === page ? "page" : undefined} onClick={() => go(i)}>
-                  {p.chip}
-                </button>
-              ))}
-            </div>
-            <button className="chip-arrow" onClick={() => go(page + 1)} disabled={page === pages.length - 1} aria-label="Next page">
-              ›
-            </button>
-          </nav>
+          {/* page chips (not on a journey: the road has its own progress bar) */}
+          {!journey && !headingToJourney && (
+            <nav className="book-chips" aria-label="Pages">
+              <button className="chip-arrow" onClick={() => step(-1)} disabled={visIndex <= 0} aria-label="Previous page">
+                ‹
+              </button>
+              <div className="chip-row">
+                {visible.map(({ p, i }) => (
+                  <button key={p.id} className="chip" data-active={i === page} aria-current={i === page ? "page" : undefined} onClick={() => go(i)}>
+                    {p.chip}
+                  </button>
+                ))}
+              </div>
+              <button className="chip-arrow" onClick={() => step(1)} disabled={visIndex >= visible.length - 1} aria-label="Next page">
+                ›
+              </button>
+            </nav>
+          )}
 
           {current.scene === "eoe" && !selected && !turning && (
-            <button className="paper-btn book-start" onClick={() => setSelected("start")}>
-              Start reading: Chapter 1 <span aria-hidden>→</span>
+            <button className="paper-btn paper-btn-lg book-start" onClick={() => enterJourney(shown, 0)}>
+              Begin the journey <span aria-hidden>→</span>
+            </button>
+          )}
+
+          {/* ---- journey: milestone progress ---- */}
+          {journey && (
+            <nav className="journey-bar" aria-label="Milestones">
+              <button className="paper-btn paper-btn-sm" onClick={() => ride(milestone - 1)} disabled={milestone === 0} aria-label="Previous milestone">
+                ‹ <span className="hide-sm">Prev</span>
+              </button>
+              <ol className="journey-dots">
+                {journey.map((m, i) => {
+                  const state = arrived === i ? "active" : milestone === i ? "selected" : visited.includes(i) ? "completed" : "upcoming";
+                  return (
+                    <li key={m.id}>
+                      <button
+                        className="journey-dot"
+                        data-state={state}
+                        aria-current={arrived === i ? "step" : undefined}
+                        aria-label={`Milestone ${i + 1}: ${m.kicker}${state === "completed" ? " (visited)" : ""}`}
+                        onClick={() => ride(i)}
+                      >
+                        <span className="journey-dot-n">{i + 1}</span>
+                        <span className="journey-dot-label">{m.kicker}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              {milestone < journey.length - 1 || !nextProject ? (
+                <button className="paper-btn paper-btn-sm" onClick={() => ride(milestone + 1)} disabled={milestone === journey.length - 1} aria-label="Next milestone">
+                  <span className="hide-sm">Next</span> ›
+                </button>
+              ) : (
+                <button className="paper-btn paper-btn-sm" onClick={() => go(nextProject.i)}>
+                  <span className="hide-sm">Next project:</span> {nextProject.p.chip} →
+                </button>
+              )}
+            </nav>
+          )}
+          {journey && !interacted && arrived !== null && !panelClosed && (
+            <p className="journey-hint" aria-hidden>
+              Swipe to explore <span>→</span>
+            </p>
+          )}
+          {journey && arrived !== null && panelClosed && (
+            <button className="paper-btn book-start journey-reopen" onClick={() => setPanelClosed(false)}>
+              Read stop {arrived + 1}: {journey[arrived].kicker}
             </button>
           )}
         </>
@@ -263,33 +439,24 @@ export function BookExperience({ serif }: { serif: string }) {
 
       {/* ---- the reading panel ---- */}
       {panel && (
-        <aside className="book-panel" aria-label={panel.title} key={`${current.id}-${panel.id}`}>
-          {current.scene === "eoe" && (
-            <div className="panel-tabs" role="tablist" aria-label="Chapters">
-              {CHAPTERS.map((c, i) => (
-                <button key={c.id} role="tab" aria-selected={selected === c.id} className="panel-tab" data-active={selected === c.id} onClick={() => setSelected(c.id)}>
-                  <span>{i + 1}</span> {c.kicker}
-                </button>
-              ))}
-            </div>
-          )}
+        <aside className="book-panel" data-journey={!!journey} aria-label={panel.title} key={`${current.id}-${panel.id}`}>
           <div className="panel-sheet">
-            <button className="panel-close" onClick={() => setSelected(null)} aria-label="Close panel (Esc)">
+            <button
+              className="panel-close"
+              onClick={() => (journey ? setPanelClosed(true) : setSelected(null))}
+              aria-label="Close panel (Esc)"
+            >
               ×
             </button>
             <p className="panel-kicker">{panel.kicker}</p>
             <h2 className="panel-title">{panel.title}</h2>
-            {current.scene === "draft" && current.summary ? (
-              <DraftSummary page={current} />
-            ) : (
-              <PanelBody blocks={panel.blocks} />
-            )}
+            {current.scene === "draft" && current.summary ? <DraftSummary page={current} /> : <PanelBody blocks={panel.blocks} />}
             {current.scene === "hub" && panel.id === "projects" && (
               <ol className="panel-projects">
-                {pages.slice(1).map((p, i) => (
+                {visible.slice(1).map(({ p, i }, k) => (
                   <li key={p.id}>
-                    <button onClick={() => go(i + 1)}>
-                      <span className="panel-projects-n">{pad(i + 2)}</span>
+                    <button onClick={() => go(i)}>
+                      <span className="panel-projects-n">{pad(k + 2)}</span>
                       <span>
                         <strong>{p.chip}</strong>
                         <em>{p.subtitle}</em>
@@ -300,21 +467,23 @@ export function BookExperience({ serif }: { serif: string }) {
                 ))}
               </ol>
             )}
-            {current.scene === "eoe" && chapterIndex >= 0 && (
+            {journey && arrived !== null && (
               <div className="panel-pager">
-                <button className="paper-btn paper-btn-sm" disabled={chapterIndex === 0} onClick={() => setSelected(CHAPTERS[chapterIndex - 1].id)}>
-                  ← {chapterIndex > 0 ? CHAPTERS[chapterIndex - 1].kicker : ""}
+                <button className="paper-btn paper-btn-sm" disabled={arrived === 0} onClick={() => ride(arrived - 1)}>
+                  ← Previous stop
                 </button>
                 <span>
-                  {chapterIndex + 1} / {CHAPTERS.length}
+                  {arrived + 1} / {journey.length}
                 </span>
-                <button
-                  className="paper-btn paper-btn-sm"
-                  disabled={chapterIndex === CHAPTERS.length - 1}
-                  onClick={() => setSelected(CHAPTERS[chapterIndex + 1].id)}
-                >
-                  {chapterIndex < CHAPTERS.length - 1 ? CHAPTERS[chapterIndex + 1].kicker : ""} →
-                </button>
+                {arrived < journey.length - 1 ? (
+                  <button className="paper-btn paper-btn-sm" onClick={() => ride(arrived + 1)} title={journey[arrived + 1].kicker}>
+                    Next stop →
+                  </button>
+                ) : (
+                  <button className="paper-btn paper-btn-sm" onClick={backToBook}>
+                    Back to the book
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -335,7 +504,7 @@ function DraftSummary({ page }: { page: BookPage }) {
             : []),
           { kind: "lead" as const, text: s.text },
           ...(s.image ? [{ kind: "media" as const, items: [{ ...s.image, wide: true }] }] : []),
-          { kind: "todo" as const, text: "This page's pop-up scene and six-chapter story are still being made. The full case study is linked below." },
+          { kind: "todo" as const, text: "This page's 3D journey is still being made. The full case study is linked below." },
           { kind: "links" as const, items: s.links },
         ]}
       />
@@ -354,23 +523,26 @@ function Fallback() {
       <p>{bookOwner.tagline}</p>
       <p className="book-fallback-note">Your browser can&apos;t show the 3D book, so here is its table of contents.</p>
       <ol>
-        {bookPages.slice(1).map((p) => (
-          <li key={p.id}>
-            <strong>{p.title}</strong> — {p.subtitle}
-            {p.summary?.links[0] && (
-              <>
-                {" "}
-                · <a href={p.summary.links[0].href}>{p.summary.links[0].label}</a>
-              </>
-            )}
-            {p.scene === "eoe" && (
-              <>
-                {" "}
-                · <a href="/work/end-of-an-era">Full case study</a>
-              </>
-            )}
-          </li>
-        ))}
+        {bookPages
+          .slice(1)
+          .filter((p) => !p.hidden)
+          .map((p) => (
+            <li key={p.id}>
+              <strong>{p.title}</strong> — {p.subtitle}
+              {p.summary?.links[0] && (
+                <>
+                  {" "}
+                  · <a href={p.summary.links[0].href}>{p.summary.links[0].label}</a>
+                </>
+              )}
+              {p.scene === "eoe" && (
+                <>
+                  {" "}
+                  · <a href="/work/end-of-an-era">Full case study</a>
+                </>
+              )}
+            </li>
+          ))}
       </ol>
       <p>
         <Link href="/">Classic site</Link>
@@ -378,5 +550,3 @@ function Fallback() {
     </main>
   );
 }
-
-export type { ChapterId };

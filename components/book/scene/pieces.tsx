@@ -19,9 +19,23 @@ export type RiseState = {
   instant: boolean;
   /** Cover angle (0 closed, PI open): pieces on the left page stay hidden until the page lands. */
   cover: number;
+  /** Fold-out panorama: unfold progress 0..1 and panel count (0 = none). Pieces beyond the book wait for their panel. */
+  strip: number;
+  stripN: number;
 };
 
-export const RiseContext = createContext<{ current: RiseState }>({ current: { up: true, at: 0, instant: true, cover: Math.PI } });
+const PAGE_W = 9;
+export const STRIP_STAGGER = 0.35;
+/** Unfold progress at which fold-out panel i has landed flat. */
+export const panelLanded = (i: number, n: number) => (1 + i * STRIP_STAGGER) / (1 + (n - 1) * STRIP_STAGGER);
+/** Height of the fold-out surface at x, relative to the page: panels alternate a paper's thickness up and down. */
+export const stripY = (x: number) => {
+  if (x <= PAGE_W) return 0;
+  const i = Math.floor((x - PAGE_W) / PAGE_W);
+  return 0.006 + (i % 2 === 1 ? -0.012 : 0);
+};
+
+export const RiseContext = createContext<{ current: RiseState }>({ current: { up: true, at: 0, instant: true, cover: Math.PI, strip: 0, stripN: 0 } });
 
 /** Hover lift shared by a hotspot's pieces. */
 export const HoverContext = createContext<{ current: number }>({ current: 0 });
@@ -47,17 +61,43 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: Po
   const hover = useContext(HoverContext);
   const outer = useRef<THREE.Group>(null);
   const hinge = useRef<THREE.Group>(null);
-  const s = useRef({ a: FLAT, v: 0, init: false });
+  const s = useRef({ a: FLAT, v: 0, init: false, gateAt: -1 });
   // Nearest pieces lie on top when folded, so they rise first; closing is the reverse.
   const upDelay = delay + ((6 - at[1]) / 12) * 0.75;
   const downDelay = ((at[1] + 6) / 12) * 0.25;
 
+  // fold-out panel this piece stands on (-1 = on the book)
+  const panel = at[0] > PAGE_W ? Math.floor((at[0] - PAGE_W) / PAGE_W) : -1;
+
   useFrame((state, dtRaw) => {
     const dt = Math.min(Math.max(dtRaw, 0), 0.05);
     const r = rise.current;
-    const t = state.clock.elapsedTime - r.at;
-    const target = r.up ? (t > upDelay ? 0 : FLAT) : t > downDelay ? FLAT : 0;
     const st = s.current;
+    const now = state.clock.elapsedTime;
+    // left-page pieces are between the leaves until the cover has landed; fold-out pieces wait for their panel
+    let gate = at[0] > 0 ? r.cover > 1.0 : r.cover > Math.PI * 0.965;
+    if (panel >= 0) gate = r.stripN > 0 && r.strip >= panelLanded(Math.min(panel, r.stripN - 1), r.stripN) - 1e-3;
+    // right-page pieces wait until the folded stack has lifted off the page
+    else if (at[0] > 0 && r.stripN > 0) gate = gate && r.strip >= panelLanded(0, r.stripN) * 0.55;
+    if (outer.current) {
+      outer.current.position.y = y + stripY(at[0]) + 0.002 + hover.current * 0.16;
+      outer.current.visible = gate;
+    }
+    if (!gate) {
+      // hidden: stay folded, so it rises from flat when its page arrives
+      st.a = FLAT;
+      st.v = 0;
+      st.init = true;
+      st.gateAt = -1;
+      if (hinge.current) hinge.current.rotation.x = st.a;
+      return;
+    }
+    if (st.gateAt < 0) st.gateAt = now;
+    const t = now - r.at;
+    // a piece revealed late (its panel just landed) still rises in its own little wave, near ones first
+    const sinceGate = panel >= 0 ? now - st.gateAt : Infinity;
+    const lateOk = sinceGate > ((6 - at[1]) / 12) * 0.45 + delay;
+    const target = r.up ? (t > upDelay && lateOk ? 0 : FLAT) : t > downDelay ? FLAT : 0;
     if (r.instant || !st.init) {
       st.a = r.instant ? target : FLAT;
       st.v = 0;
@@ -75,11 +115,6 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: Po
       }
     }
     if (hinge.current) hinge.current.rotation.x = st.a;
-    if (outer.current) {
-      outer.current.position.y = y + 0.002 + hover.current * 0.16;
-      // left-page pieces are between the leaves until the cover has landed
-      outer.current.visible = at[0] > 0 ? r.cover > 1.0 : r.cover > Math.PI * 0.965;
-    }
   });
 
   return (

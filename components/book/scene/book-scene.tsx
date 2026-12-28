@@ -4,7 +4,7 @@
 // UI state comes in as props; everything that moves runs on the frame loop so React only re-renders on page changes.
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -13,7 +13,10 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import type { BookPage } from "@/lib/book-content";
 import { BookBody, SURF, Table, spreadHalves, type BookHandle } from "./book-body";
 import { HotspotContext, RiseContext, type HotspotApi, type RiseState } from "./pieces";
+import { canvasTexture } from "./paper";
 import { WORLDS } from "./worlds";
+import { FoldOut } from "./journey/fold-out";
+import { JourneyContext, journeyCanvases, journeyEnd, newRuntime, type JourneyRuntime } from "./journey/engine";
 
 export type Phase = "closed" | "opening" | "open";
 
@@ -31,7 +34,13 @@ export type SceneProps = {
   reduced: boolean;
   /** Panel side: the camera shifts the focused landmark away from it. */
   panelOpen: boolean;
+  /** Journey pages: the milestone the rider should ride to, and arrival / departure reports. */
+  milestone: number;
+  onArrive: (i: number) => void;
+  onDepart: () => void;
 };
+
+
 
 export default function BookScene(props: SceneProps) {
   return (
@@ -58,9 +67,42 @@ export default function BookScene(props: SceneProps) {
 
 /* ------------------------------------------------------------------ lights ------------------------------------------ */
 
+const _dir = new THREE.Vector3();
+const _focus = { target: new THREE.Vector3(), span: 15 };
+
+/** Where the camera looks on the page, and how much it sees: the key light and its shadow follow it. */
+function lightFocus(camera: THREE.Camera) {
+  camera.getWorldDirection(_dir);
+  const t = _dir.y < -0.05 ? (SURF - camera.position.y) / _dir.y : 30;
+  _focus.target.copy(camera.position).addScaledVector(_dir, t);
+  _focus.span = t > 45 ? Math.min(40, t * 0.45) : 15;
+  return _focus;
+}
+
 function Lights() {
   const key = useRef<THREE.DirectionalLight>(null);
-  const { scene } = useThree();
+  const span = useRef(15);
+  const { scene, camera } = useThree();
+  useFrame(() => {
+    const l = key.current;
+    if (!l) return;
+    const f = lightFocus(camera);
+    // same direction, re-centred on what the camera sees; shadow texels snap so edges don't shimmer
+    const snap = (v: number) => Math.round(v * 8) / 8;
+    l.position.set(snap(f.target.x) - 26, 30, snap(f.target.z) + 14);
+    l.target.position.set(snap(f.target.x), 0, snap(f.target.z));
+    l.target.updateMatrixWorld();
+    const want = Math.max(15, Math.round(f.span));
+    if (want !== span.current) {
+      span.current = want;
+      const cam = l.shadow.camera as THREE.OrthographicCamera;
+      cam.left = -want;
+      cam.right = want;
+      cam.top = want * 0.8;
+      cam.bottom = -want * 0.8;
+      cam.updateProjectionMatrix();
+    }
+  });
   useEffect(() => {
     const l = key.current!;
     l.target.position.set(0, 0, 0);
@@ -159,16 +201,43 @@ function TiltShift() {
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
-type Turn = { from: number; to: number; dir: 1 | -1; t0: number; stage: "fold" | "leaf" };
+type Turn = { from: number; to: number; dir: 1 | -1; t0: number; stage: "fold" | "leaf"; leaving: boolean };
 
-function Book({ pages, phase, page, focus, hovered, setHovered, onSelect, onOpened, onSettled, markers, reduced, panelOpen }: SceneProps) {
+function Book({
+  pages, phase, page, focus, hovered, setHovered, onSelect, onOpened, onSettled, markers, reduced, panelOpen, milestone, onArrive, onDepart,
+}: SceneProps) {
   const book = useRef<BookHandle>(null);
-  const rise = useRef<RiseState>({ up: false, at: 0, instant: false, cover: 0 });
+  const rise = useRef<RiseState>({ up: false, at: 0, instant: false, cover: 0, strip: 0, stripN: 0 });
   const hot = useRef<HotspotApi>({ hovered: null, setHover: setHovered, select: onSelect, enabled: false });
   const [world, setWorld] = useState<number | null>(page);
   const ctl = useRef({ shown: page, openT0: -1, opened: false, turn: null as Turn | null, instantFrames: 0, cover: 0 });
   const cam = useRef({ target: new THREE.Vector3(4.6, 0.6, 0.4), dist: 34, pitch: 0.95, yaw: -0.26, init: false });
   const { camera, size } = useThree();
+
+  // journeys: the shared rider state, the fold-out and its unfold progress
+  const runtime = useRef<JourneyRuntime>(newRuntime());
+  const [strip, setStrip] = useState<number | null>(null);
+  const stripP = useRef(0);
+  const jc = useRef({ t0: -1, mounted: null as number | null });
+  const journeyOf = (i: number) => WORLDS[pages[i].scene].journey;
+  const stripTextures = useMemo(() => {
+    const jd = strip !== null ? WORLDS[pages[strip].scene].journey : undefined;
+    return jd ? journeyCanvases(jd).panels.map((cv) => canvasTexture(cv, 8)) : null;
+  }, [strip, pages]);
+  const getRuntime = useCallback(() => runtime.current, []);
+  const mountStrip = (i: number | null) => {
+    if (jc.current.mounted === i) return;
+    jc.current.mounted = i;
+    setStrip(i);
+  };
+
+  useEffect(() => {
+    const r = runtime.current;
+    r.want = milestone;
+    r.onArrive = onArrive;
+    r.onDepart = onDepart;
+    r.reduced = reduced;
+  }, [milestone, onArrive, onDepart, reduced]);
 
   // ground textures, printed once per page when first needed
   const grounds = useRef(new Map<number, { L: THREE.Texture; R: THREE.Texture }>());
@@ -229,19 +298,27 @@ function Book({ pages, phase, page, focus, hovered, setHovered, onSelect, onOpen
 
     /* ---- page turns ---- */
     if (c.opened && !c.turn && page !== c.shown) {
-      c.turn = { from: c.shown, to: page, dir: page > c.shown ? 1 : -1, t0: now, stage: "fold" };
+      c.turn = { from: c.shown, to: page, dir: page > c.shown ? 1 : -1, t0: now, stage: "fold", leaving: !!journeyOf(c.shown) };
       r.up = false;
       r.at = now;
       setHovered(null);
     }
     const tr = c.turn;
     if (tr) {
-      const fold = reduced ? 0 : 0.8;
+      // leaving a journey: the pieces fold, then the panorama folds back onto the page before the leaf turns
+      const fold = reduced ? 0 : tr.leaving ? 2.0 : 0.8;
       const leafDur = reduced ? 0.01 : 1.15;
       const t = now - tr.t0;
+      if (tr.stage === "fold" && tr.leaving) stripP.current = reduced ? 0 : 1 - clamp01((t - 0.55) / 1.35);
       if (tr.stage === "fold" && t >= fold) {
         tr.stage = "leaf";
         setWorld(null);
+        if (tr.leaving) {
+          mountStrip(null);
+          r.stripN = 0;
+          stripP.current = 0;
+          jc.current.t0 = -1;
+        }
         const a = tex(tr.from), b = tex(tr.to);
         if (tr.dir === 1) {
           book.current?.setGround("R", b.R);
@@ -254,6 +331,13 @@ function Book({ pages, phase, page, focus, hovered, setHovered, onSelect, onOpen
       if (tr.stage === "leaf") {
         const p = ease(clamp01((t - fold) / leafDur));
         book.current?.setLeaf(tr.dir === 1 ? p * Math.PI : (1 - p) * Math.PI, tr.dir);
+        // the arriving page's fold-out is revealed under the lifting leaf, still folded
+        const jd = journeyOf(tr.to);
+        if (jd && (p > 0.35 || reduced) && jc.current.mounted !== tr.to) {
+          stripP.current = 0;
+          r.stripN = jd.panels;
+          mountStrip(tr.to);
+        }
         if (p >= 1) {
           const b = tex(tr.to);
           book.current?.setGround("L", b.L);
@@ -264,6 +348,10 @@ function Book({ pages, phase, page, focus, hovered, setHovered, onSelect, onOpen
           setWorld(tr.to);
           r.up = true;
           r.at = now + 0.05;
+          if (jd) {
+            jc.current.t0 = now;
+            Object.assign(runtime.current, { s: -1, ready: false, at: -1, moving: false, visited: [], dir: 1 });
+          }
           if (reduced) {
             r.instant = true;
             c.instantFrames = 3;
@@ -273,6 +361,22 @@ function Book({ pages, phase, page, focus, hovered, setHovered, onSelect, onOpen
       }
     }
     hot.current.enabled = c.opened && !c.turn;
+
+    /* ---- journey: unfold the panorama, then hand the road to the rider ---- */
+    const jd = !c.turn ? journeyOf(c.shown) : undefined;
+    const rt = runtime.current;
+    if (jd && c.opened) {
+      if (jc.current.mounted !== c.shown) {
+        // arrived by deep link: the page is already open
+        r.stripN = jd.panels;
+        mountStrip(c.shown);
+      }
+      if (jc.current.t0 < 0) jc.current.t0 = now;
+      const jt = now - jc.current.t0;
+      stripP.current = reduced ? 1 : clamp01((jt - 0.35) / 2.3);
+      if (!rt.ready && jt > (reduced ? 0.3 : 3.0)) rt.ready = true;
+    }
+    r.strip = stripP.current;
 
     /* ---- camera ---- */
     const aspect = size.width / size.height;
@@ -294,7 +398,31 @@ function Book({ pages, phase, page, focus, hovered, setHovered, onSelect, onOpen
       want.yaw = 0;
       const anchors = world !== null ? WORLDS[pages[world].scene].anchors(pages[world]) : {};
       const a = focus ? anchors[focus] : undefined;
-      if (a && !c.turn) {
+      if (jd && c.opened) {
+        if (!rt.ready && !portrait) {
+          // the whole panorama while it unfolds
+          const x0 = -9, x1 = journeyEnd(jd);
+          const half = (x1 - x0) / 2 + 0.5;
+          want.target.set((x0 + x1) / 2, SURF, 0.6);
+          want.dist = Math.min(Math.max(half / (tanV * aspect), 22), 95);
+          want.pitch = 1.0;
+        } else if (!rt.ready) {
+          want.target.set(5, SURF, 0.4);
+          want.dist = 34;
+          want.pitch = 1.1;
+        } else {
+          // follow the rider, a little ahead of the bike, low enough to see the landmarks stand
+          const [px, pz] = rt.pos;
+          want.target.set(px + rt.dir * (rt.moving ? 1.1 : 0.3), SURF + 0.5, pz - 1.4);
+          want.dist = portrait ? 18.5 : 13.5;
+          want.pitch = portrait ? 0.86 : 0.62;
+          if (panelOpen && !portrait) want.target.x += want.dist * 0.2;
+          if (panelOpen && portrait) want.target.z += 4.6;
+          // never look past either end of the paper
+          const halfView = want.dist * tanV * aspect * 0.9;
+          want.target.x = Math.min(Math.max(want.target.x, -9 + halfView * 0.6), journeyEnd(jd) - halfView * 0.75);
+        }
+      } else if (a && !c.turn) {
         want.target.set(a[0], Math.max(SURF, a[1] * 0.42), a[2]);
         want.dist = portrait ? 19 : 12.5;
         want.pitch = portrait ? 0.95 : 0.74;
@@ -305,7 +433,8 @@ function Book({ pages, phase, page, focus, hovered, setHovered, onSelect, onOpen
     // gentle parallax from the pointer
     want.yaw += state.pointer.x * 0.035;
     want.pitch += state.pointer.y * 0.02;
-    const rate = !k.init ? 1 : c.opened ? 2.4 : phase === "opening" ? 1.35 : 3;
+    const following = !!jd && c.opened && rt.ready;
+    const rate = !k.init ? 1 : following ? 3.6 : c.opened ? 2.4 : phase === "opening" ? 1.35 : 3;
     const f = 1 - Math.exp(-dt * rate * (reduced ? 4 : 1));
     if (!k.init) {
       k.target.copy(want.target);
@@ -356,8 +485,11 @@ function Book({ pages, phase, page, focus, hovered, setHovered, onSelect, onOpen
   return (
     <HotspotContext.Provider value={hot}>
       <RiseContext.Provider value={rise}>
+        <JourneyContext.Provider value={getRuntime}>
         <BookBody ref={book} />
+        {stripTextures && <FoldOut textures={stripTextures} progress={stripP} />}
         <group position={[0, SURF, 0]}>{World && world !== null && <World key={world} page={pages[world]} />}</group>
+        </JourneyContext.Provider>
       </RiseContext.Provider>
     </HotspotContext.Provider>
   );

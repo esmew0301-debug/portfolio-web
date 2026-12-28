@@ -13,7 +13,7 @@ import {
   rockSpec, scatter, signSpec, torn, type Keepout,
 } from "../kit";
 
-const C = {
+export const C = {
   teal: "#5E8A96",
   tealDark: "#466F7A",
   slate: "#7D8C99",
@@ -114,7 +114,7 @@ export function paintEoe() {
 
 /* ------------------------------------------------------------------ prints ------------------------------------------ */
 
-function grid(w: number, h: number, wall: string, lit: string, seed: number, y0 = 0.45, crooked = 0) {
+export function grid(w: number, h: number, wall: string, lit: string, seed: number, y0 = 0.45, crooked = 0) {
   return (p: Painter) => {
     const r = rng(seed);
     const cols = Math.max(2, Math.round(w / 0.3));
@@ -129,7 +129,7 @@ function grid(w: number, h: number, wall: string, lit: string, seed: number, y0 
   };
 }
 
-function paperStack(seed: number, n = 5): CardSpec {
+export function paperStack(seed: number, n = 5): CardSpec {
   const r = rng(seed);
   const w = 0.55 + r() * 0.2;
   const pts: Pt[] = [[w / 2, 0]];
@@ -232,7 +232,7 @@ function ClockTower() {
 }
 
 /** The mind map board: six asset categories branching from the stage. */
-function mindMapPrint(p: Painter) {
+export function mindMapPrint(p: Painter) {
   const cx = 0, cy = 1.05;
   p.rect(-1.25, 0.25, 2.5, 1.6, "#F6F1E6", 0.04, { lift: 0.5 });
   const nodes: Pt[] = [[-0.85, 1.55], [0, 1.65], [0.85, 1.55], [-0.85, 0.55], [0, 0.45], [0.85, 0.55]];

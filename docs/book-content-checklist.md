@@ -4,11 +4,11 @@ This is for development only. It is never shown to visitors. Open `/book?draft` 
 
 Rule: nothing gets filled in by guessing. Each item needs Esme's own words, or a source in the existing case study.
 
-## Open questions about project scope
+## Project scope (decided 2026-12-28)
 
-- [ ] **RIMAC**: the live homepage shows a RIMAC tile, described as "shown for reference only (no case study yet)". It isn't in the requested list of ten. Keep it in the book or leave it out?
-- [ ] **"Magazine Website" vs Posse.io Magazine Platform**: the site has only one magazine project (Posse.io / Leucadia magazine, `/work/magazine-platform`). Is there a separate magazine website project, and if so, where are its materials?
-- [ ] **Mahjong images**: the 12 case-study images are hosted on xil278.github.io (a teammate's site). Is it OK to copy them into `public/images/mahjong/`?
+- [x] **RIMAC**: kept out of the project book (it isn't a full case study). It can live in a separate reference / other work section later.
+- [ ] **Magazine Website**: a separate project from Posse.io and from the Tequila / Wine website. Esme is checking its materials. Until they arrive it has no page: no placeholder page, nothing merged or duplicated.
+- [x] **Mahjong images**: copied into `public/images/mahjong/writeup/`, unchanged (byte-for-byte webp). That's all 24 images the write-up uses: the 11 in its HTML and 13 loaded by its interactive sections. None are used in the book yet (Phase D). Team credit stays as given: Esme did competitive-space research, overall prototype design and user testing in a team of four.
 
 ## Contents (hub)
 
@@ -29,7 +29,13 @@ Rule: nothing gets filled in by guessing. Each item needs Esme's own words, or a
 
 Each of these needs answers to the PM storytelling questions: problem, user, context, your role, research, insight, decision and alternatives, trade-offs, collaboration, outcome, and learning.
 
-- [ ] **NIO**: has role, dates and summary. Needs the decision story and outcome in your words, from the existing NIO case study.
+- [ ] **NIO** (journey built; six stops, from the NIO page only):
+  - Overview: the problem each platform solved for the brand teams (within the NDA).
+  - Context: what triggered each project, and who used each platform.
+  - Coordination: one example of a blocker you cleared or a trade-off you negotiated between the teams.
+  - Testing: what the testing with the 14 brand experts found (themes), and what changed because of it.
+  - Information architecture: how Brand Protocol's structure was decided, and your part in it.
+  - Outcome: what you can share (launch, adoption, feedback), and what you learned.
 - [ ] **Posse.io Magazine Platform**: has role, dates and the product decision. Needs research, alternatives and outcome.
 - [ ] **AI Trip Planning**: no role or dates on record.
 - [ ] **Vegan Kitchen**: no role or dates on record. The two rounds of testing are mentioned but not described.

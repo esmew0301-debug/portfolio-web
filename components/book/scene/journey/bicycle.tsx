@@ -38,7 +38,7 @@ const HIP: Pt = [-0.18, 0.88];
 const SHOULDER: Pt = [0.06, 1.26];
 const THIGH = 0.34, SHIN = 0.34, UPPER = 0.25, FORE = 0.24;
 
-function barOutline(len: number, w: number): Pt[] {
+export function barOutline(len: number, w: number): Pt[] {
   const r = w / 2;
   const pts: Pt[] = [];
   for (let i = 0; i <= 6; i++) {
@@ -52,12 +52,12 @@ function barOutline(len: number, w: number): Pt[] {
   return pts.reverse();
 }
 
-function circle(r: number, n = 36, cx = 0, cy = 0): Pt[] {
+export function circle(r: number, n = 36, cx = 0, cy = 0): Pt[] {
   return Array.from({ length: n }, (_, i) => [cx + Math.cos((i / n) * Math.PI * 2) * r, cy + Math.sin((i / n) * Math.PI * 2) * r] as Pt);
 }
 
 /** A static bar from a to b. */
-function Bar({ k, a, b, w, color, z = 0, t = 0.03 }: { k: string; a: Pt; b: Pt; w: number; color: string; z?: number; t?: number }) {
+export function Bar({ k, a, b, w, color, z = 0, t = 0.03 }: { k: string; a: Pt; b: Pt; w: number; color: string; z?: number; t?: number }) {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
   return (
     <group position={[a[0], a[1], z]} rotation={[0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]}>
@@ -67,7 +67,7 @@ function Bar({ k, a, b, w, color, z = 0, t = 0.03 }: { k: string; a: Pt; b: Pt; 
 }
 
 /** Two-bone IK in the bike plane: the joint bends toward `bend` (+1 forward/up, -1 back/down). */
-function solve(a: Pt, b: Pt, l1: number, l2: number, bend: 1 | -1): Pt {
+export function solve(a: Pt, b: Pt, l1: number, l2: number, bend: 1 | -1): Pt {
   const dx = b[0] - a[0], dy = b[1] - a[1];
   const d = Math.min(Math.hypot(dx, dy), l1 + l2 - 1e-3);
   const phi = Math.atan2(dy, dx);
@@ -295,7 +295,7 @@ export function BicycleRider({ style, motion }: { style: RiderStyle; motion: Mut
   );
 }
 
-function place(g: THREE.Group | null | undefined, a: Pt, b: Pt) {
+export function place(g: THREE.Group | null | undefined, a: Pt, b: Pt) {
   if (!g) return;
   g.position.x = a[0];
   g.position.y = a[1];

@@ -1,17 +1,18 @@
 "use client";
 
-// The project journey engine. A project supplies a JourneyDef (road, milestone stops, rider, printed scenery and its
-// landmarks); the engine prints the ground across the spread and the fold-out panels, places the numbered
-// signposts, rides the bicycle along the road and reports arrivals. The book controller owns the camera and the
+// The project journey engine. A project supplies a JourneyDef (road, milestone stops, its own traveller, printed
+// scenery, backdrop and landmarks); the engine prints the ground across the spread and the fold-out panels, places
+// the numbered signposts, moves the traveller along the road and reports arrivals. Every world brings its own
+// character and scenery: the engine only knows the road. The book controller owns the camera and the
 // fold-out; both read the shared JourneyRuntime.
 
-import { createContext, useContext, useMemo, useRef, type ComponentType, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useRef, type ComponentType, type MutableRefObject, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Card, Pop, RiseContext, stripY, type CardSpec } from "../pieces";
 import { shade, type Pt } from "../paper";
 import { Flat, SAGE, Tree, bushSpec, distToPath, hillSpec, makeGround, paperPath, rockSpec, scatter, type Greens, type Ground, type Keepout } from "../kit";
-import { BicycleRider, type RiderMotion, type RiderStyle } from "./bicycle";
+import { type RiderMotion } from "./bicycle";
 import { Route } from "./route";
 
 export type JourneyDef = {
@@ -24,21 +25,27 @@ export type JourneyDef = {
   road: Pt[];
   /** x of each milestone stop on the road. */
   stops: number[];
-  rider: RiderStyle;
+  /** The traveller, modelled facing +x (the direction of travel); `motion` drives wheels, legs, kicks. */
+  Character: ComponentType<{ motion: MutableRefObject<RiderMotion> }>;
   roadStyle: { color: string; dash: string };
   /** Signpost colours: number disc for upcoming / active / completed. */
-  signs: { post: string; upcoming: string; active: string; done: string; ink: string };
+  signs: { post: string; upcoming: string; active: string; done: string; ink: string; shape?: SignShape };
   /** Printed scenery under the road, in world coordinates. */
   paint: (g: Ground) => void;
   /** Pop-up landmarks; wrap each in <Hotspot id={`m${i}`}> to make it a milestone target. */
   Landmarks: ComponentType;
+  /** Scenery behind everything (mountains, a skyline). Replaces the default rolling hills. */
+  Backdrop?: ComponentType;
   /** Areas the scattered fill keeps clear of. */
   keep: Keepout[];
   /** Fill colour family at x. */
   greens: (x: number) => Greens;
-  /** Optional custom fill piece (return null for the default). */
-  fill?: (x: number, z: number, i: number) => ReactNode | null;
-  hill: (x: number, row: number) => string;
+  /**
+   * Custom fill piece. `front` is true on the camera's side of the road (keep those low); return null for nothing,
+   * undefined for the default tree / bush / rock.
+   */
+  fill?: (x: number, z: number, i: number, at: { front: boolean; near: number }) => ReactNode | null | undefined;
+  hill?: (x: number, row: number) => string;
   fillCount: number;
 };
 
@@ -124,28 +131,64 @@ export function journeyCanvases(def: JourneyDef) {
 /* ------------------------------------------------------------------ signposts --------------------------------------- */
 
 type SignState = "upcoming" | "active" | "done";
+/** disc: a round road sign · lantern: a hanging paper lantern · star: a pavement star on a post. */
+export type SignShape = "disc" | "lantern" | "star";
 
-function signSpecFor(def: JourneyDef, n: number, state: SignState): CardSpec {
-  const R = 0.3;
-  const H = 1.25;
-  const disc: Pt[] = Array.from({ length: 28 }, (_, i) => {
+/** The sign's head, centred on (0, H), going round from its bottom centre. */
+function signHead(shape: SignShape, H: number, R: number): Pt[] {
+  const n = 40;
+  if (shape === "star")
+    // starts at the inner notch at the bottom, so the post meets it there
+    return Array.from({ length: 10 }, (_, i) => {
+      const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+      const r = i % 2 ? R * 1.25 : R * 0.52;
+      return [Math.cos(a) * r, H + Math.sin(a) * r] as Pt;
+    });
+  if (shape === "lantern")
+    return Array.from({ length: n }, (_, i) => {
+      const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+      // a squat oval with flat caps top and bottom
+      const x = Math.cos(a) * R * 1.12, y = Math.sin(a) * R * 0.92;
+      return [Math.max(-R * 1.12, Math.min(R * 1.12, x)), H + Math.max(-R * 0.82, Math.min(R * 0.82, y))] as Pt;
+    });
+  return Array.from({ length: 28 }, (_, i) => {
     const a = -Math.PI / 2 + (i / 28) * Math.PI * 2;
     return [Math.cos(a) * R, H + Math.sin(a) * R] as Pt;
   });
-  // the post joins the disc at its bottom
-  const outline: Pt[] = [[-0.05, 0], [0.05, 0], [0.05, H - R + 0.01], ...disc.slice(1), [-0.05, H - R + 0.01]];
+}
+
+function signSpecFor(def: JourneyDef, n: number, state: SignState): CardSpec {
+  const shapeKind = def.signs.shape ?? "disc";
+  const R = 0.3;
+  const H = 1.25;
+  const head = signHead(shapeKind, H, R);
+  const bottom = head[0][1];
+  // the post joins the head at its bottom
+  const outline: Pt[] = [[-0.05, 0], [0.05, 0], [0.05, bottom + 0.01], ...head.slice(1), [-0.05, bottom + 0.01]];
   const col = state === "upcoming" ? def.signs.upcoming : state === "active" ? def.signs.active : def.signs.done;
   const ink = state === "upcoming" ? def.signs.ink : "#FBF6EA";
   return {
-    k: `jsign-${def.key}-${n}-${state}`,
+    k: `jsign-${def.key}-${shapeKind}-${n}-${state}`,
     outline,
     base: def.signs.post,
     px: 256,
     print: (p) => {
-      p.circle(0, H, R * 0.96, col, { lift: 0.5 });
-      p.circle(0, H, R * 0.78, shade(col, state === "upcoming" ? 0.25 : 0.08), { lift: 0.3 });
-      p.text(String(n), 0, H - 0.005, 0.3, ink, { weight: 700 });
-      if (state === "done") p.text("✓", 0.21, H + 0.2, 0.15, "#FBF6EA", { weight: 700 });
+      if (shapeKind === "lantern") {
+        p.layer(head, col, { lift: 0.5 });
+        // ribs, gold caps, tassel
+        for (const dx of [-0.2, 0, 0.2]) p.line([[dx * 1.2, H - R * 0.78], [dx * 1.2, H + R * 0.78]], shade(col, -0.18), 0.012, 0.6);
+        p.rect(-0.16, H + R * 0.72, 0.32, 0.07, def.signs.post, 0.02, { lift: 0.4 });
+        p.rect(-0.16, H - R * 0.79, 0.32, 0.07, def.signs.post, 0.02, { lift: 0.4 });
+        p.circle(0, H, R * 0.55, shade(col, state === "upcoming" ? 0.3 : 0.12), { lift: 0.3 });
+      } else if (shapeKind === "star") {
+        p.layer(head, shade(def.signs.post, 0.25), { lift: 0.5 });
+        p.layer(head.map(([x, y]) => [x * 0.82, H + (y - H) * 0.82] as Pt), col, { lift: 0.4 });
+      } else {
+        p.circle(0, H, R * 0.96, col, { lift: 0.5 });
+        p.circle(0, H, R * 0.78, shade(col, state === "upcoming" ? 0.25 : 0.08), { lift: 0.3 });
+      }
+      p.text(String(n), 0, H - 0.005, shapeKind === "star" ? 0.24 : 0.3, ink, { weight: 700 });
+      if (state === "done") p.text("✓", 0.24, H + 0.22, 0.15, shapeKind === "disc" ? "#FBF6EA" : def.signs.done, { weight: 700 });
     },
   };
 }
@@ -192,6 +235,11 @@ function Rider({ def, route, stopS }: { def: JourneyDef; route: Route; stopS: nu
   const heading = useRef<number | null>(null);
 
   useFrame((state, dtRaw) => {
+    // the traveller gets off while a page turns: the spread it belongs to isn't the live journey yet (or any more)
+    if (rise.current.onLeaf) {
+      if (group.current) group.current.visible = false;
+      return;
+    }
     const dt = Math.min(Math.max(dtRaw, 1e-4), 0.05);
     const now = state.clock.elapsedTime;
     const r = rt();
@@ -254,8 +302,7 @@ function Rider({ def, route, stopS }: { def: JourneyDef; route: Route; stopS: nu
     heading.current += d * Math.min(1, dt * (r.reduced ? 30 : 7));
     if (group.current) {
       group.current.position.set(x, stripY(x), z);
-      // the rider gets off while a page turns
-      group.current.visible = !rise.current.onLeaf;
+      group.current.visible = true;
       group.current.rotation.y = heading.current;
     }
   });
@@ -263,7 +310,7 @@ function Rider({ def, route, stopS }: { def: JourneyDef; route: Route; stopS: nu
   return (
     <group ref={group}>
       <Pop at={[0, 0]} delay={0.5}>
-        <BicycleRider style={def.rider} motion={motion} />
+        <def.Character motion={motion} />
       </Pop>
     </group>
   );
@@ -314,21 +361,24 @@ export function JourneyWorld({ def }: { def: JourneyDef }) {
 
   return (
     <group>
-      {hills.map((h, i) => (
-        <Flat key={`h${i}`} at={[h.x, h.z]} spec={hillSpec(h.seed, h.w, h.h, def.hill(h.x, h.row))} />
-      ))}
+      {def.Backdrop ? (
+        <def.Backdrop />
+      ) : (
+        hills.map((h, i) => <Flat key={`h${i}`} at={[h.x, h.z]} spec={hillSpec(h.seed, h.w, h.h, def.hill?.(h.x, h.row) ?? "#B4BBAE")} />)
+      )}
       <def.Landmarks />
       {signs.map((at, i) => (
         <Signpost key={i} def={def} i={i} at={at} />
       ))}
       {fill.map(([x, z], i) => {
-        const custom = def.fill?.(x, z, i);
-        if (custom) return custom;
-        const g = def.greens(x);
         const near = distToPath(x, z, route.pts);
-        const kind = i % 6;
+        const roadZ = route.at(route.sAtX(Math.min(Math.max(x, route.pts[0][0]), route.pts[route.pts.length - 1][0])))[1];
         // between the road and the camera only low pieces, so nothing tall hides the rider or the landmarks
-        const front = z > route.at(route.sAtX(x))[1] && z < route.at(route.sAtX(x))[1] + 3.6;
+        const front = z > roadZ;
+        const custom = def.fill?.(x, z, i, { front, near });
+        if (custom !== undefined) return custom;
+        const g = def.greens(x);
+        const kind = i % 6;
         if ((kind === 0 || kind === 3) && !front) return <Tree key={i} at={[x, z]} seed={i} g={g} scale={0.8 + (i % 3) * 0.1} />;
         if (kind === 1 || near < 1.2) return <Flat key={i} at={[x, z]} spec={bushSpec(i % 6, g)} rotY={(i % 3) * 0.15 - 0.15} />;
         return <Flat key={i} at={[x, z]} spec={rockSpec(i % 5, g === SAGE ? "#B3AA9A" : "#A8B3B0")} rotY={(i % 4) * 0.2 - 0.3} />;

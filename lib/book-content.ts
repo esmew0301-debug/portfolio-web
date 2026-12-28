@@ -58,7 +58,7 @@ export type BookPage = {
   chip: string;
   title: string;
   subtitle: string;
-  scene: "hub" | "eoe" | "eoe-journey" | "draft";
+  scene: "hub" | "eoe" | "eoe-journey" | "nio-journey" | "draft";
   /** Journey pages are reached from their project page and don't get a chip of their own. */
   hidden?: boolean;
   /** The project page a journey belongs to. */
@@ -381,6 +381,96 @@ const eoeJourney: Milestone[] = [
 /** EoE spread landmark → journey milestone it opens. */
 export const EOE_SPREAD_STOPS: Record<string, number> = { start: 0, problem: 1, discovery: 2, decisions: 4, execution: 5, outcome: 6 };
 
+
+/* --------------------------------------------------------------- NIO journey --------------------------------------- */
+
+// From the NIO page (app/work/nio/page.tsx). The work is under NDA: what is told is what that page tells; every gap is
+// a draft-only todo, listed in docs/book-content-checklist.md.
+const nioJourney: Milestone[] = [
+  {
+    id: "overview",
+    kicker: "Project Overview",
+    title: "Two Internal Brand Platforms",
+    blocks: [
+      {
+        kind: "facts",
+        items: [
+          { label: "Role", value: "Brand Management Intern (UX Design Focus)" },
+          { label: "When", value: "Jun – Sep 2026" },
+          { label: "My scope", value: "Coordination · Testing · Information architecture" },
+          { label: "Team", value: "Brand · Engineering · Design" },
+        ],
+      },
+      { kind: "lead", text: "Rollout, testing and information architecture for two internal NIO brand platforms." },
+      { kind: "media", items: [{ src: "/images/nio/page-hero.jpg", alt: "A black NIO ET5 from above, its red light bar across the rear", wide: true }] },
+      { kind: "text", text: "The work is under a non-disclosure agreement, so this journey tells what I did and how, without the screens." },
+      { kind: "todo", text: "Add the problem each platform solved for the brand teams, in your own words and within the NDA." },
+    ],
+  },
+  {
+    id: "context",
+    kicker: "Background & Context",
+    title: "ABOVE and Brand Protocol",
+    blocks: [
+      { kind: "lead", text: "ABOVE is an internal brand-compliance scoring platform, rolled out across three NIO brands. Brand Protocol is an internal brand-resource platform." },
+      { kind: "text", text: "I contributed to ABOVE's rollout in its later stages, and to Brand Protocol's information architecture and content organization." },
+      { kind: "todo", text: "Add what triggered each project and who used each platform, if you can share it." },
+    ],
+  },
+  {
+    id: "coordination",
+    kicker: "Execution & Collaboration",
+    title: "Coordinating Brand and Engineering",
+    blocks: [
+      { kind: "lead", text: "In ABOVE's later stages I coordinated the brand and engineering teams." },
+      {
+        kind: "list",
+        items: [
+          { title: "Blockers", text: "tracked between the two teams" },
+          { title: "Estimates and delivery dates", text: "tracked through to release" },
+          { title: "Score submissions", text: "tracked across sub-brands" },
+        ],
+      },
+      { kind: "text", text: "I also coordinated engineering feedback and supported product iterations and regional assessments." },
+      { kind: "todo", text: "Add one example of a blocker you cleared or a trade-off you negotiated between the teams." },
+    ],
+  },
+  {
+    id: "testing",
+    kicker: "Testing & Iteration",
+    title: "Pre-launch Testing with 14 Brand Experts",
+    blocks: [
+      { kind: "lead", text: "I led pre-launch testing with 14 brand experts, then followed each issue with engineering through fix and retest." },
+      {
+        kind: "list",
+        items: [{ title: "Invitations" }, { title: "Score submission" }, { title: "Result records" }],
+      },
+      { kind: "todo", text: "Add what the testing found (themes, not confidential detail) and what changed because of it." },
+    ],
+  },
+  {
+    id: "architecture",
+    kicker: "Information Architecture",
+    title: "Organizing Brand Protocol",
+    blocks: [
+      { kind: "lead", text: "For Brand Protocol, I organized brand images, logos and guidelines, and contributed to its UX discussions and information architecture." },
+      { kind: "list", items: [{ title: "Brand images" }, { title: "Logos" }, { title: "Guidelines" }] },
+      { kind: "todo", text: "Add how the structure was decided and what your part in it was." },
+    ],
+  },
+  {
+    id: "outcome",
+    kicker: "Final Product & Outcome",
+    title: "Under NDA",
+    blocks: [
+      { kind: "media", items: [{ src: "/images/nio/nda-3.webp", alt: "A NIO platform screen, blurred under the non-disclosure agreement", wide: true }] },
+      { kind: "text", text: "The work is under a non-disclosure agreement. A case study will follow once it can be shared." },
+      { kind: "todo", text: "Add the outcome you can share (launch, adoption, feedback) and what you learned." },
+      { kind: "links", items: [{ label: "Project page", href: "/work/nio" }] },
+    ],
+  },
+];
+
 /* --------------------------------------------------------------- the book ------------------------------------------ */
 
 export const bookPages: BookPage[] = [
@@ -398,36 +488,19 @@ export const bookPages: BookPage[] = [
     chip: "NIO",
     title: "NIO · Internal Brand Platforms",
     subtitle: "Rollout, testing and information architecture",
-    scene: "draft",
-    accent: "#5C7590",
+    scene: "nio-journey",
+    accent: "#A8322D",
     panels: [],
-    summary: {
-      role: "Brand Management Intern (UX Design Focus)",
-      when: "Jun – Sep 2026",
-      text: "Contributed to the rollout of ABOVE, an internal brand-compliance scoring platform across three NIO brands: coordinated engineering feedback, led pre-launch testing with 14 brand experts, and supported product iterations. Also contributed to the information architecture of Brand Protocol, an internal brand-resource platform. The work is under NDA.",
-      image: { src: "/images/nio/cover-v4.jpg", alt: "The NIO logo painted on a corrugated metal wall" },
-      links: [{ label: "Project page", href: "/work/nio" }],
-    },
+    journey: nioJourney,
   },
   {
     id: "end-of-an-era",
     chip: "End of an Era",
     title: "End of an Era",
     subtitle: "A financial workflow platform · from tangled to clear",
-    scene: "eoe",
-    accent: "#3F7F92",
-    panels: [],
-  },
-  {
-    id: "end-of-an-era-journey",
-    chip: "End of an Era",
-    title: "End of an Era",
-    subtitle: "The journey · seven stops",
     scene: "eoe-journey",
-    accent: "#3F7F92",
+    accent: "#E07A5F",
     panels: [],
-    hidden: true,
-    parent: "end-of-an-era",
     journey: eoeJourney,
   },
   {

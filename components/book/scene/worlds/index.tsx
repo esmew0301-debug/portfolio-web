@@ -4,6 +4,7 @@ import { HUB_ANCHORS, HubWorld, paintHub } from "./hub";
 import { EOE_ANCHORS, EoeWorld, paintEoe } from "./eoe";
 import { DraftWorld, draftAnchors, paintDraft } from "./draft";
 import { EOE_JOURNEY } from "./eoe-journey";
+import { NIO_JOURNEY } from "./nio-journey";
 import { JourneyWorld, journeyCanvases, type JourneyDef } from "../journey/engine";
 
 export type WorldDef = {
@@ -29,5 +30,6 @@ export const WORLDS: Record<BookPage["scene"], WorldDef> = {
   hub: { paint: () => paintHub(), Component: HubWorld, anchors: () => HUB_ANCHORS },
   eoe: { paint: () => paintEoe(), Component: EoeWorld, anchors: () => EOE_ANCHORS },
   "eoe-journey": journeyWorld(EOE_JOURNEY),
+  "nio-journey": journeyWorld(NIO_JOURNEY),
   draft: { paint: paintDraft, Component: DraftWorld, anchors: draftAnchors },
 };

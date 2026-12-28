@@ -54,7 +54,6 @@ export function BookExperience({ serif }: { serif: string }) {
   const markers = useRef(new Map<string, HTMLElement>());
   const drag = useRef<{ x: number; y: number } | null>(null);
   const wheel = useRef({ acc: 0, last: 0 });
-  const lastStop = useRef<number | null>(null);
 
   // fonts first (the prints use them), then WebGL check, deep link and returning visitors
   useEffect(() => {
@@ -62,7 +61,9 @@ export function BookExperience({ serif }: { serif: string }) {
     // Browser-only state (reduced motion, deep link, returning visitor) can only be read after mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    const [hashId, hashStop] = decodeURIComponent(location.hash.slice(1)).split("/");
+    const [rawId, hashStop] = decodeURIComponent(location.hash.slice(1)).split("/");
+    // End of an Era's journey used to be its own page
+    const hashId = rawId === "end-of-an-era-journey" ? "end-of-an-era" : rawId;
     const deep = pages.findIndex((p) => p.id === hashId);
     if (deep > 0) {
       setPage(deep);
@@ -99,15 +100,22 @@ export function BookExperience({ serif }: { serif: string }) {
   const visible = useMemo(() => pages.map((p, i) => ({ p, i })).filter(({ p }) => !p.hidden), [pages]);
   const visIndex = visible.findIndex(({ i }) => i === homeOf(page));
 
+  const lastStop = useRef<number | null>(null);
+  /** Turn to page i; a journey page starts at `stop` (its first by default). */
   const go = useCallback(
-    (i: number) => {
+    (i: number, stop = 0) => {
       if (i < 0 || i >= pages.length) return;
       setSelected(null);
       setArrived(null);
       setPanelClosed(false);
+      if (pages[i].journey) {
+        setMilestone(stop);
+        setVisited([]);
+        lastStop.current = null;
+      }
       setPage(i);
     },
-    [pages.length],
+    [pages],
   );
   /** Previous / next page in reading order, skipping journey pages. */
   const step = useCallback(
@@ -122,10 +130,7 @@ export function BookExperience({ serif }: { serif: string }) {
     (from: number, stop: number) => {
       const j = journeyFor(pages, from);
       if (j < 0) return;
-      setMilestone(stop);
-      setVisited([]);
-      lastStop.current = null;
-      go(j);
+      go(j, stop);
     },
     [go, pages],
   );
@@ -133,12 +138,14 @@ export function BookExperience({ serif }: { serif: string }) {
   const ride = useCallback(
     (i: number) => {
       if (!journey) return;
+      // past either end of a project's own journey: on to the neighbouring project
+      if (!current.parent && (i < 0 || i >= journey.length)) return step(i < 0 ? -1 : 1);
       const n = Math.min(journey.length - 1, Math.max(0, i));
       setInteracted(true);
       setPanelClosed(false);
       setMilestone(n);
     },
-    [journey],
+    [current.parent, journey, step],
   );
 
   const onSettled = useCallback(
@@ -181,7 +188,8 @@ export function BookExperience({ serif }: { serif: string }) {
     [current, enterJourney, ride, shown],
   );
 
-  const backToBook = useCallback(() => go(homeOf(shown)), [go, homeOf, shown]);
+  // a journey reached from its project page goes back to it; a project's own journey goes back to the contents
+  const backToBook = useCallback(() => go(pages[shown].parent ? homeOf(shown) : 0), [go, homeOf, pages, shown]);
 
   // keyboard: arrows turn pages (or ride between milestones), Escape closes the panel
   useEffect(() => {
@@ -259,6 +267,7 @@ export function BookExperience({ serif }: { serif: string }) {
   if (ready === "nogl") return <Fallback />;
 
   const nextProject = visIndex + 1 < visible.length ? visible[visIndex + 1] : null;
+  const prevProject = visIndex > 0 ? visible[visIndex - 1] : null;
   const pageTag = pages[homeOf(page)];
 
   return (
@@ -332,7 +341,7 @@ export function BookExperience({ serif }: { serif: string }) {
             </div>
             {journey && (
               <button className="paper-btn paper-btn-sm journey-back" onClick={backToBook}>
-                <span aria-hidden>←</span> Back to the book
+                <span aria-hidden>←</span> {current.parent ? "Back to the book" : "Contents"}
               </button>
             )}
           </div>
@@ -399,9 +408,15 @@ export function BookExperience({ serif }: { serif: string }) {
           {/* ---- journey: milestone progress ---- */}
           {journey && (
             <nav className="journey-bar" aria-label="Milestones">
-              <button className="paper-btn paper-btn-sm" onClick={() => ride(milestone - 1)} disabled={milestone === 0} aria-label="Previous milestone">
-                ‹ <span className="hide-sm">Prev</span>
-              </button>
+              {milestone > 0 || !prevProject || current.parent ? (
+                <button className="paper-btn paper-btn-sm" onClick={() => ride(milestone - 1)} disabled={milestone === 0} aria-label="Previous milestone">
+                  ‹ <span className="hide-sm">Prev</span>
+                </button>
+              ) : (
+                <button className="paper-btn paper-btn-sm" onClick={() => go(prevProject.i)}>
+                  ← <span className="hide-sm">{prevProject.p.chip}</span>
+                </button>
+              )}
               <ol className="journey-dots">
                 {journey.map((m, i) => {
                   const state = arrived === i ? "active" : milestone === i ? "selected" : visited.includes(i) ? "completed" : "upcoming";
@@ -490,6 +505,10 @@ export function BookExperience({ serif }: { serif: string }) {
                 {arrived < journey.length - 1 ? (
                   <button className="paper-btn paper-btn-sm" onClick={() => ride(arrived + 1)} title={journey[arrived + 1].kicker}>
                     Next stop →
+                  </button>
+                ) : !current.parent && nextProject ? (
+                  <button className="paper-btn paper-btn-sm" onClick={() => go(nextProject.i)}>
+                    Next project: {nextProject.p.chip} →
                   </button>
                 ) : (
                   <button className="paper-btn paper-btn-sm" onClick={backToBook}>

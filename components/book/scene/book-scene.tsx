@@ -4,14 +4,14 @@
 // UI state comes in as props; everything that moves runs on the frame loop so React only re-renders on page changes.
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import type { BookPage } from "@/lib/book-content";
 import { BookBody, SURF, Table, spreadHalves, type BookHandle } from "./book-body";
 import gsap from "gsap";
-import { HotspotContext, LeafContext, RiseContext, newRise, type HotspotApi, type RiseState } from "./pieces";
+import { HotspotContext, LeafContext, RiseContext, StageContext, newRise, type HotspotApi, type RiseState, type Stager } from "./pieces";
 import { canvasTexture } from "./paper";
 import { WORLDS } from "./worlds";
 import { FoldOut } from "./journey/fold-out";
@@ -292,7 +292,7 @@ type Turn = {
   leaving: boolean;
   leaf: { p: number };
   tween: gsap.core.Tween | null;
-  /** Frames waited after announcing a cold build (-1: the page was ready), so the notice paints before the work. */
+  /** When the turn started waiting for a page that wasn't built ahead (-1: the page was ready). */
   cold: number;
 };
 
@@ -300,27 +300,125 @@ type Turn = {
  * One mounted spread with its own fold state. A dormant spread is a neighbouring page built ahead of time: it lies
  * hidden under the current one, so turning to it never waits for its pieces to be cut and printed.
  */
-function WorldSlot({ index, page, dormant, register }: { index: number; page: BookPage; dormant: boolean; register: (i: number, r: RiseState) => () => void }) {
+type PrepStep = (() => boolean | void) & { label: string };
+
+const WorldSlot = memo(function WorldSlot({ index, page, dormant, rush, register, onBuilt }: {
+  index: number;
+  page: BookPage;
+  dormant: boolean;
+  /** Being built for a turn that is waiting on it. */
+  rush: boolean;
+  register: (i: number, r: RiseState) => () => void;
+  /** Called once the page's pieces all exist: its shaders and textures can then be prepared. */
+  onBuilt: (index: number, root: THREE.Object3D) => void;
+}) {
   const rise = useRef<RiseState>(newRise({ dormant }));
   const root = useRef<THREE.Group>(null);
+  // built while hidden: a few pieces per idle moment; built while visible: all at once
+  const [stager] = useState(() => makeStager(dormant));
   useLayoutEffect(() => {
     rise.current.dormant = dormant;
+    // turned to before it finished building: build the rest now
+    if (!dormant) stager.flush();
     // a hidden page needs no world matrices: three would otherwise update every object in it every frame
     const g = root.current;
     if (g) {
       g.matrixWorldAutoUpdate = !dormant;
       if (!dormant) g.updateMatrixWorld(true);
     }
-  }, [dormant]);
+  }, [dormant, stager]);
+  useEffect(() => {
+    if (rush) stager.hurry();
+  }, [rush, stager]);
   useEffect(() => register(index, rise.current), [index, register]);
+  useEffect(() => {
+    stager.onDone(() => root.current && onBuilt(index, root.current));
+    if (!stager.staged && root.current) onBuilt(index, root.current);
+    // once, for a page built in one go
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const World = WORLDS[page.scene].Component;
   return (
     <RiseContext.Provider value={rise}>
-      <group ref={root} visible={!dormant}>
-        <World page={page} />
-      </group>
+      <StageContext.Provider value={stager}>
+        <group ref={root} visible={!dormant}>
+          <World page={page} />
+        </group>
+      </StageContext.Provider>
     </RiseContext.Provider>
   );
+});
+
+/**
+ * Fills a hidden page's pieces a few per idle moment, each batch in a transition (React renders it in slices and
+ * commits only those pieces). When the queue runs dry for a moment, the page is built.
+ */
+const STAGE_BATCH = 6;
+/** While hurried (the reader is waiting for this page): bigger batches, straight after each other. */
+const RUSH_BATCH = 24;
+function makeStager(staged: boolean): Stager & { flush: () => void; hurry: () => void; onDone: (f: () => void) => void } {
+  let done = () => {};
+  const queue: (() => void)[] = [];
+  let scheduled = 0;
+  let finished = !staged;
+  let rush = false;
+  // pieces filled whose render hasn't landed yet: they may still queue children of their own
+  let inflight = 0;
+  const later = (f: () => void) => (rush ? (setTimeout(f, 0) as unknown as number) : idle(f));
+  const cancel = (h: number) => (rush ? clearTimeout(h) : cancelIdle(h));
+  const pump = () => {
+    scheduled = 0;
+    if (!queue.length) {
+      if (inflight > 0) return;
+      if (!finished) {
+        finished = true;
+        done();
+      }
+      return;
+    }
+    const batch = queue.splice(0, rush ? RUSH_BATCH : STAGE_BATCH);
+    inflight += batch.length;
+    // a transition: React renders the new pieces in short slices between frames
+    startTransition(() => batch.forEach((f) => f()));
+    // newly filled pieces enqueue their own children; look again at the next idle moment
+    scheduled = later(pump);
+  };
+  const st = {
+    staged,
+    onDone(f: () => void) {
+      done = f;
+    },
+    enqueue(fill: () => void) {
+      queue.push(fill);
+      if (!scheduled) scheduled = later(pump);
+      return () => {
+        const i = queue.indexOf(fill);
+        if (i >= 0) queue.splice(i, 1);
+      };
+    },
+    landed() {
+      inflight = Math.max(0, inflight - 1);
+      if (!inflight && !scheduled && !finished) scheduled = later(pump);
+    },
+    hurry() {
+      if (rush || finished) return;
+      if (scheduled) cancel(scheduled);
+      rush = true;
+      scheduled = later(pump);
+    },
+    flush() {
+      st.staged = false;
+      if (scheduled) cancel(scheduled);
+      scheduled = 0;
+      queue.splice(0).forEach((f) => f());
+      if (!finished) {
+        finished = true;
+        // after this commit
+        setTimeout(() => done(), 0);
+      }
+    },
+  };
+  return st;
 }
 
 /** Fold-out panel textures, one set per journey for the whole visit (they used to be re-created on every entry). */
@@ -371,10 +469,10 @@ function kindOf(o: THREE.Mesh) {
   const g = o.geometry;
   return `${m}|${Object.keys(g.attributes).sort().join(",")}|${g.index ? 1 : 0}|${o.castShadow ? 1 : 0}${o.receiveShadow ? 1 : 0}|${(o as THREE.InstancedMesh).isInstancedMesh ? 1 : 0}`;
 }
-function warmOne(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+function warmOne(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, within: THREE.Object3D = scene) {
   if (!liveSceneTarget) return false;
   let rep: THREE.Mesh | null = null;
-  scene.traverse((o) => {
+  within.traverse((o) => {
     if (rep || !(o as THREE.Mesh).isMesh) return;
     const k = kindOf(o as THREE.Mesh);
     if (warmedKinds.has(k)) return;
@@ -416,11 +514,16 @@ function Book({
   // the spreads on the book: one at rest, two while a leaf turns between them; plus the dormant neighbours
   const [mounted, setMounted] = useState<number[]>([page]);
   const [warm, setWarm] = useState<number[]>([]);
+  // a page turned to that wasn't built ahead (a jump from the contents): built hidden, quickly, before the turn
+  const [rush, setRush] = useState<number | null>(null);
+  const built = useRef(new Set<number>());
   const slots = useRef(new Map<number, RiseState>());
   const register = useCallback((i: number, r: RiseState) => {
     slots.current.set(i, r);
     return () => {
-      if (slots.current.get(i) === r) slots.current.delete(i);
+      if (slots.current.get(i) !== r) return;
+      slots.current.delete(i);
+      built.current.delete(i);
     };
   }, []);
   const leafGet = useCallback(() => book.current?.leafCurve() ?? null, []);
@@ -481,6 +584,8 @@ function Book({
     const steps: (() => void)[] = [() => setWarm((w) => w.filter((i) => want.includes(i)))];
     for (const i of want) {
       steps.push(
+        // print the ground, then upload it, as two separate idle tasks
+        () => void tex(i),
         () => {
           const t = tex(i);
           gl.initTexture(t.L);
@@ -517,44 +622,61 @@ function Book({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted, pages, gl]);
 
-  // compile the shaders of whatever was just built (in parallel where the browser supports it), before it is seen.
-  // Compiled against an offscreen target: the scene renders into the lens's target, and three builds different
-  // shader variants for the screen (tone-mapped) and for a target (linear). Compiling for the screen warmed nothing.
-  // Then upload every texture in the scene, the hidden ones too, a few per idle moment: hidden pop-ups would otherwise
-  // upload (and build mipmaps) on the very frames they first appear, which are the book opening and the page turns.
-  useEffect(() => {
-    const prev = gl.getRenderTarget();
-    gl.setRenderTarget(compileTarget());
-    gl.compileAsync(scene, camera).catch(() => {});
-    gl.setRenderTarget(prev);
-    const pending = new Set<THREE.Texture>();
-    scene.traverse((o) => {
-      const m = (o as THREE.Mesh).material as THREE.MeshLambertMaterial | THREE.MeshLambertMaterial[] | undefined;
-      if (!m) return;
-      (Array.isArray(m) ? m : [m]).forEach((x) => x.map && !uploaded.has(x.map) && pending.add(x.map));
-    });
-    const queue = [...pending];
-    let h = 0;
-    const run = (deadline?: IdleDeadline) => {
-      // a few at a time, while the browser has idle time left in this frame
-      let n = 0;
-      const t0 = performance.now();
-      while (queue.length && (n < 1 || (deadline && deadline.timeRemaining() > 12))) {
-        const t = queue.shift()!;
-        if (t.image) gl.initTexture(t);
-        uploaded.add(t);
-        n++;
-      }
-      if (PERF) performance.measure(`upload:${n}`, { start: t0 });
-      // textures done: one new kind of draw per idle moment
-      const w0 = performance.now();
-      const drew = !queue.length && warmOne(gl, scene, camera);
-      if (PERF && drew) performance.measure("warm-draw", { start: w0 });
-      if (queue.length || drew) h = idle(run);
-    };
-    h = idle(run);
-    return () => cancelIdle(h);
-  }, [mounted, warm, gl, scene, camera]);
+  /*
+   * Each page, once built: compile its shaders (in parallel where the browser supports it) against an offscreen target
+   * (the scene renders into the lens's target, and three builds different variants for the screen and for a target),
+   * then upload its textures and draw one piece of each new kind, one step per idle moment. Hidden pieces would
+   * otherwise upload, and build their GPU pipelines, on the very frames they first appear: the opening and the turns.
+   */
+  const prep = useRef({ pages: [] as THREE.Object3D[], steps: [] as PrepStep[], handle: 0 });
+  const onBuilt = useCallback(
+    (index: number, root: THREE.Object3D) => {
+      built.current.add(index);
+      const p = prep.current;
+      p.pages.push(root);
+      const pump = () => {
+        p.handle = 0;
+        if (!p.steps.length) {
+          const next = p.pages.shift();
+          if (!next) return;
+          p.steps.push(Object.assign(() => {
+            const prev = gl.getRenderTarget();
+            gl.setRenderTarget(compileTarget());
+            gl.compileAsync(next, camera, scene).catch(() => {});
+            gl.setRenderTarget(prev);
+          }, { label: "compile" }));
+          const pending = new Set<THREE.Texture>();
+          next.traverse((o) => {
+            const m = (o as THREE.Mesh).material as THREE.MeshLambertMaterial | THREE.MeshLambertMaterial[] | undefined;
+            if (m) (Array.isArray(m) ? m : [m]).forEach((x) => x.map && !uploaded.has(x.map) && pending.add(x.map));
+          });
+          pending.forEach((t) =>
+            p.steps.push(
+              Object.assign(
+                () => {
+                  // a photo still on its way is uploaded by its first draw instead
+                  if (!t.image) return;
+                  gl.initTexture(t);
+                  uploaded.add(t);
+                },
+                { label: `upload ${(t.image as { width?: number })?.width ?? 0}x${(t.image as { height?: number })?.height ?? 0} ${t.name}` },
+              ),
+            ),
+          );
+          // keeps returning true while it finds new kinds of draw in this page
+          p.steps.push(Object.assign(() => warmOne(gl, scene, camera, next), { label: "warm" }));
+        }
+        const step = p.steps[0];
+        const t0 = performance.now();
+        if (step() !== true) p.steps.shift();
+        if (PERF && performance.now() - t0 > 8) performance.measure(`prep-step:${step.label}`, { start: t0 });
+        p.handle = idle(pump);
+      };
+      if (!p.handle) p.handle = idle(pump);
+    },
+    [gl, scene, camera],
+  );
+  useEffect(() => () => cancelIdle(prep.current.handle), []);
 
   useEffect(() => {
     hot.current.hovered = hovered;
@@ -634,10 +756,28 @@ function Book({
       }
       if (tr.stage === "mount") {
         // the next spread already lies underneath, folded, before the leaf moves. If it wasn't built ahead of time,
-        // put up the "preparing" notice and give it two frames to paint before the (blocking) build.
-        if (!mounted.includes(tr.to) && !slots.current.has(tr.to) && tr.cold < 2) {
-          if (tr.cold < 0) onPreparing?.(true);
-          tr.cold = Math.max(0, tr.cold) + 1;
+        // put up the "preparing" notice and build it hidden, in slices between frames, and only then turn: building it
+        // in one go stalled the book for over 100ms on a phone. (A neighbour still finishing its build is completed
+        // at once instead; only a few pieces are left by then.)
+        const waiting =
+          !mounted.includes(tr.to) &&
+          (tr.cold < 0 ? !slots.current.has(tr.to) : !(built.current.has(tr.to) && grounds.current.has(tr.to))) &&
+          !(tr.cold >= 0 && now - tr.cold > 6);
+        if (waiting) {
+          if (tr.cold < 0) {
+            tr.cold = now;
+            onPreparing?.(true);
+            const i = tr.to;
+            startTransition(() => setRush(i));
+            // its ground: printed, then uploaded, each its own task
+            setTimeout(() => {
+              const g = tex(i);
+              setTimeout(() => {
+                gl.initTexture(g.L);
+                gl.initTexture(g.R);
+              }, 0);
+            }, 0);
+          }
         } else if (!mounted.includes(tr.to)) {
           const a = tex(tr.from), b = tex(tr.to);
           if (tr.dir === 1) {
@@ -694,6 +834,8 @@ function Book({
           c.shown = tr.to;
           c.turn = null;
           setMounted([tr.to]);
+          // a page built in a hurry is now the one shown
+          setRush(null);
           if (jdTo) {
             jc.current.t0 = now;
             Object.assign(runtime.current, { s: -1, ready: false, at: -1, moving: false, visited: [], dir: 1 });
@@ -863,8 +1005,8 @@ function Book({
         <BookBody ref={book} />
         {stripTextures && <FoldOut textures={stripTextures} progress={stripP} />}
         <group position={[0, SURF, 0]}>
-          {[...mounted, ...warm.filter((i) => !mounted.includes(i))].map((i) => (
-            <WorldSlot key={i} index={i} page={pages[i]} dormant={!mounted.includes(i)} register={register} />
+          {[...new Set([...mounted, ...warm, ...(rush === null ? [] : [rush])])].map((i) => (
+            <WorldSlot key={i} index={i} page={pages[i]} dormant={!mounted.includes(i)} rush={i === rush} register={register} onBuilt={onBuilt} />
           ))}
         </group>
         </JourneyContext.Provider>

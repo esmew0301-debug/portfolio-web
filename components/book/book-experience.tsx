@@ -7,10 +7,10 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EOE_SPREAD_STOPS, bookOwner, bookPages, type BookPage, type Panel } from "@/lib/book-content";
 import type { Phase } from "./scene/book-scene";
-import { FONTS } from "./scene/paper";
+import { FONTS, warmCanvasFonts } from "./scene/paper";
 import { DraftContext, Lightbox, PanelBody, ZoomContext } from "./panel";
 import type { Media } from "@/lib/book-content";
 
@@ -102,7 +102,14 @@ export function BookExperience({ serif }: { serif: string }) {
     const fam = serif.split(",")[0];
     Promise.all([document.fonts.load(`600 40px ${fam}`), document.fonts.load(`italic 400 40px ${fam}`)])
       .catch(() => {})
-      .then(() => setReady(gl ? "ok" : "nogl"));
+      .then(() => {
+        setReady(gl ? "ok" : "nogl");
+        // every weight and style the prints use, drawn once in idle moments (see warmCanvasFonts)
+        if (gl)
+          warmCanvasFonts((fn) =>
+            typeof requestIdleCallback !== "undefined" ? requestIdleCallback(fn, { timeout: 2000 }) : window.setTimeout(fn, 120),
+          );
+      });
   }, [pages, serif]);
 
   const current = pages[shown];
@@ -187,13 +194,16 @@ export function BookExperience({ serif }: { serif: string }) {
   const onArrive = useCallback((i: number) => {
     const prev = lastStop.current;
     lastStop.current = i;
-    setArrived(i);
-    setVisited((v) => {
-      const out = new Set(v);
-      // the stops ridden past count as seen too
-      const a = prev ?? i;
-      for (let k = Math.min(a, i); k <= Math.max(a, i); k++) out.add(k);
-      return [...out];
+    // the reading panel is a large mount: let React build it in slices between frames as the camera settles
+    startTransition(() => {
+      setArrived(i);
+      setVisited((v) => {
+        const out = new Set(v);
+        // the stops ridden past count as seen too
+        const a = prev ?? i;
+        for (let k = Math.min(a, i); k <= Math.max(a, i); k++) out.add(k);
+        return [...out];
+      });
     });
   }, []);
   const onDepart = useCallback(() => setArrived(null), []);

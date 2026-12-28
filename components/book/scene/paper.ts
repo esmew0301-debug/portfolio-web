@@ -355,25 +355,57 @@ export function mottle(ctx: CanvasRenderingContext2D, W: number, H: number, rand
 
 /** Quiet paper fibre: specks and short curved hairs, light and dark. */
 export function fibre(ctx: CanvasRenderingContext2D, W: number, H: number, rand: () => number, amount = 1) {
+  // batched: one path per colour instead of a fill (and a colour parse) per speck. Same random sequence, so the
+  // same specks and hairs land in the same places.
   const area = W * H;
   const specks = Math.round((area / 900) * amount);
+  const sLight = new Path2D(), sDark = new Path2D();
   for (let i = 0; i < specks; i++) {
     const light = rand() > 0.45;
-    ctx.fillStyle = light ? "rgba(255,252,242,0.10)" : "rgba(70,45,25,0.07)";
     const s = 0.6 + rand() * 1.4;
-    ctx.fillRect(rand() * W, rand() * H, s, s);
+    (light ? sLight : sDark).rect(rand() * W, rand() * H, s, s);
   }
+  ctx.fillStyle = "rgba(255,252,242,0.10)";
+  ctx.fill(sLight);
+  ctx.fillStyle = "rgba(70,45,25,0.07)";
+  ctx.fill(sDark);
   const hairs = Math.round((area / 5200) * amount);
-  ctx.lineWidth = 0.7;
+  const hLight = new Path2D(), hDark = new Path2D();
   for (let i = 0; i < hairs; i++) {
     const light = rand() > 0.4;
-    ctx.strokeStyle = light ? "rgba(255,252,240,0.16)" : "rgba(80,52,28,0.09)";
     const x = rand() * W, y = rand() * H, a = rand() * Math.PI, l = 3 + rand() * 9;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(x + Math.cos(a + 0.6) * l * 0.5, y + Math.sin(a + 0.6) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l);
-    ctx.stroke();
+    const h = light ? hLight : hDark;
+    h.moveTo(x, y);
+    h.quadraticCurveTo(x + Math.cos(a + 0.6) * l * 0.5, y + Math.sin(a + 0.6) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l);
   }
+  ctx.lineWidth = 0.7;
+  ctx.strokeStyle = "rgba(255,252,240,0.16)";
+  ctx.stroke(hLight);
+  ctx.strokeStyle = "rgba(80,52,28,0.09)";
+  ctx.stroke(hDark);
+}
+
+/**
+ * Canvas text pays one-off costs the first time each weight and style of the variable serif is drawn, and the first
+ * time a glyph needs a fallback font. Draw each one the book uses once, one per idle moment.
+ */
+export function warmCanvasFonts(idle: (fn: () => void) => void) {
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 64;
+  const ctx = cv.getContext("2d")!;
+  const styles = ["600", "700", "500", "400", "italic 400", "italic 500", "italic 600"];
+  const step = () => {
+    const st = styles.shift();
+    if (!st) return;
+    ctx.font = `${st} 40px ${FONTS.serif}`;
+    // symbols the serif lacks (✓ on visited signs, ★, arrows) send the browser on a slow system-font fallback search
+    // the first time: 111 ms for the first ✓ on a phone-class CPU
+    ctx.fillText("Aa✓★→←↗·–—×", 4, 44);
+    ctx.font = `${st} 40px Georgia, serif`;
+    ctx.fillText("Aa", 4, 44);
+    idle(step);
+  };
+  idle(step);
 }
 
 /** The serif used for printed lettering; set from next/font before any print is painted. */
@@ -442,11 +474,14 @@ export function canvasTexture(cv: HTMLCanvasElement, anisotropy = 4) {
 export function printTexture(key: string, outline: Pt[], base: string, print?: PrintFn, opts?: { px?: number; seed?: number; fibre?: number }) {
   let t = texCache.get(key);
   if (!t) {
+    const t0 = performance.now();
     t = canvasTexture(paintPrint(outline, base, print, opts));
     texCache.set(key, t);
+    if (PERF && performance.now() - t0 > 8) performance.measure(`print:${key}`, { start: t0 });
   }
   return t;
 }
+const PERF = typeof location !== "undefined" && location.search.includes("perf");
 
 /*
  * Print lifetimes. Every mounted card holds its print; a print no page uses moves to a recently-used pool so turning

@@ -5,7 +5,7 @@
 // Like a real pop-up book, a piece's fold follows its spread's opening angle: while a page turns, the pieces on the
 // turning leaf ride on it, the closing spread folds flat and the opening one unfolds.
 
-import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { cardGeometry, paperMaterial, printTexture, releasePrint, retainPrint, type PrintFn, type Pt } from "./paper";
@@ -53,6 +53,20 @@ export const stripY = (x: number) => {
 
 export const RiseContext = createContext<{ current: RiseState }>({ current: newRise({ up: true, instant: true, cover: Math.PI }) });
 
+/**
+ * Building a page ahead of time, a few pieces at a time. A page built while hidden (a neighbour) gets a stager: each
+ * Pop starts empty and asks to be filled; the stager fills a handful per idle moment, so cutting and printing a
+ * whole world never lands in one long task. Pages built while visible have no stager and fill at once.
+ */
+export type Stager = {
+  staged: boolean;
+  /** Queue a piece to be filled in later; returns a function that takes it off the queue. */
+  enqueue: (fill: () => void) => () => void;
+  /** A filled piece has rendered. */
+  landed: () => void;
+};
+export const StageContext = createContext<Stager | null>(null);
+
 /** Hover lift shared by a hotspot's pieces. */
 export const HoverContext = createContext<{ current: number }>({ current: 0 });
 
@@ -80,6 +94,30 @@ const standFor = (open: number) => {
 /** A hinged piece: folds back about its base crease and rises with a spring. */
 export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: PopProps) {
   const rise = useContext(RiseContext);
+  const stage = useContext(StageContext);
+  const [built, setBuilt] = useState(() => !stage?.staged);
+  const landing = useRef(false);
+  useEffect(() => {
+    if (built || !stage) return;
+    return stage.enqueue(() => {
+      landing.current = true;
+      setBuilt(true);
+    });
+  }, [built, stage]);
+  // its children are now on the page, and have queued their own pieces (child effects run first): tell the stager,
+  // which counts a page as built only once nothing is queued and nothing is still landing
+  useEffect(() => {
+    if (!built || !landing.current) return;
+    landing.current = false;
+    stage?.landed();
+  }, [built, stage]);
+  useEffect(
+    () => () => {
+      if (landing.current) stage?.landed();
+      landing.current = false;
+    },
+    [stage],
+  );
   const hover = useContext(HoverContext);
   const leafGet = useContext(LeafContext);
   const outer = useRef<THREE.Group>(null);
@@ -176,7 +214,7 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: Po
       <group ref={lift}>
         <group position={[0, 0, pivotZ]}>
           <group ref={hinge}>
-            <group position={[0, 0, -pivotZ]}>{children}</group>
+            <group position={[0, 0, -pivotZ]}>{built ? children : null}</group>
           </group>
         </group>
       </group>

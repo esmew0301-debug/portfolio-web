@@ -312,11 +312,36 @@ export function scatter(seed: number, n: number, area: { x0: number; x1: number;
     const x = area.x0 + r() * (area.x1 - area.x0);
     const z = area.z0 + r() * (area.z1 - area.z0);
     if (Math.abs(x) < 0.25) continue; // the gutter crease
-    if (keep.some((k) => ("path" in k ? distToPath(x, z, k.path) < k.r : Math.hypot(x - k.x, z - k.z) < k.r))) continue;
+    if (keep.some((k) => ("path" in k ? nearPath(x, z, k.path, k.r) : Math.hypot(x - k.x, z - k.z) < k.r))) continue;
     if (out.some(([a, b]) => Math.hypot(a - x, b - z) < minGap)) continue;
     out.push([x, z]);
   }
   return out;
+}
+
+/** Whether (x, z) lies within r of the path: the same answer as distToPath(...) < r, skipping far segments. */
+const boxes = new WeakMap<Pt[], number[]>();
+export function nearPath(x: number, z: number, path: Pt[], r: number) {
+  let b = boxes.get(path);
+  if (!b) {
+    // per segment: its bounding box, to rule it out without the projection
+    b = [];
+    for (let i = 0; i < path.length - 1; i++) {
+      const [ax, az] = path[i], [bx, bz] = path[i + 1];
+      b.push(Math.min(ax, bx), Math.max(ax, bx), Math.min(az, bz), Math.max(az, bz));
+    }
+    boxes.set(path, b);
+  }
+  const r2 = r * r;
+  for (let i = 0; i < path.length - 1; i++) {
+    if (x < b[i * 4] - r || x > b[i * 4 + 1] + r || z < b[i * 4 + 2] - r || z > b[i * 4 + 3] + r) continue;
+    const [ax, az] = path[i], [bx, bz] = path[i + 1];
+    const dx = bx - ax, dz = bz - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    const ex = x - (ax + t * dx), ez = z - (az + t * dz);
+    if (ex * ex + ez * ez < r2) return true;
+  }
+  return false;
 }
 
 export function distToPath(x: number, z: number, path: Pt[]) {
@@ -387,9 +412,17 @@ export function makeGround(seed: number, paper: string, paint: (g: Ground) => vo
   const g: Ground = { ctx, W, H, gx: (x) => (x - x0) * s, gz: (z) => (z + SPREAD.d / 2) * s, s, rand: rng(seed) };
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, W, H);
+  const t0 = performance.now();
   mottle(ctx, W, H, rng(seed + 1000 + Math.round(x0)), 0.06);
+  const t1 = performance.now();
   paint(g);
+  const t2 = performance.now();
   fibre(ctx, W, H, rng(seed + 2000 + Math.round(x0)), 0.8);
+  if (typeof location !== "undefined" && location.search.includes("perf")) {
+    performance.measure(`ground-mottle:${seed}`, { start: t0, end: t1 });
+    performance.measure(`ground-paint:${seed}`, { start: t1, end: t2 });
+    performance.measure(`ground-fibre:${seed}`, { start: t2 });
+  }
   const crease = (cx: number, half: number, a: number) => {
     const gut = ctx.createLinearGradient(cx - half, 0, cx + half, 0);
     gut.addColorStop(0, "rgba(90,60,35,0)");

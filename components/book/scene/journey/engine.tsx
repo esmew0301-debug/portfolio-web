@@ -370,18 +370,10 @@ export function JourneyWorld({ def }: { def: JourneyDef }) {
     return out;
   }, [end]);
 
-  return (
-    <group>
-      {def.Backdrop ? (
-        <def.Backdrop />
-      ) : (
-        hills.map((h, i) => <Flat key={`h${i}`} at={[h.x, h.z]} spec={hillSpec(h.seed, h.w, h.h, def.hill?.(h.x, h.row) ?? "#B4BBAE")} />)
-      )}
-      <def.Landmarks />
-      {signs.map((at, i) => (
-        <Signpost key={i} def={def} i={i} at={at} />
-      ))}
-      {fill.map(([x, z], i) => {
+  // built once per journey: the per-piece road distance is too costly to repeat on every render
+  const pieces = useMemo(
+    () =>
+      fill.map(([x, z], i) => {
         const near = distToPath(x, z, route.pts);
         const roadZ = route.at(route.sAtX(Math.min(Math.max(x, route.pts[0][0]), route.pts[route.pts.length - 1][0])))[1];
         // between the road and the camera only low pieces, so nothing tall hides the rider or the landmarks
@@ -393,7 +385,22 @@ export function JourneyWorld({ def }: { def: JourneyDef }) {
         if ((kind === 0 || kind === 3) && !front) return <Tree key={i} at={[x, z]} seed={i} g={g} scale={0.8 + (i % 3) * 0.1} />;
         if (kind === 1 || near < 1.2) return <Flat key={i} at={[x, z]} spec={bushSpec(i % 6, g)} rotY={(i % 3) * 0.15 - 0.15} />;
         return <Flat key={i} at={[x, z]} spec={rockSpec(i % 5, g === SAGE ? "#B3AA9A" : "#A8B3B0")} rotY={(i % 4) * 0.2 - 0.3} />;
-      })}
+      }),
+    [def, fill, route],
+  );
+
+  return (
+    <group>
+      {def.Backdrop ? (
+        <def.Backdrop />
+      ) : (
+        hills.map((h, i) => <Flat key={`h${i}`} at={[h.x, h.z]} spec={hillSpec(h.seed, h.w, h.h, def.hill?.(h.x, h.row) ?? "#B4BBAE")} />)
+      )}
+      <def.Landmarks />
+      {signs.map((at, i) => (
+        <Signpost key={i} def={def} i={i} at={at} />
+      ))}
+      {pieces}
       <Rider def={def} route={route} stopS={stopS} />
     </group>
   );
@@ -401,26 +408,61 @@ export function JourneyWorld({ def }: { def: JourneyDef }) {
 
 /* ------------------------------------------------------------------ image boards ------------------------------------ */
 
-const texCache = new Map<string, THREE.Texture>();
-const loader = typeof window !== "undefined" ? new THREE.TextureLoader() : null;
+const photos = new Map<string, { tex: THREE.Texture; ready: Promise<void> }>();
+
+/**
+ * A project photo as a texture. Where the browser can, the photo is decoded off the main thread into an ImageBitmap,
+ * so handing it to the GPU later is a plain copy rather than a decode on the frame that first draws it (a 2400px
+ * photo cost ~100ms on a phone that way). ImageBitmaps ignore WebGL's flip-on-upload, so the picture is flipped
+ * through its UV transform instead.
+ */
+function photo(src: string) {
+  let p = photos.get(src);
+  if (p) return p;
+  const tex = new THREE.Texture();
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const fallback = () =>
+    new Promise<void>((done) =>
+      new THREE.ImageLoader().load(src, (img) => {
+        tex.image = img;
+        tex.needsUpdate = true;
+        done();
+      }),
+    );
+  const ready =
+    typeof createImageBitmap === "function" && typeof fetch === "function"
+      ? fetch(src)
+          .then((r) => r.blob())
+          .then((b) => createImageBitmap(b))
+          .then((bmp) => {
+            tex.image = bmp;
+            tex.flipY = false;
+            tex.repeat.set(1, -1);
+            tex.offset.set(0, 1);
+            tex.needsUpdate = true;
+          })
+          .catch(fallback)
+      : fallback();
+  p = { tex, ready };
+  photos.set(src, p);
+  return p;
+}
 
 /** A real project image mounted on a standing paper board. */
 export function ImageBoard({ k, src, w, h, frame = "#806B53", legs = 0.5 }: { k: string; src: string; w: number; h: number; frame?: string; legs?: number }) {
   const m = 0.09;
   const mat = useMemo(() => {
     const mt = new THREE.MeshLambertMaterial({ color: "#F4EEE2" });
-    let t = texCache.get(src);
-    if (!t && loader) {
-      t = loader.load(src, (tex) => {
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 8;
+    if (typeof window === "undefined") return mt;
+    const { tex, ready } = photo(src);
+    mt.map = tex;
+    if (tex.image) mt.color.set("#ffffff");
+    else
+      ready.then(() => {
         mt.color.set("#ffffff");
         mt.needsUpdate = true;
       });
-      t.colorSpace = THREE.SRGBColorSpace;
-      texCache.set(src, t);
-    } else if (t?.image) mt.color.set("#ffffff");
-    mt.map = t ?? null;
     return mt;
   }, [src]);
   const W = w + m * 2, H = h + m * 2;

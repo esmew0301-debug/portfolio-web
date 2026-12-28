@@ -470,6 +470,15 @@ function Book({
       want.yaw = 0;
       const anchors = world !== null ? WORLDS[pages[world].scene].anchors(pages[world]) : {};
       const a = focus ? anchors[focus] : undefined;
+      // a chapter cover: a lower, closer look at its pop-up landmark
+      const view = world !== null ? WORLDS[pages[world].scene].view : undefined;
+      const v = portrait ? view?.portrait : view;
+      if (v && !a && !jd) {
+        want.target.set(...v.target);
+        want.dist = v.dist * (portrait ? Math.max(1, 0.5 / aspect) : Math.max(1, 1.6 / aspect));
+        want.pitch = v.pitch;
+        want.yaw = v.yaw;
+      }
       if (jd && c.opened) {
         if (!rt.ready && !portrait) {
           // the whole panorama while it unfolds

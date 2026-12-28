@@ -62,7 +62,9 @@ export type BookPage = {
   chip: string;
   title: string;
   subtitle: string;
-  scene: "hub" | "eoe" | "eoe-journey" | "nio-journey" | "draft";
+  scene: "hub" | "eoe" | "eoe-journey" | "nio-journey" | "nio-preview" | "eoe-preview" | "draft";
+  /** The chapter cover a visitor lands on first: a category and one line, shown with the title. */
+  cover?: { category: string; description: string };
   /** Journey pages are reached from their project page and don't get a chip of their own. */
   hidden?: boolean;
   /** The project page a journey belongs to. */
@@ -543,7 +545,22 @@ export const bookPages: BookPage[] = [
     chip: "NIO",
     title: "NIO · Internal Brand Platforms",
     subtitle: "Rollout, testing and information architecture",
+    scene: "nio-preview",
+    accent: "#A8322D",
+    panels: [],
+    cover: {
+      category: "Internship · Brand platforms · UX",
+      description: "Rollout, testing and information architecture for two internal NIO brand platforms.",
+    },
+  },
+  {
+    id: "nio-journey",
+    chip: "NIO",
+    title: "NIO · Internal Brand Platforms",
+    subtitle: "Rollout, testing and information architecture",
     scene: "nio-journey",
+    hidden: true,
+    parent: "nio",
     accent: "#A8322D",
     panels: [],
     journey: nioJourney,
@@ -552,8 +569,23 @@ export const bookPages: BookPage[] = [
     id: "end-of-an-era",
     chip: "End of an Era",
     title: "End of an Era",
-    subtitle: "A financial workflow platform · from tangled to clear",
+    subtitle: "A legal-tech platform · from tangled to clear",
+    scene: "eoe-preview",
+    accent: "#E07A5F",
+    panels: [],
+    cover: {
+      category: "Internship · Legal-tech product",
+      description: "A platform that guides executors through settling a loved one's estate, from tangled to clear.",
+    },
+  },
+  {
+    id: "end-of-an-era-journey",
+    chip: "End of an Era",
+    title: "End of an Era",
+    subtitle: "A legal-tech platform · from tangled to clear",
     scene: "eoe-journey",
+    hidden: true,
+    parent: "end-of-an-era",
     accent: "#E07A5F",
     panels: [],
     journey: eoeJourney,
@@ -566,6 +598,10 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#B5654A",
     panels: [],
+    cover: {
+      category: "Internship · Product discovery",
+      description: "Product discovery for two consumer web products: a tequila brand site and a local magazine platform.",
+    },
     story: posseStory,
     summary: {
       role: "Product Manager Intern",
@@ -582,6 +618,10 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#6E8A9E",
     panels: [],
+    cover: {
+      category: "Concept · Automotive UX",
+      description: "An AI trip planner that builds multi-stop trips from what drivers want to do, across phone and car.",
+    },
     story: tripStory,
     summary: {
       text: "A concept for an AI trip planner that builds multi-stop trips from what drivers want to do, across phone and car.",
@@ -596,6 +636,10 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#7F9467",
     panels: [],
+    cover: {
+      category: "Group project · Mobile app",
+      description: "An ordering app for a vegan restaurant, with a staff side, refined over two rounds of testing.",
+    },
     story: veganStory,
     summary: {
       role: "UI/UX · usability testing",
@@ -611,6 +655,10 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#A9705E",
     panels: [],
+    cover: {
+      category: "Competition · Product concept",
+      description: "A foundation and cleansing-oil set that makes complexion products simpler for first-time male users.",
+    },
     story: lorealStory,
     summary: {
       role: "Team of three",
@@ -629,6 +677,10 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#8C7A55",
     panels: [],
+    cover: {
+      category: "Posse.io · Brand website",
+      description: "A luxury website for an organic tequila with three expressions, on desktop and mobile.",
+    },
     story: tequilaStory,
     summary: {
       role: "Posse.io",
@@ -644,6 +696,10 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#3F6F8C",
     panels: [],
+    cover: {
+      category: "Posse.io · Website redesign",
+      description: "A redesign for readers browsing local stories, with a clear path for businesses to be featured.",
+    },
     story: magazineStory,
     summary: {
       role: "Product Manager Intern · Posse.io",
@@ -660,6 +716,10 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#3E7FA0",
     panels: [],
+    cover: {
+      category: "Interactive · Web game",
+      description: "A pixel-art group quiz game: every right answer takes your submarine deeper.",
+    },
     story: oceanStory,
     summary: {
       text: "A pixel-art ocean quiz game where players choose to be the Host or a Player.",
@@ -674,6 +734,10 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#4F7A5A",
     panels: [],
+    cover: {
+      category: "Course project · Social computing",
+      description: "From an AI Mahjong Coach to a gradual pathway for newcomers to learn, watch, ask and play.",
+    },
     story: mahjongStory,
     summary: {
       role: "Team of four",

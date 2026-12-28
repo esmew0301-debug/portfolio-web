@@ -25,7 +25,8 @@ const journeyFor = (pages: BookPage[], i: number) => pages.findIndex((p) => p.pa
 function markersFor(pages: BookPage[], i: number): { id: string; label: string; n?: number }[] {
   const page = pages[i];
   if (page.scene === "hub") return page.panels.map((p) => ({ id: p.id, label: p.title }));
-  if (page.scene === "draft") return [{ id: "summary", label: page.story ? "Read the case study" : "Read the summary" }];
+  // chapter covers carry their own paper sign and bookmark
+  if (page.cover) return [];
   if (page.scene === "eoe") {
     const j = pages[journeyFor(pages, i)]?.journey ?? [];
     return Object.entries(EOE_SPREAD_STOPS).map(([id, k]) => ({ id, label: j[k]?.kicker ?? id, n: k + 1 }));
@@ -61,9 +62,7 @@ export function BookExperience({ serif }: { serif: string }) {
     // Browser-only state (reduced motion, deep link, returning visitor) can only be read after mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    const [rawId, hashStop] = decodeURIComponent(location.hash.slice(1)).split("/");
-    // End of an Era's journey used to be its own page
-    const hashId = rawId === "end-of-an-era-journey" ? "end-of-an-era" : rawId;
+    const [hashId, hashStop] = decodeURIComponent(location.hash.slice(1)).split("/");
     const deep = pages.findIndex((p) => p.id === hashId);
     if (deep > 0) {
       setPage(deep);
@@ -139,17 +138,21 @@ export function BookExperience({ serif }: { serif: string }) {
     (i: number) => {
       if (!journey) return;
       // past either end of a project's own journey: on to the neighbouring project
-      if (!current.parent && (i < 0 || i >= journey.length)) return step(i < 0 ? -1 : 1);
+      if (i < 0) return current.parent ? go(homeOf(shown)) : step(-1);
+      if (i >= journey.length) return step(1);
       const n = Math.min(journey.length - 1, Math.max(0, i));
       setInteracted(true);
       setPanelClosed(false);
       setMilestone(n);
     },
-    [current.parent, journey, step],
+    [current.parent, go, homeOf, journey, shown, step],
   );
 
+  // a chapter opens only once its cover has settled, so the click that turned to it can't open it too
+  const settledAt = useRef(0);
   const onSettled = useCallback(
     (i: number) => {
+      settledAt.current = performance.now();
       setShown(i);
       try {
         history.replaceState(null, "", i === 0 ? location.pathname + location.search : `#${pages[i].id}`);
@@ -179,13 +182,22 @@ export function BookExperience({ serif }: { serif: string }) {
   }, []);
   const onDepart = useCallback(() => setArrived(null), []);
 
+  /** Step 2: from a chapter cover into the full project (its journey, or the case study for pages without one). */
+  const openChapter = useCallback(() => {
+    if (page !== shown || !current.cover || performance.now() - settledAt.current < 450) return;
+    if (journeyFor(pages, shown) >= 0) enterJourney(shown, 0);
+    else setSelected("summary");
+  }, [current.cover, enterJourney, page, pages, shown]);
+
   const onSelect = useCallback(
     (id: string) => {
+      // on a chapter cover, every part of the scene opens the chapter
+      if (current.cover && !current.journey) return openChapter();
       if (current.journey && /^m\d+$/.test(id)) return ride(Number(id.slice(1)));
       if (current.scene === "eoe" && id in EOE_SPREAD_STOPS) return enterJourney(shown, EOE_SPREAD_STOPS[id]);
       setSelected(id);
     },
-    [current, enterJourney, ride, shown],
+    [current, enterJourney, openChapter, ride, shown],
   );
 
   // a journey reached from its project page goes back to it; a project's own journey goes back to the contents
@@ -212,13 +224,14 @@ export function BookExperience({ serif }: { serif: string }) {
         else if (e.key === "Enter" && arrived !== null && document.activeElement === document.body) setPanelClosed(false);
         return;
       }
-      if (e.key === "ArrowRight") step(1);
+      if (e.key === "Enter" && current.cover && !selected && document.activeElement === document.body) openChapter();
+      else if (e.key === "ArrowRight") step(1);
       else if (e.key === "ArrowLeft") step(-1);
       else if (e.key === "Escape") setSelected(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [arrived, isOpen, journey, milestone, phase, reduced, ride, step, zoomed]);
+  }, [arrived, current.cover, isOpen, journey, milestone, openChapter, phase, reduced, ride, selected, step, zoomed]);
 
   const marks = useMemo(() => markersFor(pages, shown), [pages, shown]);
 
@@ -341,7 +354,7 @@ export function BookExperience({ serif }: { serif: string }) {
             </div>
             {journey && (
               <button className="paper-btn paper-btn-sm journey-back" onClick={backToBook}>
-                <span aria-hidden>←</span> {current.parent ? "Back to the book" : "Contents"}
+                <span aria-hidden>←</span> {current.parent ? "Chapter cover" : "Contents"}
               </button>
             )}
           </div>
@@ -399,6 +412,27 @@ export function BookExperience({ serif }: { serif: string }) {
             </nav>
           )}
 
+          {/* ---- step 1: the chapter cover ---- */}
+          {current.cover && !current.journey && !turning && !selected && (
+            <div className="chapter-cover" key={current.id}>
+              <div className="chapter-card">
+                <p className="chapter-card-n">Chapter {pad(visIndex)}</p>
+                <h2 className="chapter-card-title">{current.title}</h2>
+                <p className="chapter-card-cat">{current.cover.category}</p>
+                <p className="chapter-card-desc">{current.cover.description}</p>
+              </div>
+              <button className="chapter-tab" onClick={openChapter}>
+                <span className="chapter-tab-main">
+                  Open this chapter <span aria-hidden>→</span>
+                </span>
+                <span className="chapter-tab-sub">
+                  <span className="only-hover">Click to explore this project</span>
+                  <span className="only-touch">Tap here or the scene to explore</span>
+                </span>
+              </button>
+            </div>
+          )}
+
           {current.scene === "eoe" && !selected && !turning && (
             <button className="paper-btn paper-btn-lg book-start" onClick={() => enterJourney(shown, 0)}>
               Begin the journey <span aria-hidden>→</span>
@@ -408,7 +442,11 @@ export function BookExperience({ serif }: { serif: string }) {
           {/* ---- journey: milestone progress ---- */}
           {journey && (
             <nav className="journey-bar" aria-label="Milestones">
-              {milestone > 0 || !prevProject || current.parent ? (
+              {current.parent && milestone === 0 ? (
+                <button className="paper-btn paper-btn-sm" onClick={backToBook}>
+                  ← <span className="hide-sm">Cover</span>
+                </button>
+              ) : milestone > 0 || !prevProject || current.parent ? (
                 <button className="paper-btn paper-btn-sm" onClick={() => ride(milestone - 1)} disabled={milestone === 0} aria-label="Previous milestone">
                   ‹ <span className="hide-sm">Prev</span>
                 </button>
@@ -496,9 +534,15 @@ export function BookExperience({ serif }: { serif: string }) {
             )}
             {journey && arrived !== null && (
               <div className="panel-pager">
-                <button className="paper-btn paper-btn-sm" disabled={arrived === 0} onClick={() => ride(arrived - 1)}>
-                  ← Previous stop
-                </button>
+                {arrived === 0 && current.parent ? (
+                  <button className="paper-btn paper-btn-sm" onClick={backToBook}>
+                    ← Chapter cover
+                  </button>
+                ) : (
+                  <button className="paper-btn paper-btn-sm" disabled={arrived === 0} onClick={() => ride(arrived - 1)}>
+                    ← Previous stop
+                  </button>
+                )}
                 <span>
                   {arrived + 1} / {journey.length}
                 </span>
@@ -506,13 +550,13 @@ export function BookExperience({ serif }: { serif: string }) {
                   <button className="paper-btn paper-btn-sm" onClick={() => ride(arrived + 1)} title={journey[arrived + 1].kicker}>
                     Next stop →
                   </button>
-                ) : !current.parent && nextProject ? (
+                ) : nextProject ? (
                   <button className="paper-btn paper-btn-sm" onClick={() => go(nextProject.i)}>
                     Next project: {nextProject.p.chip} →
                   </button>
                 ) : (
                   <button className="paper-btn paper-btn-sm" onClick={backToBook}>
-                    Back to the book
+                    Back to the cover
                   </button>
                 )}
               </div>

@@ -8,7 +8,7 @@
 
 import { BoxFold, Card, Cross, Hotspot, Pop, type CardSpec } from "../pieces";
 import { rng, shade, type Pt } from "../paper";
-import { Flat, bushSpec, signSpec, smoothPath, torn, type Greens, type Ground } from "../kit";
+import { Flat, Sway, bushSpec, signSpec, smoothPath, torn, type Greens, type Ground } from "../kit";
 import { ImageBoard, type JourneyDef } from "../journey/engine";
 import { Skater, Solid, type CharacterProps } from "../journey/characters";
 import { Bar } from "../journey/bicycle";
@@ -266,7 +266,7 @@ function frondsOutline(R: number, n: number, seed: number): Pt[] {
 }
 
 /** A tall fan palm: a slim, slightly bent trunk and a crown of drooping fronds (two crossed cards). */
-function Palm({ at, seed: raw, h = 2.6 }: { at: [number, number]; seed: number; h?: number }) {
+export function Palm({ at, seed: raw, h = 2.6, breeze = false }: { at: [number, number]; seed: number; h?: number; breeze?: boolean }) {
   const seed = raw % 5;
   const bend = (rng(seed)() - 0.5) * 0.35;
   const trunk: Pt[] = [[-0.07, 0], [0.07, 0], [0.045 + bend * 0.4, h * 0.5], [0.035 + bend, h], [-0.035 + bend, h], [-0.045 + bend * 0.4, h * 0.5]];
@@ -290,13 +290,19 @@ function Palm({ at, seed: raw, h = 2.6 }: { at: [number, number]; seed: number; 
         for (let y = 0.12; y < h; y += 0.11) p.line([[-0.06, y], [0.06, y + 0.02]], shade(LA.trunk, -0.25), 0.01, 0.7);
       }} />
       <group position={[bend, h, 0]}>
-        <Cross spec={crown(0)} spec2={crown(1)} rotY={0.4} />
+        {breeze ? (
+          <Sway amp={0.07} speed={0.8} phase={raw * 1.3}>
+            <Cross spec={crown(0)} spec2={crown(1)} rotY={0.4} />
+          </Sway>
+        ) : (
+          <Cross spec={crown(0)} spec2={crown(1)} rotY={0.4} />
+        )}
       </group>
     </Pop>
   );
 }
 
-function agaveSpec(seed: number): CardSpec {
+export function agaveSpec(seed: number): CardSpec {
   const r = rng(seed);
   // a low rosette of five broad, pointed leaves, left to right across the top
   const n = 5;
@@ -322,7 +328,7 @@ function agaveSpec(seed: number): CardSpec {
   };
 }
 
-function cypressSpec(seed: number): CardSpec {
+export function cypressSpec(seed: number): CardSpec {
   const h = 1.7 + (seed % 3) * 0.25;
   const pts: Pt[] = [];
   for (let i = 1; i <= 16; i++) {
@@ -341,7 +347,7 @@ function cypressSpec(seed: number): CardSpec {
 }
 
 // flowering shrubs: green leaves, bougainvillea-pink blossoms
-const BOUGAINVILLEA: Greens = { name: "bougainvillea", leaf: "#7E9A6A", dark: "#5F7A50", light: "#A4BC8C", accent: "#D9608E", trunk: "#6E5A45" };
+export const BOUGAINVILLEA: Greens = { name: "bougainvillea", leaf: "#7E9A6A", dark: "#5F7A50", light: "#A4BC8C", accent: "#D9608E", trunk: "#6E5A45" };
 
 /** A movie-palace marquee: lettered both sides, its rim lit with bulbs. */
 function Marquee() {
@@ -371,7 +377,7 @@ function Marquee() {
 /* ------------------------------------------------------------------ landmarks --------------------------------------- */
 
 /** 1 · Overview: the movie palace and its marquee. */
-function Theater() {
+export function Theater({ overview = true }: { overview?: boolean }) {
   const { x, z } = L[0];
   const W = 2.8, D = 1.3, H = 2.0;
   return (
@@ -419,12 +425,12 @@ function Theater() {
       </Pop>
       <Palm at={[x - 2.05, z + 0.6]} seed={1} h={2.9} />
       <Palm at={[x + 2.05, z + 0.5]} seed={2} h={2.6} />
-      <Flat
+      {overview && <Flat
         at={[x + 2.95, z + 2.0]}
         spec={signSpec("la-overview", ["Secure & Inventory Assets", "seven stops · from tangled to clear"], { w: 2.3, h: 0.62, board: LA.stucco, inkColor: LA.ink, post: "#6B5A4E", size: 0.18 })}
         rotY={-0.1}
         delay={0.2}
-      />
+      />}
     </Hotspot>
   );
 }
@@ -778,7 +784,7 @@ function Landmarks() {
 
 /* ------------------------------------------------------------------ backdrop: the Hollywood Hills ----------------------- */
 
-function hillsSpec(seed: number, w: number, h: number, col: string): CardSpec {
+export function hillsSpec(seed: number, w: number, h: number, col: string): CardSpec {
   const r = rng(seed);
   const ph = [r() * 6, r() * 6];
   const n = 40;
@@ -827,7 +833,7 @@ function letterD(): Pt[] {
     [0.115, 0.12], [0.115, 0.5], ...arc(0.12, 0.19, Math.PI / 2, -Math.PI / 2), [0.125, 0.12],
   ];
 }
-const LETTERS: Record<string, Pt[]> = {
+export const LETTERS: Record<string, Pt[]> = {
   H: [[0, 0], [0.12, 0], [0.12, 0.26], [0.33, 0.26], [0.33, 0], [0.45, 0], [0.45, 0.62], [0.33, 0.62], [0.33, 0.37], [0.12, 0.37], [0.12, 0.62], [0, 0.62]],
   L: [[0, 0], [0.4, 0], [0.4, 0.12], [0.12, 0.12], [0.12, 0.62], [0, 0.62]],
   Y: [[0.17, 0], [0.29, 0], [0.29, 0.3], [0.46, 0.62], [0.33, 0.62], [0.23, 0.42], [0.13, 0.62], [0, 0.62], [0.17, 0.3]],

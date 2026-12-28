@@ -7,7 +7,9 @@
 
 import { BoxFold, Card, Cross, Hotspot, Pop, type CardSpec } from "../pieces";
 import { rng, shade, shape, type Pt } from "../paper";
+import type { ReactNode } from "react";
 import {
+  Spin,
   Flat,
   bushSpec,
   signSpec,
@@ -53,7 +55,7 @@ const L = STOPS.map((x) => ({ x, z: -1.9 }));
 /* ------------------------------------------------------------------ ground -------------------------------------------- */
 
 /** A paper-cut cloud scroll (xiangyun). */
-function cloud(g: Ground, x: number, z: number, r: number, col: string) {
+export function cloud(g: Ground, x: number, z: number, r: number, col: string) {
   const { ctx, gx, gz, s } = g;
   ctx.save();
   ctx.strokeStyle = col;
@@ -309,7 +311,7 @@ function paint(g: Ground) {
 /* ------------------------------------------------------------------ pieces ------------------------------------------- */
 
 /** A paper lantern hanging from a short cord; optional tiny label. */
-function lanternSpec(
+export function lanternSpec(
   k: string,
   w: number,
   label?: string,
@@ -411,7 +413,7 @@ function eaveSpec(
 }
 
 /** Ink-wash mountains: sharp peaks with misty bands. */
-function peaksSpec(seed: number, w: number, h: number, col: string): CardSpec {
+export function peaksSpec(seed: number, w: number, h: number, col: string): CardSpec {
   const r = rng(seed);
   const peaks = Array.from({ length: 3 + Math.floor(r() * 2) }, () => ({
     c: (r() - 0.5) * w * 0.8,
@@ -455,7 +457,7 @@ function peaksSpec(seed: number, w: number, h: number, col: string): CardSpec {
 }
 
 /** A crooked pine with flat cloud-like foliage pads. */
-function CloudPine({
+export function CloudPine({
   at,
   seed: rawSeed,
   scale = 1,
@@ -567,7 +569,7 @@ function bambooSpec(seed: number): CardSpec {
   };
 }
 
-function scholarRockSpec(seed: number, scale = 1): CardSpec {
+export function scholarRockSpec(seed: number, scale = 1): CardSpec {
   return {
     k: `srock-${seed}-${scale}`,
     outline: shape.mound(0.42 * scale, 0.75 * scale, 3, seed, 0.3),
@@ -610,7 +612,7 @@ const stoneLantern: CardSpec = {
   print: (p) => p.rect(-0.06, 0.36, 0.12, 0.1, "#F2CF7A", 0.01, { lift: 0.4 }),
 };
 
-const JADE: Greens = {
+export const JADE: Greens = {
   name: "jade",
   leaf: "#7E9B78",
   dark: "#5C7A5A",
@@ -618,7 +620,7 @@ const JADE: Greens = {
   accent: "#E7A3A0",
   trunk: "#6B4F3A",
 };
-const BLOSSOM: Greens = {
+export const BLOSSOM: Greens = {
   name: "plum",
   leaf: "#E6B7B1",
   dark: "#CC8F8A",
@@ -630,7 +632,7 @@ const BLOSSOM: Greens = {
 /* ------------------------------------------------------------------ landmarks --------------------------------------- */
 
 /** 1 · Overview: Tiananmen Gate, with the palace wall behind it. */
-function Tiananmen() {
+export function Tiananmen() {
   const { x, z } = L[0];
   const W = 4.0,
     D = 1.3,
@@ -806,9 +808,11 @@ const WALL_PATH: [number, number, number][] = [
 const WALL_H = 0.42;
 const STONE = "#CFC4B1";
 
-function wallSegment(i: number) {
-  const [ax, az, ay] = WALL_PATH[i];
-  const [bx, bz, by] = WALL_PATH[i + 1];
+type WallPath = [number, number, number][];
+
+function wallSegment(path: WallPath, key: string, i: number) {
+  const [ax, az, ay] = path[i];
+  const [bx, bz, by] = path[i + 1];
   const len = Math.hypot(bx - ax, bz - az);
   const h = len / 2;
   const top = (t: number) => ay + (by - ay) * t + WALL_H;
@@ -825,7 +829,7 @@ function wallSegment(i: number) {
     at: [(ax + bx) / 2, (az + bz) / 2] as [number, number],
     rotY: Math.atan2(-(bz - az), bx - ax),
     spec: {
-      k: `nio-gw-seg-${i}`,
+      k: `${key}-seg-${i}`,
       outline,
       base: STONE,
       px: 768,
@@ -854,13 +858,13 @@ function wallSegment(i: number) {
   };
 }
 
-function watchtower(i: number) {
-  const [x, z, y] = WALL_PATH[i];
+function watchtower(path: WallPath, key: string, i: number) {
+  const [x, z, y] = path[i];
   const H = y + WALL_H + 0.42;
   return (
     <Pop key={`t${i}`} at={[x, z]} pivotZ={-0.26} delay={0.05 + i * 0.03}>
       <BoxFold
-        k={`nio-gw-tower-${i}`}
+        k={`${key}-tower-${i}`}
         w={0.55}
         d={0.52}
         h={H}
@@ -884,18 +888,18 @@ function watchtower(i: number) {
   );
 }
 
-function WallRun() {
+export function WallRun({ path = WALL_PATH, k = "nio-gw" }: { path?: WallPath; k?: string }) {
   return (
     <>
-      {WALL_PATH.slice(0, -1).map((_, i) => {
-        const seg = wallSegment(i);
+      {path.slice(0, -1).map((_, i) => {
+        const seg = wallSegment(path, k, i);
         return (
           <Pop key={`s${i}`} at={seg.at} rotY={seg.rotY} delay={0.03 + i * 0.03}>
             <Solid k={seg.spec.k} outline={seg.spec.outline} base={STONE} band="#B9AE9B" print={seg.spec.print} depth={0.2} px={768} position={[0, 0, -0.1]} />
           </Pop>
         );
       })}
-      {[1, 2, 3, 4, 5].map((i) => watchtower(i))}
+      {path.slice(1, -1).map((_, j) => watchtower(path, k, j + 1))}
     </>
   );
 }
@@ -1458,7 +1462,7 @@ function PagodaArchive() {
 }
 
 /** A paper globe: three discs slotted together, so it reads round from any side. */
-function globe(k: string, r: number) {
+export function globe(k: string, r: number) {
   const spec: CardSpec = {
     k,
     outline: Array.from({ length: 36 }, (_, i) => [Math.cos((i / 36) * Math.PI * 2) * r, r + Math.sin((i / 36) * Math.PI * 2) * r] as Pt),
@@ -1480,8 +1484,12 @@ function globe(k: string, r: number) {
   );
 }
 
+function MaybeSpin({ on, children }: { on: boolean; children: ReactNode }) {
+  return on ? <Spin speed={0.25}>{children}</Spin> : <>{children}</>;
+}
+
 /** The Oriental Pearl Tower: three slanted legs, three columns, and its pink spheres strung up the shaft. */
-function PearlTower() {
+export function PearlTower({ spin = false }: { spin?: boolean }) {
   const legs: Pt[] = [[-0.62, 0], [-0.5, 0], [-0.07, 1.25], [0.07, 1.25], [0.5, 0], [0.62, 0], [0.12, 1.6], [0.07, 4.3], [0.025, 5.25], [-0.025, 5.25], [-0.07, 4.3], [-0.12, 1.6]];
   const shaft: CardSpec = {
     k: "nio-pearl-shaft",
@@ -1499,9 +1507,9 @@ function PearlTower() {
     <group>
       <Cross spec={shaft} rotY={0} />
       <Cross spec={shaft} rotY={Math.PI / 3} />
-      <group position={[0, 1.55, 0]}>{globe("nio-pearl-a", 0.52)}</group>
-      <group position={[0, 3.32, 0]}>{globe("nio-pearl-b", 0.34)}</group>
-      <group position={[0, 4.35, 0]}>{globe("nio-pearl-c", 0.14)}</group>
+      <group position={[0, 1.55, 0]}><MaybeSpin on={spin}>{globe("nio-pearl-a", 0.52)}</MaybeSpin></group>
+      <group position={[0, 3.32, 0]}><MaybeSpin on={spin}>{globe("nio-pearl-b", 0.34)}</MaybeSpin></group>
+      <group position={[0, 4.35, 0]}><MaybeSpin on={spin}>{globe("nio-pearl-c", 0.14)}</MaybeSpin></group>
       {[2.55, 2.9].map((y) => (
         <group key={y} position={[0, y, 0]}>{globe(`nio-pearl-bead-${y}`, 0.09)}</group>
       ))}
@@ -1509,7 +1517,7 @@ function PearlTower() {
   );
 }
 
-function bund(k: string, w: number, h: number, kind: number) {
+export function bund(k: string, w: number, h: number, kind: number) {
   return (
     <BoxFold
       k={k}
@@ -1638,7 +1646,7 @@ export function spanPieces(
   return out;
 }
 
-const SKY = ["#B8C0BC", "#A3AEAA", "#8E9C99"];
+export const SKY = ["#B8C0BC", "#A3AEAA", "#8E9C99"];
 
 function Backdrop() {
   const back = spanPieces(36, 3.0, 3.6);

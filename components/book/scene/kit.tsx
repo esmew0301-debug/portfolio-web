@@ -3,7 +3,7 @@
 // Shared pieces and ground-printing helpers for the book's worlds. Each kind has a handful of seeded variants
 // (outline, size, print) so no two neighbours are stamped clones.
 
-import { useContext, useRef } from "react";
+import { useContext, useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Card, Cross, Pop, RiseContext, type CardSpec } from "./pieces";
@@ -497,4 +497,31 @@ export function folios(g: Ground, left: string, right: string, color = "rgba(41,
   ctx.textAlign = "right";
   ctx.fillText(right, gx(8.6), gz(5.7));
   ctx.restore();
+}
+
+/* ------------------------------------------------------------------ idle motion ------------------------------------- */
+
+let reducedMotion: boolean | null = null;
+const prefersReduced = () => {
+  if (reducedMotion === null) reducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return reducedMotion;
+};
+
+/** Turns its children slowly about the vertical axis (a paper globe, a carousel). */
+export function Spin({ speed = 0.3, children }: { speed?: number; children: ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame((_, dt) => {
+    if (g.current && !prefersReduced()) g.current.rotation.y += Math.min(dt, 0.05) * speed;
+  });
+  return <group ref={g}>{children}</group>;
+}
+
+/** Rocks its children gently about a horizontal axis at their base (fronds in a breeze, a hanging lantern). */
+export function Sway({ amp = 0.04, speed = 0.9, phase = 0, axis = "z", children }: { amp?: number; speed?: number; phase?: number; axis?: "x" | "z"; children: ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame((state) => {
+    if (!g.current || prefersReduced()) return;
+    g.current.rotation[axis] = Math.sin(state.clock.elapsedTime * speed + phase) * amp;
+  });
+  return <group ref={g}>{children}</group>;
 }

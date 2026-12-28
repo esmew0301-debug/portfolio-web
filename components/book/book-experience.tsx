@@ -12,6 +12,7 @@ import { EOE_SPREAD_STOPS, bookOwner, bookPages, type BookPage, type Panel } fro
 import type { Phase } from "./scene/book-scene";
 import { FONTS, warmCanvasFonts } from "./scene/paper";
 import { DraftContext, Lightbox, PanelBody, ZoomContext } from "./panel";
+import { ribbonBurst } from "./ribbons";
 import type { Media } from "@/lib/book-content";
 
 const BookScene = dynamic(() => import("./scene/book-scene"), { ssr: false });
@@ -38,7 +39,7 @@ function mediaSources(ms: unknown): string[] {
 /** Landmark labels for a page: id → short label. */
 function markersFor(pages: BookPage[], i: number): { id: string; label: string; n?: number }[] {
   const page = pages[i];
-  if (page.scene === "hub") return page.panels.map((p) => ({ id: p.id, label: p.title }));
+  if (page.scene === "hub") return page.panels.map((p) => ({ id: p.id, label: p.label ?? p.title }));
   // chapter covers carry their own paper sign and bookmark
   if (page.cover) return [];
   if (page.scene === "eoe") {
@@ -70,6 +71,7 @@ export function BookExperience({ serif }: { serif: string }) {
   const [preparing, setPreparing] = useState(false);
   const markers = useRef(new Map<string, HTMLElement>());
   const drag = useRef<{ x: number; y: number } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
   const wheel = useRef({ acc: 0, last: 0 });
 
   // fonts first (the prints use them), then WebGL check, deep link and returning visitors
@@ -211,9 +213,11 @@ export function BookExperience({ serif }: { serif: string }) {
   /** Step 2: from a chapter cover into the full project (its journey, or the case study for pages without one). */
   const openChapter = useCallback(() => {
     if (page !== shown || !current.cover || performance.now() - settledAt.current < 450) return;
+    // a few paper ribbons in the project's colours, once per entry
+    ribbonBurst(root.current, current.id);
     if (journeyFor(pages, shown) >= 0) enterJourney(shown, 0);
     else setSelected("summary");
-  }, [current.cover, enterJourney, page, pages, shown]);
+  }, [current.cover, current.id, enterJourney, page, pages, shown]);
 
   const onSelect = useCallback(
     (id: string) => {
@@ -322,7 +326,7 @@ export function BookExperience({ serif }: { serif: string }) {
   const pageTag = pages[homeOf(page)];
 
   return (
-    <div className="book-root" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onWheel={onWheel}>
+    <div className="book-root" ref={root} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onWheel={onWheel}>
       <h1 className="sr-only">
         {bookOwner.name}, {bookOwner.role}. {bookOwner.tagline}
       </h1>
@@ -544,7 +548,7 @@ export function BookExperience({ serif }: { serif: string }) {
 
       {/* ---- the reading panel ---- */}
       {panel && (
-        <aside className="book-panel" data-journey={!!journey} aria-label={panel.title} key={`${current.id}-${panel.id}`}>
+        <aside className="book-panel" data-journey={!!journey} data-panel={journey ? undefined : panel.id} aria-label={panel.title} key={`${current.id}-${panel.id}`}>
           <div className="panel-sheet">
             <button
               className="panel-close"

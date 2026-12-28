@@ -38,7 +38,19 @@ export type Block =
   | { kind: "section"; kicker: string; title: string }
   /** Final-product cards. Missing fields are left out of the public page (listed in the content checklist), never invented. */
   | { kind: "feature"; items: { feature: string; problem?: string; decision?: string; solution?: string; value?: string; media?: Media }[] }
-  | { kind: "links"; items: { label: string; href: string; external?: boolean }[] };
+  | { kind: "links"; items: { label: string; href: string; external?: boolean }[] }
+  /** About Me: portrait beside a short personal introduction, then education and focus. */
+  | {
+      kind: "profile";
+      photo: Media;
+      greeting: string;
+      paragraphs: string[];
+      signoff: string;
+      focus: string[];
+      education: { school: string; degree: string; detail: string; graduation: string };
+    }
+  /** Contact: a short invitation and one card per way to get in touch. */
+  | { kind: "contact"; text: string; items: { kind: "email" | "linkedin" | "github"; label: string; value: string; href: string }[] };
 
 /** One stop on a project journey: the PM case study, told milestone by milestone. */
 export type Milestone = { id: string; kicker: string; title: string; blocks: Block[] };
@@ -54,7 +66,8 @@ export const MILESTONE_KINDS = [
   { kicker: "Final Product & Outcome", text: "What shipped, the problem each feature solves, and what I learned." },
 ];
 
-export type Panel = { id: string; kicker: string; title: string; blocks: Block[] };
+/** `label` is the short name on the map marker when the title is longer (Contact → "Let's Connect!"). */
+export type Panel = { id: string; kicker: string; title: string; label?: string; blocks: Block[] };
 
 export type BookPage = {
   id: string;
@@ -101,21 +114,23 @@ const hubPanels: Panel[] = [
     title: "About Me",
     blocks: [
       {
-        kind: "lead",
-        text: "I'm Esme, a product manager with a background in Cognitive Science and Human-Computer Interaction at UC San Diego.",
-      },
-      {
-        kind: "text",
-        text: "I'm interested in how people make decisions, and in turning tangled requirements into products that are easy to understand. Cognitive science and design are how I get there: they help me see what users actually need before deciding what to build.",
-      },
-      {
-        kind: "facts",
-        items: [
-          { label: "Education", value: "Cognitive Science (HCI), UC San Diego" },
-          { label: "Focus", value: "Product management · UX · AI products" },
+        kind: "profile",
+        photo: { src: "/images/book/esme-portrait.jpg", alt: "Esme Wang at dusk on a palm-lined street" },
+        greeting: "Hi, I'm Esme! 👋",
+        paragraphs: [
+          "I'm a Cognitive Science student at UC San Diego, interested in Product Management, AI, and human‑centered technology.",
+          "I like looking at problems from different perspectives, understanding what people actually need, and figuring out how technology can make everyday experiences a little better.",
+          "I'm naturally curious and proactive, and I love meeting people, exchanging ideas, and working with people from different backgrounds. Learning new things and taking on challenges is what keeps me going. 🌱",
         ],
+        signoff: "Always happy to connect and meet new people! 😊",
+        focus: ["Product Management", "Consumer & AI Products", "Human-Computer Interaction"],
+        education: {
+          school: "University of California, San Diego",
+          degree: "B.S. in Cognitive Science",
+          detail: "Specialization in Machine Learning",
+          graduation: "Expected Graduation: June 2027",
+        },
       },
-      { kind: "todo", text: "Add a personal note: what got you into product, and what you're looking for next." },
     ],
   },
   {
@@ -159,15 +174,16 @@ const hubPanels: Panel[] = [
   {
     id: "contact",
     kicker: "The Mailbox",
-    title: "Contact",
+    title: "Let's Connect!",
+    label: "Contact",
     blocks: [
-      { kind: "text", text: "The quickest way to reach me is email. I'm happy to walk through any of these projects." },
       {
-        kind: "links",
+        kind: "contact",
+        text: "Have a question about my work, an interesting idea, or an opportunity to collaborate? I'd love to hear from you!",
         items: [
-          { label: person.email, href: `mailto:${person.email}` },
-          { label: "LinkedIn", href: "https://www.linkedin.com/in/sihan-wangabcd333/", external: true },
-          { label: "GitHub", href: person.github, external: true },
+          { kind: "email", label: "Email", value: person.email, href: `mailto:${person.email}` },
+          { kind: "linkedin", label: "LinkedIn", value: "linkedin.com/in/sihan-wangabcd333", href: "https://www.linkedin.com/in/sihan-wangabcd333/" },
+          { kind: "github", label: "GitHub", value: person.github.replace("https://github.com/", "@"), href: person.github },
         ],
       },
     ],

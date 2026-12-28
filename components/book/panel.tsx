@@ -4,7 +4,7 @@
 // decisions as folded cards, steps as an index. Missing material is never invented and never shown to visitors:
 // `todo` blocks and empty fields only appear in draft mode (/book?draft), for the owner's review.
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Block, Media } from "@/lib/book-content";
 
 /** Draft mode shows the content gaps; the public page leaves them out. */
@@ -146,6 +146,45 @@ function Decision({ b, i }: { b: Extract<Block, { kind: "decision" }>; i: number
   );
 }
 
+/** Small line icons for the contact cards (drawn here, no icon font). */
+const CONTACT_ICONS: Record<"email" | "linkedin" | "github", ReactNode> = {
+  email: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="5.5" width="18" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M3.8 6.6 12 13l8.2-6.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+    </svg>
+  ),
+  linkedin: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2.5" y="2.5" width="19" height="19" rx="3.5" fill="currentColor" />
+      <rect x="6.4" y="10" width="2.6" height="7.6" fill="#fff" />
+      <circle cx="7.7" cy="6.9" r="1.55" fill="#fff" />
+      <path d="M11.2 10h2.5v1.1c.5-.8 1.5-1.35 2.7-1.35 2 0 3.1 1.25 3.1 3.6v4.25h-2.6v-3.8c0-1.15-.45-1.8-1.4-1.8-1 0-1.7.7-1.7 1.9v3.7h-2.6Z" fill="#fff" />
+    </svg>
+  ),
+  github: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M12 2.2a9.8 9.8 0 0 0-3.1 19.1c.5.1.67-.21.67-.47v-1.7c-2.73.6-3.3-1.3-3.3-1.3-.45-1.14-1.1-1.44-1.1-1.44-.9-.61.07-.6.07-.6 1 .07 1.52 1.02 1.52 1.02.88 1.52 2.32 1.08 2.88.83.09-.64.35-1.08.63-1.33-2.18-.25-4.47-1.09-4.47-4.86 0-1.07.38-1.95 1.01-2.64-.1-.25-.44-1.25.1-2.6 0 0 .82-.27 2.7 1a9.3 9.3 0 0 1 4.9 0c1.87-1.27 2.7-1 2.7-1 .53 1.35.2 2.35.1 2.6.63.69 1 1.57 1 2.64 0 3.78-2.3 4.6-4.48 4.85.36.31.67.92.67 1.85v2.75c0 .26.18.58.68.47A9.8 9.8 0 0 0 12 2.2Z"
+      />
+    </svg>
+  ),
+};
+
+/** A little paper envelope with a heart seal, for the contact panel. */
+function Envelope() {
+  return (
+    <svg className="contact-envelope" viewBox="0 0 120 84" aria-hidden="true">
+      <rect x="6" y="14" width="108" height="64" rx="4" fill="#F3EBDD" stroke="rgba(74,54,38,0.55)" />
+      <path d="M8 18 60 54l52-36" fill="#EAE0CE" stroke="rgba(74,54,38,0.55)" strokeLinejoin="round" />
+      <path d="M8 76 46 46M112 76 74 46" fill="none" stroke="rgba(74,54,38,0.35)" />
+      <path d="M60 60c-5-4-9-6.5-9-10.5a4.6 4.6 0 0 1 9-1.4 4.6 4.6 0 0 1 9 1.4c0 4-4 6.5-9 10.5Z" fill="#BD8065" />
+      <path d="M86 6l4 6M96 10l-6 3M100 2l-3 7" stroke="#BD8065" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function PanelBody({ blocks }: { blocks: Block[] }) {
   const draft = useContext(DraftContext);
   let decisionN = 0;
@@ -253,6 +292,71 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
               <p key={i} className="panel-todo">
                 <span>To add</span> {b.text}
               </p>
+            );
+          case "profile":
+            return (
+              <div key={i} className="profile">
+                <div className="profile-top">
+                  <figure className="profile-photo">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={b.photo.src} alt={b.photo.alt} width={1080} height={1440} decoding="async" />
+                  </figure>
+                  <div className="profile-intro">
+                    <h3 className="profile-greeting">{b.greeting}</h3>
+                    {b.paragraphs.map((t) => (
+                      <p key={t}>{t}</p>
+                    ))}
+                    <p className="profile-signoff">{b.signoff}</p>
+                  </div>
+                </div>
+                <div className="profile-cards">
+                  <section className="profile-card">
+                    <span className="profile-card-kicker">Education</span>
+                    <strong>{b.education.school}</strong>
+                    <span>{b.education.degree}</span>
+                    <span>{b.education.detail}</span>
+                    <em>{b.education.graduation}</em>
+                  </section>
+                  <section className="profile-card">
+                    <span className="profile-card-kicker">Professional focus</span>
+                    <ul className="profile-focus">
+                      {b.focus.map((f) => (
+                        <li key={f}>{f}</li>
+                      ))}
+                    </ul>
+                  </section>
+                </div>
+              </div>
+            );
+          case "contact":
+            return (
+              <div key={i} className="contact">
+                <div className="contact-head">
+                  <Envelope />
+                  <p>{b.text}</p>
+                </div>
+                <ul className="contact-cards">
+                  {b.items.map((c) => (
+                    <li key={c.kind}>
+                      <a
+                        href={c.href}
+                        className="contact-card"
+                        data-kind={c.kind}
+                        {...(c.kind === "email" ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+                      >
+                        <span className="contact-icon">{CONTACT_ICONS[c.kind]}</span>
+                        <span className="contact-text">
+                          <strong>{c.label}</strong>
+                          <span>{c.value}</span>
+                        </span>
+                        <span className="contact-go" aria-hidden="true">
+                          {c.kind === "email" ? "→" : "↗"}
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             );
           case "links":
             return (

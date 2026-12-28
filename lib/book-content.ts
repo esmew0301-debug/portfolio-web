@@ -1,8 +1,10 @@
-// Content for the papercraft book (/book). Every fact here is taken from the existing case-study pages and
-// lib/content.ts. Where the original materials don't document something the PM narrative asks for, the block is a
-// `todo`, rendered as a clearly marked placeholder. Never replace a todo with invented research, metrics or quotes.
+// Content for the papercraft book (/book). Every fact here is taken from the existing case-study pages, lib/content.ts
+// and the project facts Esme confirmed. Where the materials don't document something the PM narrative asks for, the
+// block is a `todo`: shown only in draft mode (/book?draft) and listed in docs/book-content-checklist.md. Never replace
+// a todo with invented research, metrics or quotes.
 
 import { experience, person, tripPlanningLiveDemo } from "@/lib/content";
+import { lorealStory, magazineStory, mahjongStory, oceanStory, posseStory, tequilaStory, tripStory, veganStory } from "@/lib/book-stories";
 
 export const bookOwner = {
   name: "Esme Wang",
@@ -32,6 +34,8 @@ export type Block =
   | { kind: "media"; items: Media[] }
   | { kind: "list"; items: { title: string; text?: string; meta?: string }[] }
   | { kind: "todo"; text: string }
+  /** A milestone heading, used when a whole case study is read as one panel (projects without a world yet). */
+  | { kind: "section"; kicker: string; title: string }
   /** Final-product cards. Missing fields are left out of the public page (listed in the content checklist), never invented. */
   | { kind: "feature"; items: { feature: string; problem?: string; decision?: string; solution?: string; value?: string; media?: Media }[] }
   | { kind: "links"; items: { label: string; href: string; external?: boolean }[] };
@@ -69,6 +73,8 @@ export type BookPage = {
   accent: string;
   /** Hub: the area panels. */
   panels: Panel[];
+  /** The full case study, milestone by milestone, for a project whose world isn't built yet: read as one panel. */
+  story?: Milestone[];
   /** Project pages that don't have their own scene yet show this summary. */
   summary?: {
     role?: string;
@@ -181,13 +187,18 @@ const eoeJourney: Milestone[] = [
         items: [
           { label: "Role", value: "Product Development Intern" },
           { label: "When", value: "Feb – May 2026" },
-          { label: "Scope", value: "Requirements and workflows for six steps of Secure & Inventory Assets" },
+          { label: "Scope", value: "About one-third of the product: 20+ interconnected estate-settlement tasks and scenarios" },
+          { label: "I owned", value: "Requirements, task dependencies and workflows for six steps of Secure & Inventory Assets" },
           { label: "Challenge", value: "Executors face legal deadlines without legal or financial training, starting either from existing records or from zero." },
           { label: "Key decisions", value: "Two tracks in one flow · balances that lock · debts carried over · every belonging tracked" },
           { label: "Delivered", value: "Six steps (10–15), each designed for both the Planner and No Planner scenarios, with a design system and component set" },
         ],
       },
       { kind: "todo", text: "Outcome: add what shipped or the feedback received. No numbers unless you have them." },
+      {
+        kind: "text",
+        text: "I mapped the tasks and how they depend on each other, wrote the product requirements, and designed the workflows, then reviewed prototypes every week with the founder, the engineering team and the other interns and iterated on their feedback.",
+      },
       { kind: "todo", text: "Confirm which of the key decisions were yours and which were made with the team." },
     ],
   },
@@ -204,7 +215,15 @@ const eoeJourney: Milestone[] = [
         kind: "media",
         items: [{ src: `${E}/page-hero-v3.jpg`, alt: "End of an Era on a laptop: the Inventory Real Estate & Vehicles step", wide: true }],
       },
-      { kind: "todo", text: "Add what the product and workflow looked like before your work, who the stakeholders were, and what triggered the project." },
+      {
+        kind: "list",
+        items: [
+          { title: "Who it's for", text: "Executors settling a loved one's estate, often with no legal or financial background." },
+          { title: "What they face", text: "20+ interconnected tasks, many depending on documents or decisions from another, under legal deadlines." },
+          { title: "Who I worked with", text: "The founder, the engineering team and the other product interns." },
+        ],
+      },
+      { kind: "todo", text: "Add what the product looked like before your work and what triggered this part of it." },
     ],
   },
   {
@@ -214,7 +233,7 @@ const eoeJourney: Milestone[] = [
     blocks: [
       {
         kind: "text",
-        text: "Estate settlement was new to me, so before defining requirements I mapped the Secure & Inventory stage: six asset categories, the documents to locate, and what each account must record.",
+        text: "Estate settlement was new to me, so before defining requirements I mapped the domain: 20+ interconnected tasks and the scenarios they have to handle. For the Secure & Inventory stage that meant six asset categories, the documents to locate, and what each account must record.",
       },
       {
         kind: "media",
@@ -227,7 +246,14 @@ const eoeJourney: Milestone[] = [
           },
         ],
       },
-      { kind: "todo", text: "Add any interviews, stakeholder conversations or competitive research from this project." },
+      {
+        kind: "list",
+        items: [
+          { title: "Tasks", text: "20+ estate-settlement tasks, mapped with their dependencies: which task needs which document or decision first." },
+          { title: "Scenarios", text: "Each task traced through both starting points: estates planned ahead, and estates starting from nothing." },
+          { title: "Fields", text: "What each account, debt and belonging has to record to be settled." },
+        ],
+      },
     ],
   },
   {
@@ -298,7 +324,15 @@ const eoeJourney: Milestone[] = [
     kicker: "Execution & Collaboration",
     title: "Turning Decisions Into Products",
     blocks: [
-      { kind: "text", text: "Requirements and workflows for six steps, each shown for both the Planner and No Planner scenarios." },
+      { kind: "text", text: "Requirements, task dependencies and workflows for six steps, each shown for both the Planner and No Planner scenarios." },
+      {
+        kind: "list",
+        items: [
+          { title: "Weekly prototype reviews", text: "With the founder, the engineering team and the other interns." },
+          { title: "Iteration", text: "Feedback from each review went into the next version of the requirements and flows." },
+          { title: "Handoff", text: "Every step defined for both scenarios, with a design system and component set." },
+        ],
+      },
       {
         kind: "steps",
         items: [
@@ -320,10 +354,11 @@ const eoeJourney: Milestone[] = [
       {
         kind: "facts",
         items: [
-          { label: "I owned", value: "Requirements and workflows for steps 10–15" },
+          { label: "I owned", value: "Requirements, dependencies and workflows for steps 10–15" },
+          { label: "Worked with", value: "Founder · engineering team · product interns" },
         ],
       },
-      { kind: "todo", text: "Add how you worked with engineering and stakeholders (reviews, handoff, testing), and who owned the design system." },
+      { kind: "todo", text: "Who owned the design system and component set, and one example of a change that came out of a weekly review." },
     ],
   },
   {
@@ -397,11 +432,15 @@ const nioJourney: Milestone[] = [
         items: [
           { label: "Role", value: "Brand Management Intern (UX Design Focus)" },
           { label: "When", value: "Jun – Sep 2026" },
-          { label: "My scope", value: "Coordination · Testing · Information architecture" },
+          { label: "My scope", value: "ABOVE rollout support · testing · Brand Protocol information architecture and UX" },
           { label: "Team", value: "Brand · Engineering · Design" },
         ],
       },
       { kind: "lead", text: "Rollout, testing and information architecture for two internal NIO brand platforms." },
+      {
+        kind: "text",
+        text: "I analyzed the platforms' requirements and their users' needs, supported ABOVE's rollout through questionnaires, photo reviews and score consolidation, and worked with the brand and design teams to turn business and user needs into clearer flows and interface concepts in Figma.",
+      },
       { kind: "media", items: [{ src: "/images/nio/page-hero.jpg", alt: "A black NIO ET5 from above, its red light bar across the rear", wide: true }] },
       { kind: "text", text: "The work is under a non-disclosure agreement, so this journey tells what I did and how, without the screens." },
       { kind: "todo", text: "Add the problem each platform solved for the brand teams, in your own words and within the NDA." },
@@ -432,6 +471,14 @@ const nioJourney: Milestone[] = [
         ],
       },
       { kind: "text", text: "I also coordinated engineering feedback and supported product iterations and regional assessments." },
+      {
+        kind: "list",
+        items: [
+          { title: "Questionnaires", text: "supporting the brand-compliance assessments" },
+          { title: "Photo reviews", text: "checking the evidence submitted for scoring" },
+          { title: "Score consolidation", text: "pulling results together across submissions" },
+        ],
+      },
       { kind: "todo", text: "Add one example of a blocker you cleared or a trade-off you negotiated between the teams." },
     ],
   },
@@ -454,8 +501,16 @@ const nioJourney: Milestone[] = [
     title: "Organizing Brand Protocol",
     blocks: [
       { kind: "lead", text: "For Brand Protocol, I organized brand images, logos and guidelines, and contributed to its UX discussions and information architecture." },
+      {
+        kind: "list",
+        items: [
+          { title: "Requirements", text: "Analyzed what the platform had to do and what its users needed." },
+          { title: "Content audit", text: "Audited existing content to find information gaps." },
+          { title: "Flows and concepts", text: "With the brand and design teams, turned business and user needs into clearer flows and interface concepts in Figma." },
+        ],
+      },
       { kind: "list", items: [{ title: "Brand images" }, { title: "Logos" }, { title: "Guidelines" }] },
-      { kind: "todo", text: "Add how the structure was decided and what your part in it was." },
+      { kind: "todo", text: "Add one example of an information gap the audit found and how the structure addressed it (within the NDA)." },
     ],
   },
   {
@@ -506,21 +561,17 @@ export const bookPages: BookPage[] = [
   {
     id: "posse",
     chip: "Posse.io",
-    title: "Posse.io · Leucadia Magazine",
-    subtitle: "A magazine platform for readers and local businesses",
+    title: "Posse.io",
+    subtitle: "Product discovery for two consumer web products",
     scene: "draft",
     accent: "#B5654A",
     panels: [],
+    story: posseStory,
     summary: {
       role: "Product Manager Intern",
-      when: "May – Jun 2026",
-      text: "Product decision: prioritize content discovery for readers, with four clear sections and a browsable archive, and a guided three-step submission flow for local businesses: two distinct needs, one platform.",
-      image: {
-        src: "/images/leucadia/demo-poster.jpg",
-        video: "/videos/leucadia_browsing_laptop.mp4",
-        alt: "Browsing the redesigned Leucadia Magazine site on a laptop",
-      },
-      links: [{ label: "Full case study", href: "/work/leucadia-magazine" }],
+      when: "Apr – Jun 2026",
+      text: "Product discovery for two consumer-facing web products: a tequila brand website and a local magazine platform.",
+      links: [],
     },
   },
   {
@@ -531,12 +582,9 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#6E8A9E",
     panels: [],
+    story: tripStory,
     summary: {
       text: "A concept for an AI trip planner that builds multi-stop trips from what drivers want to do, across phone and car.",
-      image: {
-        src: "/images/trip-planning/card-interior.jpg",
-        alt: "The AI trip planner's live in-car interface on a car's centre screen at night: a planned La Jolla day trip with stops and route",
-      },
       links: [{ label: "View website", href: tripPlanningLiveDemo, external: true }],
     },
   },
@@ -548,9 +596,10 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#7F9467",
     panels: [],
+    story: veganStory,
     summary: {
+      role: "UI/UX · usability testing",
       text: "An ordering app for a vegan restaurant, with a staff side for menu and availability, refined over two rounds of testing.",
-      image: { src: "/images/vegan/card-cover-v9.jpg", alt: "Val's Vegan Kitchen app on a phone held in two hands" },
       links: [{ label: "Full case study", href: "/playground/vegan-kitchen" }],
     },
   },
@@ -562,10 +611,14 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#A9705E",
     panels: [],
+    story: lorealStory,
     summary: {
+      role: "Team of three",
       text: "A student product concept for L'Oréal Brandstorm 2025: research, strategy, and packaging for a men's foundation and cleansing-oil set.",
-      image: { src: "/images/loreal/card-box-v5.jpg", alt: "L'Oréal Men Duo Uniskin gift box (white) with the foundation and cleansing oil, on black" },
-      links: [{ label: "Full case study", href: "/playground/loreal" }],
+      links: [
+        { label: "Full case study", href: "/playground/loreal" },
+        { label: "Final slides (PDF)", href: "/files/Croissant-au-San-Diego-LOreal-Project-Slide.pdf" },
+      ],
     },
   },
   {
@@ -576,14 +629,27 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#8C7A55",
     panels: [],
+    story: tequilaStory,
     summary: {
+      role: "Posse.io",
       text: "A brand website concept for Leucadia 1875 tequila at Posse.io, designed for desktop and mobile.",
-      image: {
-        src: "/images/leucadia-tequila/card-poster.jpg",
-        video: "/videos/tequila_laptop_showcase.mp4",
-        alt: "Scrolling through the Leucadia 1875 tequila website on a laptop",
-      },
       links: [{ label: "Full case study", href: "/web/leucadia-tequila" }],
+    },
+  },
+  {
+    id: "magazine-website",
+    chip: "Magazine Website",
+    title: "Leucadia Magazine",
+    subtitle: "A redesign for readers and local businesses",
+    scene: "draft",
+    accent: "#3F6F8C",
+    panels: [],
+    story: magazineStory,
+    summary: {
+      role: "Product Manager Intern · Posse.io",
+      when: "May – Jun 2026",
+      text: "A website redesign: four clear sections and a browsable archive for readers, and a guided three-step submission path for local businesses.",
+      links: [{ label: "Full case study", href: "/work/leucadia-magazine" }],
     },
   },
   {
@@ -594,13 +660,9 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#3E7FA0",
     panels: [],
+    story: oceanStory,
     summary: {
       text: "A pixel-art ocean quiz game where players choose to be the Host or a Player.",
-      image: {
-        src: "/images/ocean-dive/card-poster.jpg",
-        video: "/videos/ocean_dive_card.mp4",
-        alt: "Ocean Dive: a pixel-art ocean quiz game where players choose Host or Player",
-      },
       links: [{ label: "View website", href: "https://bubbledive-sage.vercel.app/", external: true }],
     },
   },
@@ -612,21 +674,11 @@ export const bookPages: BookPage[] = [
     scene: "draft",
     accent: "#4F7A5A",
     panels: [],
+    story: mahjongStory,
     summary: {
-      role: "Team of four · competitive-space research, overall prototype design, user testing",
-      when: "Fall 2026 · COGS 123 Social Computing, UC San Diego",
-      text: "How might we help newcomers move from interested outsiders to confident participants in Mahjong communities? The first prototype, an AI Mahjong Coach, assumed the barrier was knowing the rules. Testing showed that teaching alone is not participation, so the team pivoted to Mahjong Together: a gradual pathway to learn, watch real games, ask in table chat, and play when ready.",
-      more: [
-        "Research: a 23-question survey shared through WeChat, Instagram, Rednote and personal networks. 12 of 21 respondents would hesitate to join because of unclear rules, 10 of 21 worried about slowing the game down, and 14 of 22 usually ask another player for help first.",
-        "First evaluation (V1, weeks 7–8): in a classroom walkthrough, time went to explaining features, testers had few chances to act on their own, and the coach was hard to use without physical tiles.",
-        "Second evaluation (V2, week 10): an in-class test with classmates and a short survey. One barrier raised was unfamiliarity with Chinese characters, so the team added tile translation: tap any tile to see its English name.",
-        "Lesson: easier to understand is not the same as easier to join. Both evaluations were small, informal classroom sessions, so the findings are directions, not proof.",
-      ],
-      image: {
-        src: "/images/mahjong/card-poster.jpg",
-        video: "/videos/mahjong_together_card.mp4",
-        alt: "Mahjong Together: watch a game or play Sichuan Mahjong together online",
-      },
+      role: "Team of four",
+      when: "Fall 2026",
+      text: "From an AI Mahjong Coach to Mahjong Together: a gradual pathway for newcomers to learn, watch, ask and play.",
       links: [
         { label: "View website", href: "https://mahjongtogether.vercel.app/", external: true },
         { label: "Project write-up", href: "https://xil278.github.io/mahjong-together-portfolio/", external: true },

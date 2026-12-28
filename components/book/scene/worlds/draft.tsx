@@ -53,7 +53,7 @@ export function DraftWorld({ page }: { page: BookPage }) {
             }}
           />
         </Pop>
-        <Flat at={[-0.9, -0.6]} spec={signSpec(`draft-sign-${page.id}`, [page.chip, "Read the summary"], { w: 2.3, h: 0.86, board: "#F3EDE1", size: 0.28 })} />
+        <Flat at={[-0.9, -0.6]} spec={signSpec(`draft-sign-${page.id}`, [page.chip, page.story ? "Read the case study" : "Read the summary"], { w: 2.3, h: 0.86, board: "#F3EDE1", size: 0.28 })} />
       </Hotspot>
       {fill.map(([x, z], i) => {
         const kind = i % 6;

@@ -25,7 +25,7 @@ const journeyFor = (pages: BookPage[], i: number) => pages.findIndex((p) => p.pa
 function markersFor(pages: BookPage[], i: number): { id: string; label: string; n?: number }[] {
   const page = pages[i];
   if (page.scene === "hub") return page.panels.map((p) => ({ id: p.id, label: p.title }));
-  if (page.scene === "draft") return [{ id: "summary", label: "Read the summary" }];
+  if (page.scene === "draft") return [{ id: "summary", label: page.story ? "Read the case study" : "Read the summary" }];
   if (page.scene === "eoe") {
     const j = pages[journeyFor(pages, i)]?.journey ?? [];
     return Object.entries(EOE_SPREAD_STOPS).map(([id, k]) => ({ id, label: j[k]?.kicker ?? id, n: k + 1 }));
@@ -532,6 +532,16 @@ function DraftSummary({ page }: { page: BookPage }) {
     ...(s.when ? [{ label: "When", value: s.when }] : []),
     ...(s.facts ?? []),
   ];
+  // a full case study: every milestone in order, under its own heading
+  if (page.story)
+    return (
+      <PanelBody
+        blocks={[
+          ...page.story.flatMap((m) => [{ kind: "section" as const, kicker: m.kicker, title: m.title }, ...m.blocks]),
+          ...(s.links.length ? [{ kind: "links" as const, items: s.links }] : []),
+        ]}
+      />
+    );
   return (
     <PanelBody
       blocks={[

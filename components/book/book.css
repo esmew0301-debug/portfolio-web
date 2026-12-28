@@ -406,6 +406,27 @@ html.has-custom-cursor:has(.book-root) a {
 .panel-body p {
   margin: 0;
 }
+.panel-section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--edge, #c9b9a3);
+}
+.panel-section:first-child {
+  margin-top: 0;
+}
+.panel-section span {
+  display: block;
+  font: 600 11px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--terracotta);
+}
+.panel-section h3 {
+  margin: 2px 0 0;
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 650;
+}
 .panel-lead {
   font-size: 19px;
   line-height: 1.45;

@@ -220,6 +220,13 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
                 ))}
               </div>
             );
+          case "section":
+            return (
+              <header key={i} className="panel-section">
+                <span>{b.kicker}</span>
+                <h3>{b.title}</h3>
+              </header>
+            );
           case "todo":
             if (!draft) return null;
             return (

@@ -2,7 +2,7 @@
 // lib/content.ts. Where the original materials don't document something the PM narrative asks for, the block is a
 // `todo`, rendered as a clearly marked placeholder. Never replace a todo with invented research, metrics or quotes.
 
-import { experience, figma, person, tripPlanningLiveDemo } from "@/lib/content";
+import { experience, person, tripPlanningLiveDemo } from "@/lib/content";
 
 export const bookOwner = {
   name: "Esme Wang",
@@ -12,7 +12,8 @@ export const bookOwner = {
   school: "Cognitive Science · Human-Computer Interaction, UC San Diego",
 };
 
-export type Media = { src: string; alt: string; caption?: string; wide?: boolean };
+/** An image, or a video (src is then the poster frame). */
+export type Media = { src: string; alt: string; caption?: string; wide?: boolean; video?: string };
 
 export type Block =
   | { kind: "lead"; text: string }
@@ -31,7 +32,7 @@ export type Block =
   | { kind: "media"; items: Media[] }
   | { kind: "list"; items: { title: string; text?: string; meta?: string }[] }
   | { kind: "todo"; text: string }
-  /** Final-product cards. Missing fields render as "To add", never as invented text. */
+  /** Final-product cards. Missing fields are left out of the public page (listed in the content checklist), never invented. */
   | { kind: "feature"; items: { feature: string; problem?: string; decision?: string; solution?: string; value?: string; media?: Media }[] }
   | { kind: "links"; items: { label: string; href: string; external?: boolean }[] };
 
@@ -69,7 +70,16 @@ export type BookPage = {
   /** Hub: the area panels. */
   panels: Panel[];
   /** Project pages that don't have their own scene yet show this summary. */
-  summary?: { role?: string; when?: string; text: string; image?: Media; links: { label: string; href: string; external?: boolean }[] };
+  summary?: {
+    role?: string;
+    when?: string;
+    text: string;
+    /** Extra paragraphs, all from the project's own materials. */
+    more?: string[];
+    facts?: { label: string; value: string }[];
+    image?: Media;
+    links: { label: string; href: string; external?: boolean }[];
+  };
 };
 
 const E = "/images/eoe";
@@ -311,8 +321,6 @@ const eoeJourney: Milestone[] = [
         kind: "facts",
         items: [
           { label: "I owned", value: "Requirements and workflows for steps 10–15" },
-          { label: "I contributed to", value: "To add" },
-          { label: "The team", value: "To add" },
         ],
       },
       { kind: "todo", text: "Add how you worked with engineering and stakeholders (reviews, handoff, testing), and who owned the design system." },
@@ -364,10 +372,7 @@ const eoeJourney: Milestone[] = [
       { kind: "todo", text: "What I learned, and what I'd do next." },
       {
         kind: "links",
-        items: [
-          { label: "Full case study", href: "/work/end-of-an-era" },
-          { label: "Figma file", href: figma.endOfAnEra, external: true },
-        ],
+        items: [{ label: "Full case study", href: "/work/end-of-an-era" }],
       },
     ],
   },
@@ -387,6 +392,22 @@ export const bookPages: BookPage[] = [
     scene: "hub",
     accent: "#BD8065",
     panels: hubPanels,
+  },
+  {
+    id: "nio",
+    chip: "NIO",
+    title: "NIO · Internal Brand Platforms",
+    subtitle: "Rollout, testing and information architecture",
+    scene: "draft",
+    accent: "#5C7590",
+    panels: [],
+    summary: {
+      role: "Brand Management Intern (UX Design Focus)",
+      when: "Jun – Sep 2026",
+      text: "Contributed to the rollout of ABOVE, an internal brand-compliance scoring platform across three NIO brands: coordinated engineering feedback, led pre-launch testing with 14 brand experts, and supported product iterations. Also contributed to the information architecture of Brand Protocol, an internal brand-resource platform. The work is under NDA.",
+      image: { src: "/images/nio/cover-v4.jpg", alt: "The NIO logo painted on a corrugated metal wall" },
+      links: [{ label: "Project page", href: "/work/nio" }],
+    },
   },
   {
     id: "end-of-an-era",
@@ -421,11 +442,12 @@ export const bookPages: BookPage[] = [
       role: "Product Manager Intern",
       when: "May – Jun 2026",
       text: "Product decision: prioritize content discovery for readers, with four clear sections and a browsable archive, and a guided three-step submission flow for local businesses: two distinct needs, one platform.",
-      image: { src: "/images/leucadia/cover.jpg", alt: "The redesigned Leucadia Magazine homepage on a laptop" },
-      links: [
-        { label: "Full case study", href: "/work/leucadia-magazine" },
-        { label: "Before and after in Figma", href: figma.posse, external: true },
-      ],
+      image: {
+        src: "/images/leucadia/demo-poster.jpg",
+        video: "/videos/leucadia_browsing_laptop.mp4",
+        alt: "Browsing the redesigned Leucadia Magazine site on a laptop",
+      },
+      links: [{ label: "Full case study", href: "/work/leucadia-magazine" }],
     },
   },
   {
@@ -438,24 +460,11 @@ export const bookPages: BookPage[] = [
     panels: [],
     summary: {
       text: "A concept for an AI trip planner that builds multi-stop trips from what drivers want to do, across phone and car.",
-      image: { src: "/images/trip-planner-more.jpg", alt: "AI trip-planning experience on an in-vehicle display" },
-      links: [{ label: "Open the live demo", href: tripPlanningLiveDemo, external: true }],
-    },
-  },
-  {
-    id: "nio",
-    chip: "NIO",
-    title: "NIO · Internal Brand Platforms",
-    subtitle: "Rollout, testing and information architecture",
-    scene: "draft",
-    accent: "#5C7590",
-    panels: [],
-    summary: {
-      role: "Brand Management Intern (UX Design Focus)",
-      when: "Jun – Sep 2026",
-      text: "Contributed to the rollout of ABOVE, an internal brand-compliance scoring platform across three NIO brands: coordinated engineering feedback, led pre-launch testing with 14 brand experts, and supported product iterations. Also contributed to the information architecture of Brand Protocol, an internal brand-resource platform. The work is under NDA.",
-      image: { src: "/images/nio/cover-v4.jpg", alt: "The NIO logo painted on a corrugated metal wall" },
-      links: [{ label: "Project page", href: "/work/nio" }],
+      image: {
+        src: "/images/trip-planning/card-interior.jpg",
+        alt: "The AI trip planner's live in-car interface on a car's centre screen at night: a planned La Jolla day trip with stops and route",
+      },
+      links: [{ label: "View website", href: tripPlanningLiveDemo, external: true }],
     },
   },
   {
@@ -468,7 +477,7 @@ export const bookPages: BookPage[] = [
     panels: [],
     summary: {
       text: "An ordering app for a vegan restaurant, with a staff side for menu and availability, refined over two rounds of testing.",
-      image: { src: "/images/vegan/card-cover-v9.jpg", alt: "Vegan Kitchen app home screen" },
+      image: { src: "/images/vegan/card-cover-v9.jpg", alt: "Val's Vegan Kitchen app on a phone held in two hands" },
       links: [{ label: "Full case study", href: "/playground/vegan-kitchen" }],
     },
   },
@@ -482,7 +491,7 @@ export const bookPages: BookPage[] = [
     panels: [],
     summary: {
       text: "A student product concept for L'Oréal Brandstorm 2025: research, strategy, and packaging for a men's foundation and cleansing-oil set.",
-      image: { src: "/images/loreal/cover.jpg", alt: "L'Oréal Brandstorm concept" },
+      image: { src: "/images/loreal/card-box-v5.jpg", alt: "L'Oréal Men Duo Uniskin gift box (white) with the foundation and cleansing oil, on black" },
       links: [{ label: "Full case study", href: "/playground/loreal" }],
     },
   },
@@ -496,8 +505,59 @@ export const bookPages: BookPage[] = [
     panels: [],
     summary: {
       text: "A brand website concept for Leucadia 1875 tequila at Posse.io, designed for desktop and mobile.",
-      image: { src: "/images/leucadia-tequila/cover.jpg", alt: "The Leucadia 1875 tequila website on a laptop" },
+      image: {
+        src: "/images/leucadia-tequila/card-poster.jpg",
+        video: "/videos/tequila_laptop_showcase.mp4",
+        alt: "Scrolling through the Leucadia 1875 tequila website on a laptop",
+      },
       links: [{ label: "Full case study", href: "/web/leucadia-tequila" }],
+    },
+  },
+  {
+    id: "ocean-dive",
+    chip: "Ocean Dive",
+    title: "Ocean Dive",
+    subtitle: "A pixel-art ocean quiz game",
+    scene: "draft",
+    accent: "#3E7FA0",
+    panels: [],
+    summary: {
+      text: "A pixel-art ocean quiz game where players choose to be the Host or a Player.",
+      image: {
+        src: "/images/ocean-dive/card-poster.jpg",
+        video: "/videos/ocean_dive_card.mp4",
+        alt: "Ocean Dive: a pixel-art ocean quiz game where players choose Host or Player",
+      },
+      links: [{ label: "View website", href: "https://bubbledive-sage.vercel.app/", external: true }],
+    },
+  },
+  {
+    id: "mahjong",
+    chip: "Mahjong Together",
+    title: "Mahjong Together",
+    subtitle: "From spectators to participants",
+    scene: "draft",
+    accent: "#4F7A5A",
+    panels: [],
+    summary: {
+      role: "Team of four · competitive-space research, overall prototype design, user testing",
+      when: "Fall 2026 · COGS 123 Social Computing, UC San Diego",
+      text: "How might we help newcomers move from interested outsiders to confident participants in Mahjong communities? The first prototype, an AI Mahjong Coach, assumed the barrier was knowing the rules. Testing showed that teaching alone is not participation, so the team pivoted to Mahjong Together: a gradual pathway to learn, watch real games, ask in table chat, and play when ready.",
+      more: [
+        "Research: a 23-question survey shared through WeChat, Instagram, Rednote and personal networks. 12 of 21 respondents would hesitate to join because of unclear rules, 10 of 21 worried about slowing the game down, and 14 of 22 usually ask another player for help first.",
+        "First evaluation (V1, weeks 7–8): in a classroom walkthrough, time went to explaining features, testers had few chances to act on their own, and the coach was hard to use without physical tiles.",
+        "Second evaluation (V2, week 10): an in-class test with classmates and a short survey. One barrier raised was unfamiliarity with Chinese characters, so the team added tile translation: tap any tile to see its English name.",
+        "Lesson: easier to understand is not the same as easier to join. Both evaluations were small, informal classroom sessions, so the findings are directions, not proof.",
+      ],
+      image: {
+        src: "/images/mahjong/card-poster.jpg",
+        video: "/videos/mahjong_together_card.mp4",
+        alt: "Mahjong Together: watch a game or play Sichuan Mahjong together online",
+      },
+      links: [
+        { label: "View website", href: "https://mahjongtogether.vercel.app/", external: true },
+        { label: "Project write-up", href: "https://xil278.github.io/mahjong-together-portfolio/", external: true },
+      ],
     },
   },
 ];

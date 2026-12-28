@@ -988,3 +988,118 @@ html.has-custom-cursor:has(.book-root) a {
   align-self: flex-start;
   pointer-events: auto;
 }
+
+/* ---- editorial panel (Phase B): a wide reading sheet, the 3D page stays visible on the left ---- */
+@media (min-width: 761px) {
+  .book-panel {
+    width: min(560px, 50vw);
+  }
+}
+@media (min-width: 1100px) {
+  .book-panel {
+    width: min(960px, 56vw);
+  }
+  .panel-sheet {
+    padding: 34px 44px 40px;
+  }
+  .panel-title {
+    font-size: 34px;
+  }
+  .panel-sheet > p,
+  .panel-sheet .panel-lead {
+    max-width: 68ch;
+  }
+  .paper-photos {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+  }
+  .paper-photo img,
+  .paper-photo video {
+    max-height: 560px;
+  }
+}
+.paper-photo-zoom {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.paper-photo video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+  object-fit: contain;
+  background: #f1ece2;
+}
+.paper-photo-hint {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 8px 4px;
+  font: 600 11.5px/1 var(--font-book), Georgia, serif;
+  color: var(--ink);
+  background: rgba(255, 253, 248, 0.92);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.paper-photo-zoom:hover .paper-photo-hint,
+.paper-photo-zoom:focus-visible .paper-photo-hint {
+  opacity: 1;
+}
+
+/* ---- large viewer for key evidence ---- */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 4vh 4vw;
+  background: rgba(40, 28, 18, 0.72);
+  animation: lightbox-in 0.25s ease both;
+}
+@keyframes lightbox-in {
+  from {
+    opacity: 0;
+  }
+}
+.lightbox figure {
+  margin: 0;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 10px 10px 12px;
+  background: #fffdf8;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+}
+.lightbox img,
+.lightbox video {
+  display: block;
+  max-width: 88vw;
+  max-height: 80vh;
+  object-fit: contain;
+  background: #f1ece2;
+}
+.lightbox figcaption {
+  margin-top: 8px;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.lightbox-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lightbox {
+    animation: none;
+  }
+}

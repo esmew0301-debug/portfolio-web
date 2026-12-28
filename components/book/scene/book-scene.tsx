@@ -12,7 +12,8 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import type { BookPage } from "@/lib/book-content";
 import { BookBody, SURF, Table, spreadHalves, type BookHandle } from "./book-body";
-import { HotspotContext, RiseContext, type HotspotApi, type RiseState } from "./pieces";
+import gsap from "gsap";
+import { HotspotContext, LeafContext, RiseContext, newRise, type HotspotApi, type RiseState } from "./pieces";
 import { canvasTexture } from "./paper";
 import { WORLDS } from "./worlds";
 import { FoldOut } from "./journey/fold-out";
@@ -201,15 +202,49 @@ function TiltShift() {
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
-type Turn = { from: number; to: number; dir: 1 | -1; t0: number; stage: "fold" | "leaf"; leaving: boolean };
+/**
+ * A page turn. "fold": leaving a journey, its pieces fold and the panorama folds back first. "mount": the next
+ * spread is mounted underneath (folded). "leaf": the leaf turns on a GSAP tween while both spreads stay mounted;
+ * the closing spread folds flat, the opening one unfolds, and pieces printed on the leaf ride on it.
+ */
+type Turn = {
+  from: number;
+  to: number;
+  dir: 1 | -1;
+  t0: number;
+  stage: "fold" | "mount" | "leaf";
+  leaving: boolean;
+  leaf: { p: number };
+  tween: gsap.core.Tween | null;
+};
+
+/** One mounted spread with its own fold state. */
+function WorldSlot({ index, page, register }: { index: number; page: BookPage; register: (i: number, r: RiseState) => () => void }) {
+  const rise = useRef<RiseState>(newRise());
+  useEffect(() => register(index, rise.current), [index, register]);
+  const World = WORLDS[page.scene].Component;
+  return (
+    <RiseContext.Provider value={rise}>
+      <World page={page} />
+    </RiseContext.Provider>
+  );
+}
 
 function Book({
   pages, phase, page, focus, hovered, setHovered, onSelect, onOpened, onSettled, markers, reduced, panelOpen, milestone, onArrive, onDepart,
 }: SceneProps) {
   const book = useRef<BookHandle>(null);
-  const rise = useRef<RiseState>({ up: false, at: 0, instant: false, cover: 0, strip: 0, stripN: 0 });
   const hot = useRef<HotspotApi>({ hovered: null, setHover: setHovered, select: onSelect, enabled: false });
-  const [world, setWorld] = useState<number | null>(page);
+  // the spreads on the book: one at rest, two while a leaf turns between them
+  const [mounted, setMounted] = useState<number[]>([page]);
+  const slots = useRef(new Map<number, RiseState>());
+  const register = useCallback((i: number, r: RiseState) => {
+    slots.current.set(i, r);
+    return () => {
+      if (slots.current.get(i) === r) slots.current.delete(i);
+    };
+  }, []);
+  const leafGet = useCallback(() => book.current?.leafCurve() ?? null, []);
   const ctl = useRef({ shown: page, openT0: -1, opened: false, turn: null as Turn | null, instantFrames: 0, cover: 0 });
   const cam = useRef({ target: new THREE.Vector3(4.6, 0.6, 0.4), dist: 34, pitch: 0.95, yaw: -0.26, init: false });
   const { camera, size } = useThree();
@@ -263,12 +298,20 @@ function Book({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(
+    () => () => {
+      ctl.current.turn?.tween?.kill();
+    },
+    [],
+  );
+
   useFrame((state, dtRaw) => {
     const dt = Math.min(Math.max(dtRaw, 0), 0.05);
     const now = state.clock.elapsedTime;
     const c = ctl.current;
-    const r = rise.current;
-    if (c.instantFrames > 0 && --c.instantFrames === 0) r.instant = false;
+    const r = slots.current.get(c.shown);
+    if (!r) return; // the first spread mounts on the next frame
+    if (c.instantFrames > 0 && --c.instantFrames === 0) slots.current.forEach((x) => (x.instant = false));
 
     /* ---- opening ---- */
     if (phase === "open" && !c.opened) {
@@ -293,49 +336,70 @@ function Book({
         onOpened();
       }
     }
-    r.cover = c.cover;
     book.current?.setCover(c.cover);
 
     /* ---- page turns ---- */
     if (c.opened && !c.turn && page !== c.shown) {
-      c.turn = { from: c.shown, to: page, dir: page > c.shown ? 1 : -1, t0: now, stage: "fold", leaving: !!journeyOf(c.shown) };
-      r.up = false;
-      r.at = now;
+      const leaving = !!journeyOf(c.shown);
+      c.turn = { from: c.shown, to: page, dir: page > c.shown ? 1 : -1, t0: now, stage: leaving ? "fold" : "mount", leaving, leaf: { p: 0 }, tween: null };
+      if (leaving) {
+        r.up = false;
+        r.at = now;
+      }
       setHovered(null);
     }
     const tr = c.turn;
     if (tr) {
-      // leaving a journey: the pieces fold, then the panorama folds back onto the page before the leaf turns
-      const fold = reduced ? 0 : tr.leaving ? 2.0 : 0.8;
-      const leafDur = reduced ? 0.01 : 1.15;
       const t = now - tr.t0;
-      if (tr.stage === "fold" && tr.leaving) stripP.current = reduced ? 0 : 1 - clamp01((t - 0.55) / 1.35);
-      if (tr.stage === "fold" && t >= fold) {
-        tr.stage = "leaf";
-        setWorld(null);
-        if (tr.leaving) {
+      // leaving a journey: the pieces fold, then the panorama folds back onto the page before the leaf turns
+      if (tr.stage === "fold") {
+        stripP.current = reduced ? 0 : 1 - clamp01((t - 0.55) / 1.35);
+        if (t >= (reduced ? 0 : 2.0)) {
           mountStrip(null);
-          r.stripN = 0;
           stripP.current = 0;
           jc.current.t0 = -1;
+          tr.stage = "mount";
         }
-        const a = tex(tr.from), b = tex(tr.to);
-        if (tr.dir === 1) {
-          book.current?.setGround("R", b.R);
-          book.current?.setLeafTextures(a.R, b.L);
-        } else {
-          book.current?.setGround("L", b.L);
-          book.current?.setLeafTextures(b.R, a.L);
+      }
+      if (tr.stage === "mount") {
+        // the next spread already lies underneath, folded, before the leaf moves
+        if (!mounted.includes(tr.to)) {
+          const a = tex(tr.from), b = tex(tr.to);
+          if (tr.dir === 1) {
+            book.current?.setLeafTextures(a.R, b.L);
+            book.current?.setLeaf(0, 1);
+            book.current?.setGround("R", b.R);
+          } else {
+            book.current?.setLeafTextures(b.R, a.L);
+            book.current?.setLeaf(Math.PI, -1);
+            book.current?.setGround("L", b.L);
+          }
+          setMounted([tr.from, tr.to]);
+        }
+        const from = slots.current.get(tr.from), to = slots.current.get(tr.to);
+        if (from && to && to !== from) {
+          from.onLeaf = tr.dir === 1 ? "R" : "L";
+          to.onLeaf = tr.dir === 1 ? "L" : "R";
+          to.open = 0;
+          to.up = true;
+          to.at = now;
+          to.instant = false;
+          tr.stage = "leaf";
+          tr.tween = gsap.to(tr.leaf, { p: 1, duration: reduced ? 0.01 : 1.55, ease: "power2.inOut" });
         }
       }
       if (tr.stage === "leaf") {
-        const p = ease(clamp01((t - fold) / leafDur));
-        book.current?.setLeaf(tr.dir === 1 ? p * Math.PI : (1 - p) * Math.PI, tr.dir);
+        const p = tr.leaf.p;
+        const theta = tr.dir === 1 ? p * Math.PI : (1 - p) * Math.PI;
+        book.current?.setLeaf(theta, tr.dir);
+        const from = slots.current.get(tr.from), to = slots.current.get(tr.to);
+        // each spread's opening angle: the one being closed and the one being opened
+        if (from) from.open = tr.dir === 1 ? Math.PI - theta : theta;
+        if (to) to.open = tr.dir === 1 ? theta : Math.PI - theta;
         // the arriving page's fold-out is revealed under the lifting leaf, still folded
-        const jd = journeyOf(tr.to);
-        if (jd && (p > 0.35 || reduced) && jc.current.mounted !== tr.to) {
+        const jdTo = journeyOf(tr.to);
+        if (jdTo && (p > 0.35 || reduced) && jc.current.mounted !== tr.to) {
           stripP.current = 0;
-          r.stripN = jd.panels;
           mountStrip(tr.to);
         }
         if (p >= 1) {
@@ -343,44 +407,52 @@ function Book({
           book.current?.setGround("L", b.L);
           book.current?.setGround("R", b.R);
           book.current?.setLeaf(null);
+          if (to) {
+            to.onLeaf = null;
+            to.open = Math.PI;
+            if (reduced) {
+              to.instant = true;
+              c.instantFrames = 3;
+            }
+          }
           c.shown = tr.to;
           c.turn = null;
-          setWorld(tr.to);
-          r.up = true;
-          r.at = now + 0.05;
-          if (jd) {
+          setMounted([tr.to]);
+          if (jdTo) {
             jc.current.t0 = now;
             Object.assign(runtime.current, { s: -1, ready: false, at: -1, moving: false, visited: [], dir: 1 });
-          }
-          if (reduced) {
-            r.instant = true;
-            c.instantFrames = 3;
           }
           onSettled(tr.to);
         }
       }
     }
     hot.current.enabled = c.opened && !c.turn;
+    const world = c.turn ? null : c.shown;
 
     /* ---- journey: unfold the panorama, then hand the road to the rider ---- */
     const jd = !c.turn ? journeyOf(c.shown) : undefined;
     const rt = runtime.current;
     if (jd && c.opened) {
-      if (jc.current.mounted !== c.shown) {
-        // arrived by deep link: the page is already open
-        r.stripN = jd.panels;
-        mountStrip(c.shown);
-      }
+      // arrived by deep link: the page is already open
+      if (jc.current.mounted !== c.shown) mountStrip(c.shown);
       if (jc.current.t0 < 0) jc.current.t0 = now;
       const jt = now - jc.current.t0;
       stripP.current = reduced ? 1 : clamp01((jt - 0.35) / 2.3);
       if (!rt.ready && jt > (reduced ? 0.3 : 3.0)) rt.ready = true;
     }
-    r.strip = stripP.current;
+    // shared state every mounted spread reads: the cover, and its fold-out if it has one
+    slots.current.forEach((x, i) => {
+      x.cover = c.cover;
+      const j = journeyOf(i);
+      x.stripN = j && jc.current.mounted === i ? j.panels : 0;
+      x.strip = stripP.current;
+    });
 
     /* ---- camera ---- */
     const aspect = size.width / size.height;
     const portrait = aspect < 0.9;
+    // share of the screen the reading panel covers (matches .book-panel widths in book.css)
+    const panelFrac = size.width >= 1100 ? Math.min(960, size.width * 0.56) / size.width : Math.min(560, size.width * 0.5) / size.width;
     const k = cam.current;
     const want = { target: new THREE.Vector3(), dist: 0, pitch: 0, yaw: 0 };
     if (!c.opened && phase === "closed") {
@@ -416,7 +488,8 @@ function Book({
           want.target.set(px + rt.dir * (rt.moving ? 1.1 : 0.3), SURF + 0.5, pz - 1.4);
           want.dist = portrait ? 18.5 : 13.5;
           want.pitch = portrait ? 0.86 : 0.62;
-          if (panelOpen && !portrait) want.target.x += want.dist * 0.2;
+          // the focus sits in the middle of the strip the panel leaves free
+          if (panelOpen && !portrait) want.target.x += want.dist * tanV * aspect * panelFrac;
           if (panelOpen && portrait) want.target.z += 4.6;
           // never look past either end of the paper
           const halfView = want.dist * tanV * aspect * 0.9;
@@ -426,7 +499,7 @@ function Book({
         want.target.set(a[0], Math.max(SURF, a[1] * 0.42), a[2]);
         want.dist = portrait ? 19 : 12.5;
         want.pitch = portrait ? 0.95 : 0.74;
-        if (panelOpen && !portrait) want.target.x += want.dist * 0.2;
+        if (panelOpen && !portrait) want.target.x += want.dist * tanV * aspect * panelFrac;
         if (panelOpen && portrait) want.target.z += 3.2;
       }
     }
@@ -480,17 +553,19 @@ function Book({
     });
   });
 
-  const World = world !== null ? WORLDS[pages[world].scene].Component : null;
-
   return (
     <HotspotContext.Provider value={hot}>
-      <RiseContext.Provider value={rise}>
+      <LeafContext.Provider value={leafGet}>
         <JourneyContext.Provider value={getRuntime}>
         <BookBody ref={book} />
         {stripTextures && <FoldOut textures={stripTextures} progress={stripP} />}
-        <group position={[0, SURF, 0]}>{World && world !== null && <World key={world} page={pages[world]} />}</group>
+        <group position={[0, SURF, 0]}>
+          {mounted.map((i) => (
+            <WorldSlot key={i} index={i} page={pages[i]} register={register} />
+          ))}
+        </group>
         </JourneyContext.Provider>
-      </RiseContext.Provider>
+      </LeafContext.Provider>
     </HotspotContext.Provider>
   );
 }

@@ -8,7 +8,7 @@
 import { createContext, useContext, useMemo, useRef, type ComponentType, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { Card, Pop, stripY, type CardSpec } from "../pieces";
+import { Card, Pop, RiseContext, stripY, type CardSpec } from "../pieces";
 import { shade, type Pt } from "../paper";
 import { Flat, SAGE, Tree, bushSpec, distToPath, hillSpec, makeGround, paperPath, rockSpec, scatter, type Greens, type Ground, type Keepout } from "../kit";
 import { BicycleRider, type RiderMotion, type RiderStyle } from "./bicycle";
@@ -185,6 +185,7 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 function Rider({ def, route, stopS }: { def: JourneyDef; route: Route; stopS: number[] }) {
   const rt = useContext(JourneyContext)!;
+  const rise = useContext(RiseContext);
   const group = useRef<THREE.Group>(null);
   const motion = useRef<RiderMotion>({ travelled: 0, speed: 0 });
   const tw = useRef({ target: -1, from: 0, to: 0, t0: 0, dur: 0, wasMoving: false, stopAt: -1 });
@@ -253,6 +254,8 @@ function Rider({ def, route, stopS }: { def: JourneyDef; route: Route; stopS: nu
     heading.current += d * Math.min(1, dt * (r.reduced ? 30 : 7));
     if (group.current) {
       group.current.position.set(x, stripY(x), z);
+      // the rider gets off while a page turns
+      group.current.visible = !rise.current.onLeaf;
       group.current.rotation.y = heading.current;
     }
   });

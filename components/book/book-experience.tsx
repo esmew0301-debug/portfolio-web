@@ -11,7 +11,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EOE_SPREAD_STOPS, bookOwner, bookPages, type BookPage, type Panel } from "@/lib/book-content";
 import type { Phase } from "./scene/book-scene";
 import { FONTS } from "./scene/paper";
-import { PanelBody } from "./panel";
+import { DraftContext, Lightbox, PanelBody, ZoomContext } from "./panel";
+import type { Media } from "@/lib/book-content";
 
 const BookScene = dynamic(() => import("./scene/book-scene"), { ssr: false });
 
@@ -39,6 +40,9 @@ export function BookExperience({ serif }: { serif: string }) {
   const [page, setPage] = useState(0);
   const [shown, setShown] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  const [zoomed, setZoomed] = useState<Media | null>(null);
+  // /book?draft shows the content gaps (todo notes, empty fields) for the owner's review; visitors never see them
+  const [draft] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("draft"));
   const [hovered, setHovered] = useState<string | null>(null);
   const [reduced, setReduced] = useState(false);
   // journey state: where the rider is headed, where it has stopped, what has been seen
@@ -183,6 +187,10 @@ export function BookExperience({ serif }: { serif: string }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && /input|textarea/i.test(e.target.tagName)) return;
+      if (zoomed) {
+        if (e.key === "Escape") setZoomed(null);
+        return;
+      }
       if (phase === "closed" && (e.key === "Enter" || e.key === " ") && document.activeElement === document.body) {
         e.preventDefault();
         setPhase(reduced ? "open" : "opening");
@@ -202,7 +210,7 @@ export function BookExperience({ serif }: { serif: string }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [arrived, isOpen, journey, milestone, phase, reduced, ride, step]);
+  }, [arrived, isOpen, journey, milestone, phase, reduced, ride, step, zoomed]);
 
   const marks = useMemo(() => markersFor(pages, shown), [pages, shown]);
 
@@ -221,7 +229,7 @@ export function BookExperience({ serif }: { serif: string }) {
   }, [arrived, current, journey, panelClosed, selected, turning]);
 
   // gestures: horizontal drag / swipe and the wheel. In a journey they ride between stops; elsewhere they turn pages.
-  const fromUi = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest(".book-panel, button, a, nav");
+  const fromUi = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest(".book-panel, .lightbox, button, a, nav");
   const onPointerDown = (e: React.PointerEvent) => {
     if (fromUi(e.target)) return;
     drag.current = { x: e.clientX, y: e.clientY };
@@ -450,7 +458,11 @@ export function BookExperience({ serif }: { serif: string }) {
             </button>
             <p className="panel-kicker">{panel.kicker}</p>
             <h2 className="panel-title">{panel.title}</h2>
-            {current.scene === "draft" && current.summary ? <DraftSummary page={current} /> : <PanelBody blocks={panel.blocks} />}
+            <DraftContext.Provider value={draft}>
+              <ZoomContext.Provider value={setZoomed}>
+                {current.scene === "draft" && current.summary ? <DraftSummary page={current} /> : <PanelBody blocks={panel.blocks} />}
+              </ZoomContext.Provider>
+            </DraftContext.Provider>
             {current.scene === "hub" && panel.id === "projects" && (
               <ol className="panel-projects">
                 {visible.slice(1).map(({ p, i }, k) => (
@@ -489,26 +501,28 @@ export function BookExperience({ serif }: { serif: string }) {
           </div>
         </aside>
       )}
+      {zoomed && <Lightbox m={zoomed} onClose={() => setZoomed(null)} />}
     </div>
   );
 }
 
 function DraftSummary({ page }: { page: BookPage }) {
   const s = page.summary!;
+  const facts = [
+    ...(s.role ? [{ label: "Role", value: s.role }] : []),
+    ...(s.when ? [{ label: "When", value: s.when }] : []),
+    ...(s.facts ?? []),
+  ];
   return (
-    <>
-      <PanelBody
-        blocks={[
-          ...(s.when || s.role
-            ? [{ kind: "facts" as const, items: [s.role ? { label: "Role", value: s.role } : null, s.when ? { label: "When", value: s.when } : null].filter((x): x is { label: string; value: string } => !!x) }]
-            : []),
-          { kind: "lead" as const, text: s.text },
-          ...(s.image ? [{ kind: "media" as const, items: [{ ...s.image, wide: true }] }] : []),
-          { kind: "todo" as const, text: "This page's 3D journey is still being made. The full case study is linked below." },
-          { kind: "links" as const, items: s.links },
-        ]}
-      />
-    </>
+    <PanelBody
+      blocks={[
+        ...(facts.length ? [{ kind: "facts" as const, items: facts }] : []),
+        { kind: "lead" as const, text: s.text },
+        ...(s.image ? [{ kind: "media" as const, items: [{ ...s.image, wide: true }] }] : []),
+        ...(s.more ?? []).map((text) => ({ kind: "text" as const, text })),
+        { kind: "links" as const, items: s.links },
+      ]}
+    />
   );
 }
 

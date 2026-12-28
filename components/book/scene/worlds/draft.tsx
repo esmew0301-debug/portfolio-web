@@ -1,11 +1,11 @@
 "use client";
 
 // A page whose own diorama isn't built yet: the project's colour on the ground, a signboard with its title (which
-// opens the summary and the link to the full case study), and a small grove. Honest about being in progress.
+// opens the summary and the link to the full case study), and a small grove. Its own themed world replaces it in Phase C.
 
 import { useMemo } from "react";
 import type { BookPage } from "@/lib/book-content";
-import { Card, Hotspot, Pop, BoxFold } from "../pieces";
+import { Hotspot, Pop, BoxFold } from "../pieces";
 import { shade, type Pt } from "../paper";
 import { Flat, MEADOW, MOSS, Pine, SAGE, Tree, bushSpec, flowerSpec, folios, makeGround, paperPath, rockSpec, scatter, signSpec, torn } from "../kit";
 
@@ -54,19 +54,6 @@ export function DraftWorld({ page }: { page: BookPage }) {
           />
         </Pop>
         <Flat at={[-0.9, -0.6]} spec={signSpec(`draft-sign-${page.id}`, [page.chip, "Read the summary"], { w: 2.3, h: 0.86, board: "#F3EDE1", size: 0.28 })} />
-        {/* a folded note: this page's diorama is still being made */}
-        <Pop at={[-0.4, 0.6]} rotY={-0.2}>
-          <Card
-            k="draft-note"
-            outline={[[-0.55, 0], [0.55, 0], [0.55, 0.5], [0.4, 0.62], [-0.55, 0.62]]}
-            base="#FBF6EA"
-            print={(p) => {
-              p.text("page in progress", 0, 0.34, 0.11, "#806B53", { weight: 600 });
-              p.line([[-0.4, 0.18], [0.4, 0.18]], "#CBB99B", 0.015);
-            }}
-            px={512}
-          />
-        </Pop>
       </Hotspot>
       {fill.map(([x, z], i) => {
         const kind = i % 6;

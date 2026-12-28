@@ -2,11 +2,14 @@
 
 // Pop-up pieces. Everything stands on a hinge at its base and rotates about that crease: it starts folded back flat
 // on the page, rises with a springy overshoot (~12 %) and settles within about a second. Nothing scales or fades.
+// Like a real pop-up book, a piece's fold follows its spread's opening angle: while a page turns, the pieces on the
+// turning leaf ride on it, the closing spread folds flat and the opening one unfolds.
 
 import { createContext, useContext, useMemo, useRef, type ReactNode } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { cardGeometry, cardMaterials, printTexture, type PrintFn, type Pt } from "./paper";
+import { LEAF_T, sampleLeaf, type LeafCurve } from "./book-body";
 
 /* ------------------------------------------------------------------ rise state -------------------------------------- */
 
@@ -22,7 +25,18 @@ export type RiseState = {
   /** Fold-out panorama: unfold progress 0..1 and panel count (0 = none). Pieces beyond the book wait for their panel. */
   strip: number;
   stripN: number;
+  /** This spread's opening angle: PI when it lies open, toward 0 as a turning leaf closes it. */
+  open: number;
+  /** Which half of this spread is printed on the turning leaf (its pieces ride on it), or null. */
+  onLeaf: "L" | "R" | null;
 };
+
+export const newRise = (o: Partial<RiseState> = {}): RiseState => ({
+  up: false, at: 0, instant: false, cover: 0, strip: 0, stripN: 0, open: Math.PI, onLeaf: null, ...o,
+});
+
+/** The turning leaf's centre line, read every frame by the pieces that ride on it. */
+export const LeafContext = createContext<() => LeafCurve | null>(() => null);
 
 const PAGE_W = 9;
 export const STRIP_STAGGER = 0.35;
@@ -35,7 +49,7 @@ export const stripY = (x: number) => {
   return 0.006 + (i % 2 === 1 ? -0.012 : 0);
 };
 
-export const RiseContext = createContext<{ current: RiseState }>({ current: { up: true, at: 0, instant: true, cover: Math.PI, strip: 0, stripN: 0 } });
+export const RiseContext = createContext<{ current: RiseState }>({ current: newRise({ up: true, instant: true, cover: Math.PI }) });
 
 /** Hover lift shared by a hotspot's pieces. */
 export const HoverContext = createContext<{ current: number }>({ current: 0 });
@@ -55,19 +69,27 @@ type PopProps = {
   children: ReactNode;
 };
 
+/** How far a spread at opening angle `open` lets its pieces stand: flat below ~100 degrees, fully up near 170. */
+const standFor = (open: number) => {
+  const t = Math.min(1, Math.max(0, (open - Math.PI * 0.55) / (Math.PI * 0.4)));
+  return t * t * (3 - 2 * t);
+};
+
 /** A hinged piece: folds back about its base crease and rises with a spring. */
 export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: PopProps) {
   const rise = useContext(RiseContext);
   const hover = useContext(HoverContext);
+  const leafGet = useContext(LeafContext);
   const outer = useRef<THREE.Group>(null);
+  const lift = useRef<THREE.Group>(null);
   const hinge = useRef<THREE.Group>(null);
   const s = useRef({ a: FLAT, v: 0, init: false, gateAt: -1 });
   // Nearest pieces lie on top when folded, so they rise first; closing is the reverse.
   const upDelay = delay + ((6 - at[1]) / 12) * 0.75;
   const downDelay = ((at[1] + 6) / 12) * 0.25;
-
-  // fold-out panel this piece stands on (-1 = on the book)
+  // fold-out panel this piece stands on (-1 = on the book), and which half of the spread
   const panel = at[0] > PAGE_W ? Math.floor((at[0] - PAGE_W) / PAGE_W) : -1;
+  const side = at[0] >= 0 ? "R" : "L";
 
   useFrame((state, dtRaw) => {
     const dt = Math.min(Math.max(dtRaw, 0), 0.05);
@@ -79,10 +101,27 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: Po
     if (panel >= 0) gate = r.stripN > 0 && r.strip >= panelLanded(Math.min(panel, r.stripN - 1), r.stripN) - 1e-3;
     // right-page pieces wait until the folded stack has lifted off the page
     else if (at[0] > 0 && r.stripN > 0) gate = gate && r.strip >= panelLanded(0, r.stripN) * 0.55;
-    if (outer.current) {
-      outer.current.position.y = y + stripY(at[0]) + 0.002 + hover.current * 0.16;
-      outer.current.visible = gate;
+
+    /* ---- where the piece stands: on its page, or riding the turning leaf ---- */
+    const o = outer.current;
+    const curve = r.onLeaf === side ? leafGet() : null;
+    if (o) {
+      const base = y + stripY(at[0]) + 0.002;
+      if (curve) {
+        // front face (right half) or back face (left half) of the board, at this piece's distance from the gutter
+        const p = sampleLeaf(curve, Math.abs(at[0]));
+        const f = side === "R" ? 1 : -1;
+        const h = (LEAF_T / 2 + base) * f;
+        o.position.set(p.x - Math.sin(p.phi) * h, p.y + Math.cos(p.phi) * h, at[1]);
+        o.rotation.set(0, rotY, side === "R" ? p.phi : p.phi + Math.PI, "ZYX");
+      } else {
+        o.position.set(at[0], base, at[1]);
+        o.rotation.set(0, rotY, 0, "ZYX");
+      }
+      o.visible = gate;
     }
+    if (lift.current) lift.current.position.y = hover.current * 0.16;
+
     if (!gate) {
       // hidden: stay folded, so it rises from flat when its page arrives
       st.a = FLAT;
@@ -97,15 +136,17 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: Po
     // a piece revealed late (its panel just landed) still rises in its own little wave, near ones first
     const sinceGate = panel >= 0 ? now - st.gateAt : Infinity;
     const lateOk = sinceGate > ((6 - at[1]) / 12) * 0.45 + delay;
-    const target = r.up ? (t > upDelay && lateOk ? 0 : FLAT) : t > downDelay ? FLAT : 0;
+    const stand = standFor(r.open);
+    const target = r.up ? (t > upDelay && lateOk ? FLAT * (1 - stand) : FLAT) : t > downDelay ? FLAT : FLAT * (1 - stand);
     if (r.instant || !st.init) {
       st.a = r.instant ? target : FLAT;
       st.v = 0;
       st.init = true;
     } else {
-      // rising: underdamped (one overshoot, a short quiver); falling: softer
-      const w = r.up ? 11 : 13;
-      const z = r.up ? 0.52 : 0.9;
+      // rising: underdamped (one overshoot, a short quiver); falling: firmer, so nothing lags into a closing page
+      const rising = target > st.a;
+      const w = rising ? 11 : 15;
+      const z = rising ? 0.52 : 0.95;
       const acc = -w * w * (st.a - target) - 2 * z * w * st.v;
       st.v += acc * dt;
       st.a += st.v * dt;
@@ -119,9 +160,11 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: Po
 
   return (
     <group ref={outer} position={[at[0], y, at[1]]} rotation={[0, rotY, 0]}>
-      <group position={[0, 0, pivotZ]}>
-        <group ref={hinge}>
-          <group position={[0, 0, -pivotZ]}>{children}</group>
+      <group ref={lift}>
+        <group position={[0, 0, pivotZ]}>
+          <group ref={hinge}>
+            <group position={[0, 0, -pivotZ]}>{children}</group>
+          </group>
         </group>
       </group>
     </group>

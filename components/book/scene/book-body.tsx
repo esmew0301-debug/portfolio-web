@@ -239,12 +239,90 @@ export function spreadHalves(cv: HTMLCanvasElement) {
 
 /* ------------------------------------------------------------------ the book ---------------------------------------- */
 
+/** The turning leaf is a board, not a sheet: pop-up books are printed on card. */
+export const LEAF_T = 0.05;
+/** Leaf centre line relative to the page surface: lying flat, its top face sits just above the page it covers
+ * (the rest of its thickness is hidden in the page block), so a turn starts and lands without a jump. */
+const LEAF_LIFT = 0.004 - LEAF_T / 2;
+
+/** The leaf's centre line, gutter (s = 0) to free edge (s = PAGE_W): x, y and the surface angle at each sample. */
+export type LeafCurve = { xs: number[]; ys: number[]; phis: number[]; ds: number };
+
+/** Sample the leaf curve at arc length s. Returns the centre point and the surface angle. */
+export function sampleLeaf(c: LeafCurve, s: number) {
+  const f = Math.min(Math.max(s / c.ds, 0), c.xs.length - 1.0001);
+  const i = Math.floor(f), t = f - i;
+  return {
+    x: c.xs[i] + (c.xs[i + 1] - c.xs[i]) * t,
+    y: c.ys[i] + (c.ys[i + 1] - c.ys[i]) * t,
+    phi: c.phis[i] + (c.phis[i + 1] - c.phis[i]) * t,
+  };
+}
+
+/**
+ * A thick leaf: front face (group 0), back face (group 1) and the cut edges (group 2), all following one centre line.
+ * Front and back share uvs (u = s / PAGE_W), so the reversed left-half texture reads correctly on the back.
+ */
+function leafSlab(seg: number) {
+  const nz = 2;
+  const g = new THREE.BufferGeometry();
+  const row = seg + 1;
+  const faceN = row * (nz + 1);
+  // vertices: front grid, back grid, then edge strips (outer edge, near edge, far edge), each with own vertices
+  const edgeOuter = 2 * (nz + 1);
+  const edgeSide = 2 * row;
+  const total = faceN * 2 + edgeOuter + edgeSide * 2;
+  g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(total * 3), 3));
+  const uv = new Float32Array(total * 2);
+  for (let f = 0; f < 2; f++)
+    for (let j = 0; j <= nz; j++)
+      for (let i = 0; i <= seg; i++) {
+        const k = f * faceN + j * row + i;
+        uv[k * 2] = i / seg;
+        uv[k * 2 + 1] = 1 - j / nz;
+      }
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  const idx: number[] = [];
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < seg; i++) {
+      const a = j * row + i, b = a + 1, c = a + row, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  const frontCount = idx.length;
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < seg; i++) {
+      const a = faceN + j * row + i, b = a + 1, c = a + row, d = c + 1;
+      idx.push(a, b, c, b, d, c);
+    }
+  const backCount = idx.length - frontCount;
+  const e0 = faceN * 2;
+  for (let j = 0; j < nz; j++) {
+    const a = e0 + j * 2, b = a + 1, c = a + 2, d = a + 3; // (front, back) pairs down the outer edge
+    idx.push(a, c, b, b, c, d);
+  }
+  for (let side = 0; side < 2; side++) {
+    const base = e0 + edgeOuter + side * edgeSide;
+    for (let i = 0; i < seg; i++) {
+      const a = base + i * 2, b = a + 1, c = a + 2, d = a + 3;
+      if (side === 0) idx.push(a, b, c, b, d, c);
+      else idx.push(a, c, b, b, c, d);
+    }
+  }
+  g.setIndex(idx);
+  g.addGroup(0, frontCount, 0);
+  g.addGroup(frontCount, backCount, 1);
+  g.addGroup(frontCount + backCount, idx.length - frontCount - backCount, 2);
+  return { g, seg, nz, row, faceN, e0, edgeOuter, edgeSide };
+}
+
 export type BookHandle = {
   setCover: (angle: number) => void;
   setGround: (side: "L" | "R", tex: THREE.Texture) => void;
   /** Leaf: progress 0 (lying right) … PI (lying left); null hides it. */
   setLeaf: (theta: number | null, dir?: 1 | -1) => void;
   setLeafTextures: (right: THREE.Texture, left: THREE.Texture) => void;
+  /** The leaf's current centre line (null while it is hidden). */
+  leafCurve: () => LeafCurve | null;
 };
 
 const LEAF_SEG = 36;
@@ -253,6 +331,7 @@ export const BookBody = forwardRef<BookHandle>(function BookBody(_, ref) {
   const cover = useRef<THREE.Group>(null);
   const spine = useRef<THREE.Group>(null);
   const leaf = useRef<THREE.Group>(null);
+  const curve = useRef<LeafCurve | null>(null);
 
   const m = useMemo(() => {
     const art = coverCanvases();
@@ -263,10 +342,11 @@ export const BookBody = forwardRef<BookHandle>(function BookBody(_, ref) {
     const endpaper = new THREE.MeshLambertMaterial({ color: "#E6DCCB" });
     const groundL = new THREE.MeshLambertMaterial({ color: "#ffffff" });
     const groundR = new THREE.MeshLambertMaterial({ color: "#ffffff" });
-    const leafA = new THREE.MeshLambertMaterial({ color: "#ffffff", side: THREE.FrontSide });
-    const leafB = new THREE.MeshLambertMaterial({ color: "#ffffff", side: THREE.BackSide });
-    const leafGeo = pageGeometry(LEAF_SEG, true, 0);
-    return { cloth, coverTop, edges, endpaper, groundL, groundR, leafA, leafB, leafGeo };
+    const leafA = new THREE.MeshLambertMaterial({ color: "#ffffff" });
+    const leafB = new THREE.MeshLambertMaterial({ color: "#ffffff" });
+    const leafEdge = new THREE.MeshLambertMaterial({ color: "#E9DFCB" });
+    const slab = leafSlab(LEAF_SEG);
+    return { cloth, coverTop, edges, endpaper, groundL, groundR, leafA, leafB, leafEdge, slab };
   }, []);
 
   const geos = useMemo(
@@ -303,28 +383,54 @@ export const BookBody = forwardRef<BookHandle>(function BookBody(_, ref) {
     setLeaf(theta, dir = 1) {
       if (!leaf.current) return;
       leaf.current.visible = theta !== null;
-      if (theta === null) return;
+      if (theta === null) {
+        curve.current = null;
+        return;
+      }
       // curl: the free edge lifts ahead of the gutter going over, lags coming back
-      const pos = m.leafGeo.getAttribute("position") as THREE.BufferAttribute;
       const bend = 0.9 * Math.sin(theta) * dir;
-      const xs: number[] = [0], ys: number[] = [0];
       const ds = PAGE_W / LEAF_SEG;
+      const xs: number[] = [0], ys: number[] = [LEAF_LIFT], phis: number[] = [theta];
       for (let i = 1; i <= LEAF_SEG; i++) {
         const u = (i - 0.5) / LEAF_SEG;
         const phi = Math.min(Math.PI, Math.max(0, theta + bend * Math.pow(u, 1.4)));
         xs.push(xs[i - 1] + Math.cos(phi) * ds);
         ys.push(ys[i - 1] + Math.sin(phi) * ds);
+        phis.push(phi);
       }
-      for (let j = 0; j <= 2; j++)
-        for (let i = 0; i <= LEAF_SEG; i++) {
-          const k = j * (LEAF_SEG + 1) + i;
-          pos.setX(k, xs[i]);
-          pos.setY(k, ys[i] + 0.004);
+      phis[0] = phis[1];
+      curve.current = { xs, ys, phis, ds };
+      // the board: each face offset half a thickness along the surface normal
+      const { g, seg, nz, row, faceN, e0, edgeOuter, edgeSide } = m.slab;
+      const pos = g.getAttribute("position") as THREE.BufferAttribute;
+      const h = LEAF_T / 2;
+      const zAt = (j: number) => -PAGE_D / 2 + (j / nz) * PAGE_D;
+      const surf = (i: number, f: 1 | -1) => [xs[i] - Math.sin(phis[i]) * h * f, ys[i] + Math.cos(phis[i]) * h * f] as const;
+      for (let f = 0; f < 2; f++)
+        for (let j = 0; j <= nz; j++)
+          for (let i = 0; i <= seg; i++) {
+            const [x, y] = surf(i, f === 0 ? 1 : -1);
+            pos.setXYZ(f * faceN + j * row + i, x, y, zAt(j));
+          }
+      for (let j = 0; j <= nz; j++) {
+        const [fx, fy] = surf(seg, 1), [bx, by] = surf(seg, -1);
+        pos.setXYZ(e0 + j * 2, fx, fy, zAt(j));
+        pos.setXYZ(e0 + j * 2 + 1, bx, by, zAt(j));
+      }
+      for (let side = 0; side < 2; side++) {
+        const base = e0 + edgeOuter + side * edgeSide;
+        const z = side === 0 ? PAGE_D / 2 : -PAGE_D / 2;
+        for (let i = 0; i <= seg; i++) {
+          const [fx, fy] = surf(i, 1), [bx, by] = surf(i, -1);
+          pos.setXYZ(base + i * 2, fx, fy, z);
+          pos.setXYZ(base + i * 2 + 1, bx, by, z);
         }
+      }
       pos.needsUpdate = true;
-      m.leafGeo.computeVertexNormals();
-      m.leafGeo.computeBoundingSphere();
+      g.computeVertexNormals();
+      g.computeBoundingSphere();
     },
+    leafCurve: () => curve.current,
   }));
 
   const coverMats = [m.cloth, m.cloth, m.coverTop, m.endpaper, m.cloth, m.cloth];
@@ -366,8 +472,7 @@ export const BookBody = forwardRef<BookHandle>(function BookBody(_, ref) {
 
       {/* the turning leaf */}
       <group ref={leaf} position={[0, SURF, 0]} visible={false}>
-        <mesh geometry={m.leafGeo} material={m.leafA} castShadow receiveShadow />
-        <mesh geometry={m.leafGeo} material={m.leafB} castShadow receiveShadow />
+        <mesh geometry={m.slab.g} material={[m.leafA, m.leafB, m.leafEdge]} castShadow receiveShadow />
       </group>
     </group>
   );

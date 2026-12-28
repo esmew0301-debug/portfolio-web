@@ -271,7 +271,7 @@ export function Birds({ count = 3, seed = 1, color = "#4A3F36", center = [0, 0] 
   const rise = useContext(RiseContext);
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    if (group.current) group.current.visible = rise.current.cover > Math.PI * 0.97 && rise.current.up;
+    if (group.current) group.current.visible = rise.current.cover > Math.PI * 0.97 && rise.current.up && !rise.current.onLeaf;
     group.current?.children.forEach((b, i) => {
       const o = birds[i];
       const a = o.phase + t * o.speed;

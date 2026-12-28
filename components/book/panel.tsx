@@ -1,26 +1,85 @@
 "use client";
 
-// Renders a panel's content blocks as paper: photographs taped to the sheet, decisions as folded cards, steps as an
-// index, and missing material as a visibly marked pencil note, never as invented copy.
+// Renders a panel's content blocks as paper: photographs and recordings taped to the sheet (click to enlarge),
+// decisions as folded cards, steps as an index. Missing material is never invented and never shown to visitors:
+// `todo` blocks and empty fields only appear in draft mode (/book?draft), for the owner's review.
 
-import { useState } from "react";
+import { createContext, useContext, useState, useSyncExternalStore } from "react";
 import type { Block, Media } from "@/lib/book-content";
 
+/** Draft mode shows the content gaps; the public page leaves them out. */
+export const DraftContext = createContext(false);
+/** Opens a photo or recording in the large viewer. */
+export const ZoomContext = createContext<(m: Media) => void>(() => {});
+
+const motionQuery = "(prefers-reduced-motion: reduce)";
+function useReducedMotion() {
+  return useSyncExternalStore(
+    (cb) => {
+      const q = window.matchMedia(motionQuery);
+      q.addEventListener("change", cb);
+      return () => q.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(motionQuery).matches,
+    () => true,
+  );
+}
+
+/** The real media: a looping muted recording (poster first, still for reduced motion) or the image. */
+export function MediaView({ m, controls = false }: { m: Media; controls?: boolean }) {
+  const reduced = useReducedMotion();
+  if (m.video)
+    return (
+      <video
+        src={m.video}
+        poster={m.src}
+        muted
+        loop
+        playsInline
+        autoPlay={!reduced}
+        controls={controls || reduced}
+        preload="metadata"
+        aria-label={m.alt}
+      />
+    );
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={m.src} alt={m.alt} loading="lazy" />;
+}
+
 function Photo({ m, i }: { m: Media; i: number }) {
+  const zoom = useContext(ZoomContext);
   return (
-    <figure className="paper-photo" data-wide={m.wide} style={{ rotate: `${i % 2 ? 0.6 : -0.5}deg` }}>
+    <figure className="paper-photo" data-wide={m.wide} style={{ rotate: `${i % 2 ? 0.4 : -0.35}deg` }}>
       <span className="paper-tape" aria-hidden />
-      <a href={m.src} target="_blank" rel="noopener noreferrer" title="Open full size">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={m.src} alt={m.alt} loading="lazy" />
-      </a>
+      <button className="paper-photo-zoom" onClick={() => zoom(m)} aria-label={`Enlarge: ${m.alt}`}>
+        <MediaView m={m} />
+        <span className="paper-photo-hint" aria-hidden>
+          Enlarge ⤢
+        </span>
+      </button>
       {m.caption && <figcaption>{m.caption}</figcaption>}
     </figure>
   );
 }
 
+/** Large viewer for a photo or recording, over everything. */
+export function Lightbox({ m, onClose }: { m: Media; onClose: () => void }) {
+  return (
+    <div className="lightbox" role="dialog" aria-modal="true" aria-label={m.alt} onClick={onClose}>
+      <figure onClick={(e) => e.stopPropagation()}>
+        <MediaView m={m} controls />
+        {(m.caption || m.alt) && <figcaption>{m.caption ?? m.alt}</figcaption>}
+      </figure>
+      <button className="lightbox-close paper-btn paper-btn-sm" onClick={onClose} aria-label="Close (Esc)">
+        Close ×
+      </button>
+    </div>
+  );
+}
+
 function Decision({ b, i }: { b: Extract<Block, { kind: "decision" }>; i: number }) {
   const [open, setOpen] = useState(i === 0);
+  const draft = useContext(DraftContext);
   return (
     <section className="fold-card" data-open={open}>
       <button className="fold-card-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
@@ -41,10 +100,18 @@ function Decision({ b, i }: { b: Extract<Block, { kind: "decision" }>; i: number
                 <dd>{b.why}</dd>
               </>
             )}
-            <dt>Alternatives</dt>
-            <dd>{b.alternatives ?? <span className="todo-inline">To add</span>}</dd>
-            <dt>Trade-off</dt>
-            <dd>{b.tradeoff ?? <span className="todo-inline">To add</span>}</dd>
+            {(b.alternatives || draft) && (
+              <>
+                <dt>Alternatives</dt>
+                <dd>{b.alternatives ?? <span className="todo-inline">To add</span>}</dd>
+              </>
+            )}
+            {(b.tradeoff || draft) && (
+              <>
+                <dt>Trade-off</dt>
+                <dd>{b.tradeoff ?? <span className="todo-inline">To add</span>}</dd>
+              </>
+            )}
           </dl>
           {b.media && (
             <div className="paper-photos">
@@ -60,6 +127,7 @@ function Decision({ b, i }: { b: Extract<Block, { kind: "decision" }>; i: number
 }
 
 export function PanelBody({ blocks }: { blocks: Block[] }) {
+  const draft = useContext(DraftContext);
   let decisionN = 0;
   return (
     <div className="panel-body">
@@ -138,12 +206,14 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
                           ["Solution", f.solution],
                           ["Value", f.value],
                         ] as const
-                      ).map(([label, v]) => (
-                        <div key={label}>
-                          <dt>{label}</dt>
-                          <dd>{v ?? <span className="todo-inline">To add</span>}</dd>
-                        </div>
-                      ))}
+                      )
+                        .filter(([, v]) => v || draft)
+                        .map(([label, v]) => (
+                          <div key={label}>
+                            <dt>{label}</dt>
+                            <dd>{v ?? <span className="todo-inline">To add</span>}</dd>
+                          </div>
+                        ))}
                     </dl>
                     {f.media && <Photo m={f.media} i={j} />}
                   </section>
@@ -151,6 +221,7 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
               </div>
             );
           case "todo":
+            if (!draft) return null;
             return (
               <p key={i} className="panel-todo">
                 <span>To add</span> {b.text}

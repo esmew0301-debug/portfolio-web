@@ -17,7 +17,7 @@ type View = { target: [number, number, number]; dist: number; pitch: number; yaw
 export type CoverView = View & { portrait?: View };
 
 /** The paper sign standing on every cover: it opens the chapter. */
-function OpenSign({ at, k, board, ink, post, rotY = -0.12 }: { at: [number, number]; k: string; board: string; ink: string; post: string; rotY?: number }) {
+export function OpenSign({ at, k, board, ink, post, rotY = -0.12 }: { at: [number, number]; k: string; board: string; ink: string; post: string; rotY?: number }) {
   return (
     <Hotspot id="open">
       <Flat
@@ -261,10 +261,10 @@ export function LaCoverWorld() {
       <Theater overview={false} />
       <ObservatoryCover />
       {/* palms line the boulevard, kept clear of the sign */}
-      <BreezyPalm at={[-8.4, 0.9]} seed={3} h={2.5} />
+      <BreezyPalm at={[-8.0, 0.9]} seed={3} h={2.5} />
       <BreezyPalm at={[-1.5, 0.6]} seed={4} h={2.3} />
       <BreezyPalm at={[1.3, 0.9]} seed={6} h={2.5} />
-      <BreezyPalm at={[8.4, -0.6]} seed={7} h={2.7} />
+      <BreezyPalm at={[7.8, -0.6]} seed={7} h={2.7} />
       <Flat at={[-8.2, -2.6]} spec={cypressSpec(1)} />
       <Flat at={[2.0, -2.9]} spec={cypressSpec(2)} />
       <Flat at={[7.5, -2.9]} spec={cypressSpec(0)} />

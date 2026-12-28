@@ -70,7 +70,16 @@ export const StageContext = createContext<Stager | null>(null);
 /** Hover lift shared by a hotspot's pieces. */
 export const HoverContext = createContext<{ current: number }>({ current: 0 });
 
-const FLAT = -Math.PI / 2 + 0.012;
+export const FLAT = -Math.PI / 2 + 0.012;
+/**
+ * A piece's depth as it folds: full standing, collapsed to almost nothing when flat. Real pop-up boxes are parallel
+ * folds that flatten as the pages close; a rigid box would lie on its back still a box's depth tall and poke through
+ * the page closing over it. Standing pieces (angle 0 and the spring's overshoot past it) keep their full depth.
+ */
+export const foldDepth = (a: number) => {
+  const f = Math.min(1, Math.max(0, a / FLAT));
+  return 1 - f * f * (3 - 2 * f) * 0.98;
+};
 
 type PopProps = {
   /** Base position on the spread (x, z). */
@@ -82,17 +91,48 @@ type PopProps = {
   /** Where the hinge sits along the piece's depth (box folds hinge at their back edge). */
   pivotZ?: number;
   y?: number;
+  /** Spatial validation (docs/book-scene-standard.md): a stable name for reports, and what this piece may do. */
+  name?: string;
+  /** The cover's focal object: must be in frame and mostly unoccluded from the cover camera. */
+  focal?: boolean;
+  /** Meant to stand clear of the page (birds, fish, a hanging sign): not reported as floating. */
+  float?: boolean;
+  /** Names of pieces this one may touch or pass through (a character seated on a chair). */
+  allow?: string[];
   children: ReactNode;
 };
 
-/** How far a spread at opening angle `open` lets its pieces stand: flat below ~100 degrees, fully up near 170. */
-const standFor = (open: number) => {
-  const t = Math.min(1, Math.max(0, (open - Math.PI * 0.55) / (Math.PI * 0.4)));
+/**
+ * How far a spread at opening angle `open` lets its pieces stand: flat below `lo` (~100 degrees), fully up near 170.
+ * A tall piece close to the gutter gets a higher `lo` (see `foldPlan`): the page closing over it is low there, and
+ * the fold has to finish before the page arrives, even though the hinge's spring lags a fast turn.
+ */
+export const STAND_LO = Math.PI * 0.55;
+export const standFor = (open: number, lo = STAND_LO) => {
+  const t = Math.min(1, Math.max(0, (open - lo) / (Math.PI * 0.95 - lo)));
   return t * t * (3 - 2 * t);
 };
 
+/**
+ * How a piece folds, from its standing size in page space: backwards (the default) or forwards, when folding back
+ * would carry it off the back edge of the book; and from what opening angle it must be flat.
+ */
+export function foldPlan(box: THREE.Box3, at: [number, number], rotY: number) {
+  const h = Math.max(0.01, box.max.y);
+  // folded back it lies behind its back face; folded forward, in front of its front face
+  const c = Math.abs(Math.cos(rotY));
+  const back = box.min.z - c * h;
+  const front = box.max.z + c * h;
+  const dir = back < -PAGE_D_HALF + 0.05 && front < PAGE_D_HALF - 0.05 ? -1 : 1;
+  // distance of its nearest part from the gutter
+  const d = Math.max(0.05, at[0] >= 0 ? box.min.x : -box.max.x);
+  const lo = Math.min(Math.PI * 0.85, STAND_LO + (Math.atan2(h, d) / (Math.PI / 2)) * Math.PI * 0.3 * Math.min(1, h / 0.6));
+  return { dir, lo };
+}
+const PAGE_D_HALF = 6;
+
 /** A hinged piece: folds back about its base crease and rises with a spring. */
-export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: PopProps) {
+export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, name, focal, float, allow, children }: PopProps) {
   const rise = useContext(RiseContext);
   const stage = useContext(StageContext);
   const [built, setBuilt] = useState(() => !stage?.staged);
@@ -123,7 +163,7 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: Po
   const outer = useRef<THREE.Group>(null);
   const lift = useRef<THREE.Group>(null);
   const hinge = useRef<THREE.Group>(null);
-  const s = useRef({ a: FLAT, v: 0, init: false, gateAt: -1 });
+  const s = useRef({ a: FLAT, v: 0, init: false, gateAt: -1, dir: 1, lo: STAND_LO, planned: false });
   // Nearest pieces lie on top when folded, so they rise first; closing is the reverse.
   const upDelay = delay + ((6 - at[1]) / 12) * 0.75;
   const downDelay = ((at[1] + 6) / 12) * 0.25;
@@ -142,11 +182,42 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: Po
         st.v = 0;
         st.init = true;
         st.gateAt = -1;
-        if (hinge.current) hinge.current.rotation.x = FLAT;
+        if (hinge.current) {
+          hinge.current.rotation.x = FLAT * st.dir;
+          hinge.current.scale.z = foldDepth(FLAT);
+        }
       }
       return;
     }
     const now = state.clock.elapsedTime;
+    // once built: measure the piece standing, in page space, to plan its fold (direction, and when it must be flat)
+    const hg = hinge.current, ox = outer.current;
+    if (!st.planned && built && hg && ox && hg.children.length) {
+      // standing, with any pieces nested in it standing too
+      const hinges: THREE.Object3D[] = [];
+      ox.traverse((c) => c.name === "hinge" && hinges.push(c));
+      const saved = hinges.map((c) => [c.rotation.x, c.scale.z]);
+      hinges.forEach((c) => {
+        c.rotation.x = 0;
+        c.scale.z = 1;
+      });
+      ox.updateMatrixWorld(true);
+      // in the piece's own frame, then turned and placed as it stands on the page
+      const local = new THREE.Box3().setFromObject(hg).applyMatrix4(new THREE.Matrix4().copy(ox.matrixWorld).invert());
+      if (!local.isEmpty()) {
+        const place = new THREE.Matrix4().makeRotationY(rotY).setPosition(at[0], 0, at[1]);
+        const plan = foldPlan(local.applyMatrix4(place), at, rotY);
+        st.dir = plan.dir;
+        st.lo = plan.lo;
+        ox.userData.fold = plan;
+      }
+      hinges.forEach((c, i) => {
+        c.rotation.x = saved[i][0];
+        c.scale.z = saved[i][1];
+      });
+      ox.updateMatrixWorld(true);
+      st.planned = true;
+    }
     // left-page pieces are between the leaves until the cover has landed; fold-out pieces wait for their panel
     let gate = at[0] > 0 ? r.cover > 1.0 : r.cover > Math.PI * 0.965;
     if (panel >= 0) gate = r.stripN > 0 && r.strip >= panelLanded(Math.min(panel, r.stripN - 1), r.stripN) - 1e-3;
@@ -179,7 +250,10 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: Po
       st.v = 0;
       st.init = true;
       st.gateAt = -1;
-      if (hinge.current) hinge.current.rotation.x = st.a;
+      if (hinge.current) {
+        hinge.current.rotation.x = st.a * st.dir;
+        hinge.current.scale.z = foldDepth(st.a);
+      }
       return;
     }
     if (st.gateAt < 0) st.gateAt = now;
@@ -187,7 +261,7 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: Po
     // a piece revealed late (its panel just landed) still rises in its own little wave, near ones first
     const sinceGate = panel >= 0 ? now - st.gateAt : Infinity;
     const lateOk = sinceGate > ((6 - at[1]) / 12) * 0.45 + delay;
-    const stand = standFor(r.open);
+    const stand = standFor(r.open, st.lo);
     const target = r.up ? (t > upDelay && lateOk ? FLAT * (1 - stand) : FLAT) : t > downDelay ? FLAT : FLAT * (1 - stand);
     if (r.instant || !st.init) {
       st.a = r.instant ? target : FLAT;
@@ -206,14 +280,17 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, children }: Po
         st.v = Math.abs(st.v) * 0.18;
       }
     }
-    if (hinge.current) hinge.current.rotation.x = st.a;
+    if (hinge.current) {
+      hinge.current.rotation.x = st.a * st.dir;
+      hinge.current.scale.z = foldDepth(st.a);
+    }
   });
 
   return (
-    <group ref={outer} position={[at[0], y, at[1]]} rotation={[0, rotY, 0]}>
+    <group ref={outer} name="pop" userData={{ piece: name, focal, float, allow, at, y }} position={[at[0], y, at[1]]} rotation={[0, rotY, 0]}>
       <group ref={lift}>
         <group position={[0, 0, pivotZ]}>
-          <group ref={hinge}>
+          <group ref={hinge} name="hinge">
             <group position={[0, 0, -pivotZ]}>{built ? children : null}</group>
           </group>
         </group>
@@ -269,7 +346,7 @@ export function Card({ k, outline, base, print, backPrint, px, seed, position, r
     retainPrint(k);
     return () => releasePrint(k);
   }, [k]);
-  return <mesh geometry={geo} material={mats} position={position} rotation={rotation} castShadow receiveShadow />;
+  return <mesh name={k} geometry={geo} material={mats} position={position} rotation={rotation} castShadow receiveShadow />;
 }
 
 /** Two printed planes slotted at 90 degrees: anything upright and round (trees, posts, lamps). */

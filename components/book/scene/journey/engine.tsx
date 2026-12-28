@@ -45,6 +45,8 @@ export type JourneyDef = {
    * undefined for the default tree / bush / rock.
    */
   fill?: (x: number, z: number, i: number, at: { front: boolean; near: number }) => ReactNode | null | undefined;
+  /** How far a fill piece reaches (its widest card's half-width), so tall filler never cuts through its neighbours. */
+  fillReach?: (x: number, z: number, i: number, at: { front: boolean; near: number }) => number;
   hill?: (x: number, row: number) => string;
   fillCount: number;
   /** How far the follow camera lifts its gaze at road position x, to take in a tall landmark (0 = none). */
@@ -346,9 +348,10 @@ export function JourneyWorld({ def }: { def: JourneyDef }) {
   const fill = useMemo(() => {
     const keep: Keepout[] = [{ path: route.pts, r: 0.8 }, ...signs.map(([x, z]) => ({ x, z, r: 0.6 })), ...def.keep];
     // keep clear of the fold-out creases
-    const seams = Array.from({ length: def.panels + 1 }, (_, i) => 9 + 9 * i);
+    // the gutter (wider: a piece there would be folded in half) and each fold-out panel's crease
+    const seams = [0, ...Array.from({ length: def.panels + 1 }, (_, i) => 9 + 9 * i)];
     return scatter(def.seed + 5, def.fillCount, { x0: -8.6, x1: end - 0.4, z0: -4.6, z1: 5.6 }, keep, 0.72).filter(
-      ([x]) => !seams.some((sx) => Math.abs(x - sx) < 0.35),
+      ([x]) => !seams.some((sx) => Math.abs(x - sx) < (sx === 0 ? 0.85 : 0.35)),
     );
   }, [def, route, signs, end]);
 
@@ -371,13 +374,18 @@ export function JourneyWorld({ def }: { def: JourneyDef }) {
   }, [end]);
 
   // built once per journey: the per-piece road distance is too costly to repeat on every render
-  const pieces = useMemo(
-    () =>
-      fill.map(([x, z], i) => {
+  const pieces = useMemo(() => {
+    const kept: { x: number; z: number; r: number }[] = [];
+    return fill.map(([x, z], i) => {
         const near = distToPath(x, z, route.pts);
         const roadZ = route.at(route.sAtX(Math.min(Math.max(x, route.pts[0][0]), route.pts[route.pts.length - 1][0])))[1];
         // between the road and the camera only low pieces, so nothing tall hides the rider or the landmarks
         const front = z > roadZ;
+        const r = def.fillReach?.(x, z, i, { front, near }) ?? 0;
+        if (r > 0) {
+          if (kept.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + r)) return null;
+          kept.push({ x, z, r });
+        }
         const custom = def.fill?.(x, z, i, { front, near });
         if (custom !== undefined) return custom;
         const g = def.greens(x);
@@ -385,9 +393,8 @@ export function JourneyWorld({ def }: { def: JourneyDef }) {
         if ((kind === 0 || kind === 3) && !front) return <Tree key={i} at={[x, z]} seed={i} g={g} scale={0.8 + (i % 3) * 0.1} />;
         if (kind === 1 || near < 1.2) return <Flat key={i} at={[x, z]} spec={bushSpec(i % 6, g)} rotY={(i % 3) * 0.15 - 0.15} />;
         return <Flat key={i} at={[x, z]} spec={rockSpec(i % 5, g === SAGE ? "#B3AA9A" : "#A8B3B0")} rotY={(i % 4) * 0.2 - 0.3} />;
-      }),
-    [def, fill, route],
-  );
+      });
+  }, [def, fill, route]);
 
   return (
     <group>

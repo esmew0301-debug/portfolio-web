@@ -9,7 +9,7 @@ import { Card, Hotspot, Pop, BoxFold } from "../pieces";
 import { shade, type Pt } from "../paper";
 import {
   Birds, Flat, MEADOW, MOSS, Pine, SAGE, Tree, bushSpec, fenceSpec, flowerSpec, folios, hillSpec, lampSpec, makeGround,
-  paperPath, rockSpec, scatter, signSpec, torn, type Keepout,
+  paperPath, rockSpec, scatter, signSpec, torn, declutter, onPanel, type Footprint, type Keepout,
 } from "../kit";
 
 export const HUB_PATH: Pt[] = [
@@ -292,6 +292,8 @@ function Mailbox() {
 
 /* ------------------------------------------------------------------ the world --------------------------------------- */
 
+const LAMPS: [number, number][] = [[-6.6, 3.3], [-2.5, 0.4], [0.7, -1.7], [4.4, 0.1], [5.9, 3.1]];
+
 export function HubWorld() {
   const fill = useMemo(() => {
     const keep: Keepout[] = [
@@ -304,7 +306,24 @@ export function HubWorld() {
       { x: -1.2, z: 3.9, r: 1.5 }, // the title sign
     ];
     const pts = scatter(5, 70, { x0: -8.6, x1: 8.6, z0: -4.4, z1: 5.6 }, keep, 0.75);
-    return pts.map((p, i) => ({ p, i }));
+    // the scene standard's filler rule: nothing in the gutter, off the paper, inside a building or a lamp, or
+    // through another piece (each kind's reach, from its widest card)
+    const reach = (i: number) => {
+      const kind = i % 10;
+      if (kind === 0 || kind === 5) return 0.58 * (0.9 + (i % 4) * 0.08);
+      if (kind === 2 || kind === 8) return 0.56 * (0.85 + (i % 3) * 0.1);
+      if (kind === 1 || kind === 6 || kind === 9) return 0.5;
+      if (kind === 3 || kind === 7) return 0.2;
+      return 0.3;
+    };
+    const solid: Footprint[] = [
+      { x: L.about.x, z: L.about.z, r: 1.3 },
+      { x: L.thinking.x, z: L.thinking.z, r: 2.0 },
+      { x: L.experience.x, z: L.experience.z, r: 1.2 },
+      ...LAMPS.map(([x, z]) => ({ x, z, r: 0.25 })),
+    ];
+    const ok = new Set(declutter(pts.map(([x, z], i) => ({ x, z, r: reach(i) })), solid, { gap: -0.1 }));
+    return pts.map((p, i) => ({ p, i })).filter(({ i }) => ok.has(i));
   }, []);
 
   return (
@@ -316,7 +335,7 @@ export function HubWorld() {
         { z: -4.95, col: "#8A9A78", h: 1.2 },
       ].map((row, ri) =>
         [-7.2, -2.6, 2.4, 6.9].map((x, i) => (
-          <Flat key={`${ri}-${i}`} at={[x + (ri % 2) * 1.4 - 0.7, row.z]} spec={hillSpec(ri * 7 + i, 4.2 - ri * 0.4, row.h, row.col)} />
+          <Flat key={`${ri}-${i}`} at={[onPanel(x + (ri % 2) * 1.4 - 0.7, (4.2 - ri * 0.4) / 2 + 0.2), row.z]} spec={hillSpec(ri * 7 + i, 4.2 - ri * 0.4, row.h, row.col)} />
         )),
       )}
 
@@ -327,10 +346,10 @@ export function HubWorld() {
       <Mailbox />
 
       {/* the owner's sign by the path: name and role, readable at a glance */}
-      <Flat at={[-1.2, 3.9]} spec={signSpec("hub-title", ["Esme Wang", "Product Manager"], { w: 2.5, h: 0.9, board: "#F3EDE1", size: 0.3 })} />
+      <Flat at={[-1.4, 3.9]} spec={signSpec("hub-title", ["Esme Wang", "Product Manager"], { w: 2.5, h: 0.9, board: "#F3EDE1", size: 0.3 })} />
 
       {/* lamps along the path */}
-      {[[-6.6, 3.3], [-2.5, 0.4], [0.7, -1.7], [4.4, 0.1], [5.9, 3.1]].map(([x, z], i) => (
+      {LAMPS.map(([x, z], i) => (
         <Pop key={`lamp-${i}`} at={[x, z]}>
           <Card {...lampSpec(i)} backPrint />
         </Pop>

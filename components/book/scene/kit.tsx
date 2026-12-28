@@ -254,8 +254,12 @@ export function Pine({ at, seed, g = MOSS, scale = 1 }: { at: [number, number]; 
 }
 
 export function Flat({ at, spec, rotY = 0, delay }: { at: [number, number]; spec: CardSpec; rotY?: number; delay?: number }) {
+  // flats in a row (a backdrop of hills) share a plane: a tiny depth step, fixed by position, keeps overlapping ones
+  // from flickering through each other (z-fighting)
+  // (steps of 4 mm by position along the row: two flats close enough to overlap never share a step)
+  const dz = ((((Math.floor(at[0] / 1.3) % 5) + 5) % 5) * 0.004);
   return (
-    <Pop at={at} rotY={rotY} delay={delay}>
+    <Pop at={[at[0], at[1] + dz]} rotY={rotY} delay={delay}>
       <Card {...spec} />
     </Pop>
   );
@@ -283,7 +287,8 @@ export function Birds({ count = 3, seed = 1, color = "#4A3F36", center = [0, 0] 
     });
   });
   return (
-    <group ref={group}>
+    // flying, so not hinged to the page: hidden whenever the page isn't fully open (validate.ts: free)
+    <group ref={group} userData={{ free: "birds" }}>
       {birds.map((_, i) => (
         <group key={i} scale={0.8}>
           <group rotation={[0, 0, 0]}>
@@ -296,6 +301,47 @@ export function Birds({ count = 3, seed = 1, color = "#4A3F36", center = [0, 0] 
       ))}
     </group>
   );
+}
+
+/* ------------------------------------------------------------------ layout rules (docs/book-scene-standard.md) ----- */
+
+/** The panel a point lies on: the two pages ([-9, 0], [0, 9]) and each fold-out panel after them ([9, 18], ...). */
+export function panelOf(x: number): [number, number] {
+  const k = Math.floor((x + 9) / 9);
+  return [k * 9 - 9, k * 9];
+}
+
+/** Keeps a piece `half` wide on its own panel, `inset` clear of the gutter, the creases and the paper's edge. */
+export function onPanel(x: number, half: number, inset = 0.12) {
+  const [a, b] = panelOf(x);
+  const lo = a + inset + half, hi = b - inset - half;
+  return lo > hi ? (a + b) / 2 : Math.min(hi, Math.max(lo, x));
+}
+
+export type Footprint = { x: number; z: number; r: number };
+
+/**
+ * Filler that reads as placed by hand: drops (never moves, so the rest keep their places) any scattered piece that
+ * would stand in the gutter or a crease, hang off the paper, sit inside a landmark, or cut through a filler piece
+ * kept before it. Returns the indices to keep.
+ */
+export function declutter(items: Footprint[], solid: Footprint[] = [], opts: { x1?: number; gap?: number } = {}) {
+  const x1 = opts.x1 ?? 9;
+  const gap = opts.gap ?? 0.05;
+  const kept: Footprint[] = [];
+  const out: number[] = [];
+  items.forEach((it, i) => {
+    const [a, b] = panelOf(it.x);
+    // a card turned a little reaches further sideways than its footprint: half again, at the gutter and edges
+    const side = it.r * 1.6;
+    if (it.x - side < a + 0.05 || it.x + side > b - 0.05 || it.x + side > x1 - 0.05) return;
+    if (it.z - it.r < -5.95 || it.z + it.r * 0.5 > 5.95) return;
+    if (solid.some((o) => Math.hypot(o.x - it.x, o.z - it.z) < o.r + it.r * 0.8)) return;
+    if (kept.some((o) => Math.hypot(o.x - it.x, o.z - it.z) < o.r + it.r + gap)) return;
+    kept.push(it);
+    out.push(i);
+  });
+  return out;
 }
 
 /* ------------------------------------------------------------------ scatter ----------------------------------------- */
@@ -558,6 +604,28 @@ export function Sway({ amp = 0.04, speed = 0.9, phase = 0, axis = "z", children 
   useFrame((state) => {
     if (!g.current || prefersReduced()) return;
     g.current.rotation[axis] = Math.sin(state.clock.elapsedTime * speed + phase) * amp;
+  });
+  return <group ref={g}>{children}</group>;
+}
+
+/** Water in motion: its children swell (scale up from their base, so they never dip under the paper) and drift a little. */
+export function Swell({ amp = 0.05, drift = 0.05, speed = 0.8, phase = 0, children }: { amp?: number; drift?: number; speed?: number; phase?: number; children: ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame((state) => {
+    if (!g.current || prefersReduced()) return;
+    const t = state.clock.elapsedTime * speed + phase;
+    g.current.scale.y = 1 + Math.sin(t) * amp;
+    g.current.position.x = Math.sin(t * 0.5) * drift;
+  });
+  return <group ref={g}>{children}</group>;
+}
+
+/** Moves its children back and forth along x (a crab scuttling, a boat on a swell): `range` either side of its place. */
+export function Drift({ range = 0.4, speed = 0.6, phase = 0, children }: { range?: number; speed?: number; phase?: number; children: ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame((state) => {
+    if (!g.current || prefersReduced()) return;
+    g.current.position.x = Math.sin(state.clock.elapsedTime * speed + phase) * range;
   });
   return <group ref={g}>{children}</group>;
 }

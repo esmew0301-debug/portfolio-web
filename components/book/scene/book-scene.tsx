@@ -332,6 +332,14 @@ const WorldSlot = memo(function WorldSlot({ index, page, dormant, rush, register
   }, [rush, stager]);
   useEffect(() => register(index, rise.current), [index, register]);
   useEffect(() => {
+    const g = root.current;
+    if (!g) return;
+    slotRoots.set(index, g);
+    return () => {
+      if (slotRoots.get(index) === g) slotRoots.delete(index);
+    };
+  }, [index]);
+  useEffect(() => {
     stager.onDone(() => root.current && onBuilt(index, root.current));
     if (!stager.staged && root.current) onBuilt(index, root.current);
     // once, for a page built in one go
@@ -452,6 +460,12 @@ function neighbours(pages: BookPage[], i: number) {
 }
 
 const PERF = typeof location !== "undefined" && location.search.includes("perf");
+/** ?validate: the spatial checks (validate.ts) and the review camera, also in a production build. */
+const VALIDATE = typeof location !== "undefined" && location.search.includes("validate");
+/** The root group of each mounted spread, for the validator. */
+const slotRoots = new Map<number, THREE.Object3D>();
+/** The spread at rest on screen, for the validator. */
+let liveShown = 0;
 let _compileTarget: THREE.WebGLRenderTarget | null = null;
 const compileTarget = () => (_compileTarget ??= new THREE.WebGLRenderTarget(1, 1));
 
@@ -527,6 +541,29 @@ function Book({
     };
   }, []);
   const leafGet = useCallback(() => book.current?.leafCurve() ?? null, []);
+  const r3f = useThree((s) => s.get);
+  useEffect(() => {
+    if (!VALIDATE) return;
+    Object.assign(window, {
+      __bookCamTrail: [] as [number, number, number][],
+      /** Checks the page on screen against the scene standard; see validate.ts. */
+      __bookValidate: async (o: { trail?: boolean } = {}) => {
+        const { validateWorld } = await import("./validate");
+        const st = r3f();
+        const i = liveShown;
+        const root = slotRoots.get(i);
+        if (!root) return { error: `page ${i} is not mounted` };
+        const jd = WORLDS[pages[i].scene].journey;
+        const trail = (window as unknown as { __bookCamTrail: [number, number, number][] }).__bookCamTrail;
+        // validateWorld runs synchronously and restores every pose before returning, so no frame can show a posed
+        // piece. (Pausing the frameloop instead would restart R3F's clock at 0 and replay every timed pop-up.)
+        return {
+          page: pages[i].id,
+          ...validateWorld(root, { x1: jd ? journeyEnd(jd) : undefined, camera: st.camera, cameraTrail: o.trail ? trail : undefined, surf: SURF }),
+        };
+      },
+    });
+  }, [pages, r3f]);
   const ctl = useRef({ shown: page, openT0: -1, opened: false, turn: null as Turn | null, instantFrames: 0, cover: 0 });
   const cam = useRef({ target: new THREE.Vector3(4.6, 0.6, 0.4), dist: 34, pitch: 0.95, yaw: -0.26, init: false });
   const { camera, size, gl, scene } = useThree();
@@ -704,6 +741,7 @@ function Book({
     const c = ctl.current;
     const r = slots.current.get(c.shown);
     if (!r) return; // the first spread mounts on the next frame
+    liveShown = c.shown;
     if (c.instantFrames > 0 && --c.instantFrames === 0) slots.current.forEach((x) => (x.instant = false));
 
     /* ---- opening ---- */
@@ -932,7 +970,7 @@ function Book({
       }
     }
     // development only: a review camera (window.__bookCam = {target:[x,y,z], dist, pitch, yaw}) for overview shots
-    if (process.env.NODE_ENV !== "production") {
+    if (process.env.NODE_ENV !== "production" || VALIDATE) {
       const ov = (window as unknown as { __bookCam?: { target: [number, number, number]; dist: number; pitch: number; yaw: number } }).__bookCam;
       if (ov) {
         want.target.set(...ov.target);
@@ -965,6 +1003,10 @@ function Book({
       k.target.z + Math.cos(k.yaw) * Math.cos(k.pitch) * k.dist,
     );
     camera.lookAt(k.target);
+    if (VALIDATE) {
+      const w = window as unknown as { __bookCamTrail?: [number, number, number][] };
+      if (w.__bookCamTrail && w.__bookCamTrail.length < 20000) w.__bookCamTrail.push([camera.position.x, camera.position.y, camera.position.z]);
+    }
 
     /* ---- labels: project each landmark's anchor onto its HTML marker ---- */
     const anchors = world !== null ? WORLDS[pages[world].scene].anchors(pages[world]) : {};

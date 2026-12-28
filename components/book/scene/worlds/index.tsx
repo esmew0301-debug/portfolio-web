@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import type { BookPage } from "@/lib/book-content";
 import { HUB_ANCHORS, HubWorld, paintHub } from "./hub";
 import { EOE_ANCHORS, EoeWorld, paintEoe } from "./eoe";
+import { POSSE_COVER_ANCHORS, POSSE_COVER_VIEW, PosseCoverWorld, paintPosseCover } from "./posse";
 import { DraftWorld, draftAnchors, paintDraft } from "./draft";
 import { EOE_JOURNEY } from "./eoe-journey";
 import { NIO_JOURNEY } from "./nio-journey";
@@ -36,5 +37,6 @@ export const WORLDS: Record<BookPage["scene"], WorldDef> = {
   "nio-journey": journeyWorld(NIO_JOURNEY),
   "nio-preview": { paint: () => paintNioCover(), Component: NioCoverWorld, anchors: () => NIO_COVER_ANCHORS, view: NIO_COVER_VIEW },
   "eoe-preview": { paint: () => paintLaCover(), Component: LaCoverWorld, anchors: () => LA_COVER_ANCHORS, view: LA_COVER_VIEW },
+  "posse-cover": { paint: () => paintPosseCover(), Component: PosseCoverWorld, anchors: () => POSSE_COVER_ANCHORS, view: POSSE_COVER_VIEW },
   draft: { paint: paintDraft, Component: DraftWorld, anchors: draftAnchors },
 };

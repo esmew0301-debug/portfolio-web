@@ -62,7 +62,7 @@ export type BookPage = {
   chip: string;
   title: string;
   subtitle: string;
-  scene: "hub" | "eoe" | "eoe-journey" | "nio-journey" | "nio-preview" | "eoe-preview" | "draft";
+  scene: "hub" | "eoe" | "eoe-journey" | "nio-journey" | "nio-preview" | "eoe-preview" | "posse-cover" | "draft";
   /** The chapter cover a visitor lands on first: a category and one line, shown with the title. */
   cover?: { category: string; description: string };
   /** Journey pages are reached from their project page and don't get a chip of their own. */
@@ -595,7 +595,7 @@ export const bookPages: BookPage[] = [
     chip: "Posse.io",
     title: "Posse.io",
     subtitle: "Product discovery for two consumer web products",
-    scene: "draft",
+    scene: "posse-cover",
     accent: "#B5654A",
     panels: [],
     cover: {

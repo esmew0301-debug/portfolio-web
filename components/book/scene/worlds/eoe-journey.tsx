@@ -8,7 +8,7 @@
 
 import { BoxFold, Card, Cross, Hotspot, Pop, type CardSpec } from "../pieces";
 import { rng, shade, type Pt } from "../paper";
-import { Flat, Sway, bushSpec, signSpec, smoothPath, torn, type Greens, type Ground } from "../kit";
+import { Flat, Sway, bushSpec, onPanel, signSpec, smoothPath, torn, type Greens, type Ground } from "../kit";
 import { ImageBoard, type JourneyDef } from "../journey/engine";
 import { Skater, Solid, type CharacterProps } from "../journey/characters";
 import { Bar } from "../journey/bicycle";
@@ -648,7 +648,7 @@ function Freeway() {
       {placards.map((t, i) => (
         <Flat
           key={i}
-          at={[x + [-3.15, -2.1, 2.15, 3.2][i], z + (i % 2) * 0.55 - 0.2]}
+          at={[x + [-3.7, -2.8, 2.15, 3.2][i], z + (i % 2) * 0.55 - 0.2]}
           spec={signSpec(`la-dec-${i}`, t, { w: 1.35, h: 0.58, board: LA.freeway, inkColor: "#F4F1E8", post: "#9A958C", size: 0.15 })}
           rotY={(i < 2 ? 0.12 : -0.12) * (i % 2 ? 1 : -1)}
           delay={0.1 + i * 0.05}
@@ -877,7 +877,7 @@ const HILLS = ["#D9BE8C", "#CBA772", "#B99A68"];
 
 function Backdrop() {
   const back = spanPieces(45, 3.0, 3.8);
-  const mid = spanPieces(END, 4.5, 4.4).map((p, i) => ({ ...p, x: p.x + (i % 2 ? 0.3 : -0.3) }));
+  const mid = spanPieces(END, 4.5, 4.4).map((p, i) => ({ ...p, x: onPanel(p.x + (i % 2 ? 0.3 : -0.3), p.w / 2) }));
   return (
     <>
       {back.map((p, i) => (
@@ -908,6 +908,12 @@ function fill(x: number, z: number, i: number, at: { front: boolean; near: numbe
   return <Flat key={i} at={[x, z]} spec={agaveSpec(i % 5)} />;
 }
 
+/** Palms are the only tall filler: their crowns reach about 0.8 either side. */
+function fillReach(x: number, z: number, i: number, at: { front: boolean; near: number }) {
+  const k = i % 6;
+  return !(at.front || at.near < 1.1) && (k === 0 || k === 2 || k === 4) ? 0.78 : 0;
+}
+
 /* ------------------------------------------------------------------ config ---------------------------------------- */
 
 const SKATER = { jacket: "#3F5560", shirt: "#F1EADC", trousers: "#3A3530", skin: "#E3B99A", hair: "#3A2A20", shoes: "#F4F1E8", deck: "#E07A5F", grip: "#3A3530", bag: "#806B53" };
@@ -933,6 +939,7 @@ export const EOE_JOURNEY: JourneyDef = {
   keep: L.map(({ x, z }, i) => ({ path: [[x - (i === 5 ? 4.9 : 3.2), z + 0.6], [x + 3.3, z + 0.6]] as Pt[], r: 2.3 })),
   greens: () => ({ name: "palm", leaf: LA.palm, dark: LA.palmDark, light: "#93AD86", accent: LA.coral, trunk: LA.trunk }),
   fill,
+  fillReach,
   fillCount: 150,
   // at the observatory, the camera lifts to take in the Hollywood Sign
   lift: (x) => Math.min(1, Math.max(0, (x - 45) / 4)) * 1.1,

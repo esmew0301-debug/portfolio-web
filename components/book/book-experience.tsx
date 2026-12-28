@@ -281,7 +281,7 @@ export function BookExperience({ serif }: { serif: string }) {
       return { id: m.id, kicker: `Milestone ${arrived + 1} of ${journey.length} · ${m.kicker}`, title: m.title, blocks: m.blocks };
     }
     if (!selected) return null;
-    if (current.scene === "draft" && current.summary) {
+    if (current.summary && !current.panels.length) {
       return { id: "summary", kicker: current.summary.role ?? "Project", title: current.title, blocks: [] };
     }
     return current.panels.find((p) => p.id === selected) ?? null;
@@ -557,7 +557,7 @@ export function BookExperience({ serif }: { serif: string }) {
             <h2 className="panel-title">{panel.title}</h2>
             <DraftContext.Provider value={draft}>
               <ZoomContext.Provider value={setZoomed}>
-                {current.scene === "draft" && current.summary ? <DraftSummary page={current} /> : <PanelBody blocks={panel.blocks} />}
+                {current.summary && !current.panels.length ? <DraftSummary page={current} /> : <PanelBody blocks={panel.blocks} />}
               </ZoomContext.Provider>
             </DraftContext.Provider>
             {current.scene === "hub" && panel.id === "projects" && (

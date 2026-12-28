@@ -12,6 +12,7 @@ import {
   Spin,
   Flat,
   bushSpec,
+  onPanel,
   signSpec,
   torn,
   treeSpec,
@@ -862,7 +863,7 @@ function watchtower(path: WallPath, key: string, i: number) {
   const [x, z, y] = path[i];
   const H = y + WALL_H + 0.42;
   return (
-    <Pop key={`t${i}`} at={[x, z]} pivotZ={-0.26} delay={0.05 + i * 0.03}>
+    <Pop key={`t${i}`} name={`${key}-tower-${i}`} at={[x, z]} pivotZ={-0.26} delay={0.05 + i * 0.03}>
       <BoxFold
         k={`${key}-tower-${i}`}
         w={0.55}
@@ -894,7 +895,15 @@ export function WallRun({ path = WALL_PATH, k = "nio-gw" }: { path?: WallPath; k
       {path.slice(0, -1).map((_, i) => {
         const seg = wallSegment(path, k, i);
         return (
-          <Pop key={`s${i}`} at={seg.at} rotY={seg.rotY} delay={0.03 + i * 0.03}>
+          // a wall run is built into its watchtowers and meets the next run at them
+          <Pop
+            key={`s${i}`}
+            name={`${k}-seg-${i}`}
+            allow={[`${k}-tower-${i}`, `${k}-tower-${i + 1}`, `${k}-seg-${i - 1}`, `${k}-seg-${i + 1}`]}
+            at={seg.at}
+            rotY={seg.rotY}
+            delay={0.03 + i * 0.03}
+          >
             <Solid k={seg.spec.k} outline={seg.spec.outline} base={STONE} band="#B9AE9B" print={seg.spec.print} depth={0.2} px={768} position={[0, 0, -0.1]} />
           </Pop>
         );
@@ -921,7 +930,8 @@ function GreatWall() {
   ].reverse() as Pt[];
   return (
     <Hotspot id="m1">
-      <Pop at={[cx, -4.1]} delay={0.02}>
+      {/* the wall and its towers are built along the ridge */}
+      <Pop at={[cx, -4.1]} delay={0.02} name="nio-ridge" allow={["nio-gw-*"]}>
         <Card
           k="nio-ridge"
           outline={ridge}
@@ -1128,10 +1138,10 @@ function Hutong() {
   const lanterns = ["Blockers", "Estimates", "Delivery dates"];
   return (
     <Hotspot id="m2">
-      <Pop at={[x - 2.1, z]} pivotZ={-0.6} rotY={0.18} delay={0.04}>
+      <Pop at={[x - 2.25, z]} pivotZ={-0.6} rotY={0.18} delay={0.04}>
         {courtyard("nio-court-brand", "BRAND")}
       </Pop>
-      <Pop at={[x + 2.1, z]} pivotZ={-0.6} rotY={-0.18} delay={0.08}>
+      <Pop at={[x + 2.25, z]} pivotZ={-0.6} rotY={-0.18} delay={0.08}>
         {courtyard("nio-court-eng", "ENGINEERING")}
       </Pop>
       <Pop at={[x, z + 0.5]} delay={0.14}>
@@ -1652,7 +1662,8 @@ function Backdrop() {
   const back = spanPieces(36, 3.0, 3.6);
   const mid = spanPieces(36, 4.5, 4.2).map((p, i) => ({
     ...p,
-    x: p.x + (i % 2 ? 0.4 : -0.4),
+    // shifted for rhythm, then kept on its own panel (never across the gutter or a crease)
+    x: onPanel(p.x + (i % 2 ? 0.4 : -0.4), p.w / 2),
   }));
   // Pudong across the river: a few slim towers, no particular building
   const towers = [

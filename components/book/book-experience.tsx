@@ -13,6 +13,7 @@ import type { Phase } from "./scene/book-scene";
 import { FONTS, warmCanvasFonts } from "./scene/paper";
 import { DraftContext, Lightbox, PanelBody, ZoomContext } from "./panel";
 import { ribbonBurst } from "./ribbons";
+import { panelExit, trackPanel } from "./panel-exit";
 import type { Media } from "@/lib/book-content";
 
 const BookScene = dynamic(() => import("./scene/book-scene"), { ssr: false });
@@ -72,6 +73,15 @@ export function BookExperience({ serif }: { serif: string }) {
   const markers = useRef(new Map<string, HTMLElement>());
   const drag = useRef<{ x: number; y: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  // the panel slides out as a frozen copy when React removes it (panel-exit.ts)
+  const panelRef = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    const untrack = trackPanel(el);
+    return () => {
+      untrack();
+      panelExit(el, root.current);
+    };
+  }, []);
   const wheel = useRef({ acc: 0, last: 0 });
 
   // fonts first (the prints use them), then WebGL check, deep link and returning visitors
@@ -119,6 +129,7 @@ export function BookExperience({ serif }: { serif: string }) {
   const isOpen = phase === "open";
   const journey = !turning ? current.journey : undefined;
   const headingToJourney = !!pages[page].journey;
+
   /** The page a visitor thinks they're on: a journey counts as its project's page. */
   const homeOf = useCallback((i: number) => (pages[i].parent ? pages.findIndex((p) => p.id === pages[i].parent) : i), [pages]);
   const visible = useMemo(() => pages.map((p, i) => ({ p, i })).filter(({ p }) => !p.hidden), [pages]);
@@ -269,10 +280,18 @@ export function BookExperience({ serif }: { serif: string }) {
   useEffect(() => {
     if (turning || !current.cover || current.journey) return;
     const j = journeyFor(pages, shown);
-    const first = j >= 0 ? pages[j].journey?.slice(0, 2) : current.story?.slice(0, 1);
-    const srcs = mediaSources(first ?? []).slice(0, 4);
+    const first = j >= 0 ? pages[j].journey?.slice(0, 2) : current.story?.slice(0, 2);
+    const srcs = mediaSources(first ?? []).slice(0, 8);
     if (!srcs.length) return;
-    const go = () => srcs.forEach((src) => (new Image().src = src));
+    // fetched and decoded ahead, so opening the chapter doesn't decode them all on the panel's first frames. The images
+    // aren't held: the browser keeps the decodes while it has room, and can drop them under memory pressure
+    const go = () =>
+      srcs.forEach((src) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = src;
+        img.decode().catch(() => {});
+      });
     const h = typeof requestIdleCallback !== "undefined" ? requestIdleCallback(go, { timeout: 4000 }) : window.setTimeout(go, 1500);
     return () => (typeof cancelIdleCallback !== "undefined" ? cancelIdleCallback(h) : clearTimeout(h));
   }, [current, pages, shown, turning]);
@@ -389,7 +408,7 @@ export function BookExperience({ serif }: { serif: string }) {
             </div>
             <div className="paper-tag paper-tag-page" aria-live="polite">
               <span className="paper-tag-folio">
-                {pad(visIndex + 1)} / {pad(visible.length)}
+                {visIndex === 0 ? `${visible.length - 1} chapters` : `${pad(visIndex)} / ${pad(visible.length - 1)}`}
               </span>
               <span className="paper-tag-title">{pageTag.chip}</span>
               <span className="paper-tag-sub">
@@ -548,7 +567,7 @@ export function BookExperience({ serif }: { serif: string }) {
 
       {/* ---- the reading panel ---- */}
       {panel && (
-        <aside className="book-panel" data-journey={!!journey} data-panel={journey ? undefined : panel.id} aria-label={panel.title} key={`${current.id}-${panel.id}`}>
+        <aside ref={panelRef} className="book-panel" data-journey={!!journey} data-panel={journey ? undefined : panel.id} aria-label={panel.title} key={`${current.id}-${panel.id}`}>
           <div className="panel-sheet">
             <button
               className="panel-close"

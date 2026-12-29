@@ -22,9 +22,11 @@ Everything those sources already answer is now in the book (`lib/book-content.ts
 - [x] **Magazine Website**:
   - Its own page (`magazine-website`), separate from Posse.io and from the Tequila website.
   - It's a design project with no live site. There is no View Website button, and the missing site is not treated as a gap.
-- [x] **Posse.io**:
-  - The internship itself: product discovery across both products.
-  - It doesn't repeat the Magazine or Tequila media; it points to their pages.
+- [x] **Posse.io**: removed as a project (2026-12-28). Tequila and Magazine stay as independent projects; the
+  employer is still named in their role facts.
+- [x] **Milestone counts** (2026-12-28): simple projects 3–4, medium 4–5, full 5–6. Thin milestones were merged, never
+  padded: Magazine 5, Vegan 6, L'Oréal 5, Tequila 5, Trip 4, Ocean 3, Mahjong 6, NIO 6. End of an Era keeps 7, one per
+  landmark of its 3D journey.
 - [x] **Mahjong images**:
   - Copied unchanged into `public/images/mahjong/writeup/`.
   - Now used in the Mahjong story.
@@ -64,13 +66,6 @@ Still missing:
 - [ ] What the expert testing found (themes), and what changed because of it.
 - [ ] One information gap the content audit found, and how the structure addressed it.
 - [ ] The outcome you can share (launch, adoption, feedback), and what you learned.
-
-## Posse.io
-
-- [ ] What the 20+ business interviews revealed, and which product they informed.
-- [ ] What "reviewed registration information" covered, in one line.
-- [ ] One example of a feasibility-driven revision: what changed, and why.
-- Media: there are no Posse.io platform artifacts. The only images are of the company's own LinkedIn and homepage, which aren't Esme's work, so the page has no images of its own.
 
 ## Magazine Website (Leucadia Magazine)
 

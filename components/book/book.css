@@ -356,6 +356,7 @@ html.has-custom-cursor:has(.book-root) a {
 }
 .panel-sheet {
   position: relative;
+  container: sheet / inline-size;
   flex: 1;
   overflow-y: auto;
   padding: 26px 28px 28px;
@@ -403,6 +404,12 @@ html.has-custom-cursor:has(.book-root) a {
   line-height: 1.55;
   color: #34302a;
 }
+/* A full case study is one long panel: blocks below the first screen skip layout and paint until scrolled near, so
+   the panel's first frames (its swing-in) only rasterize what is on screen. "auto" keeps each block's measured size. */
+.panel-body > :nth-child(n + 5) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 360px;
+}
 .panel-body p {
   margin: 0;
 }
@@ -434,8 +441,6 @@ html.has-custom-cursor:has(.book-root) a {
   color: var(--ink);
 }
 .panel-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 10px 16px;
   margin: 0;
   padding: 12px 0;
@@ -648,9 +653,22 @@ html.has-custom-cursor:has(.book-root) a {
 /* photographs taped to the sheet */
 .paper-photos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  /* two even columns; a lone or odd last photo takes the whole row, so no row is ragged */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   margin-top: 6px;
+}
+.paper-photos > .paper-photo:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+/* side-by-side screens share one frame shape, the screenshot fitted inside it, upright */
+.paper-photos > .paper-photo:not([data-wide="true"]):not(:last-child:nth-child(odd)) :is(img, video) {
+  aspect-ratio: 16 / 10;
+}
+@container sheet (max-width: 380px) {
+  .paper-photos {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .paper-photo {
   position: relative;
@@ -1031,7 +1049,6 @@ html.has-custom-cursor:has(.book-root) a {
     max-width: 68ch;
   }
   .paper-photos {
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 20px;
   }
   .paper-photo img,
@@ -1568,4 +1585,149 @@ html.has-custom-cursor:has(.book-root) a {
   border-radius: 1.5px;
   box-shadow: 0 1px 1.5px rgba(60, 40, 25, 0.18);
   will-change: transform, opacity;
+}
+
+/* ---- even grids: every row full, every card the same size (evenGrid() in panel.tsx sets the counts) ---- */
+.even-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--c, 3), minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+}
+.even-grid > :last-child {
+  grid-column: span var(--last, 1);
+}
+@container sheet (max-width: 620px) {
+  .even-grid {
+    grid-template-columns: repeat(var(--c2, 2), minmax(0, 1fr));
+  }
+  .even-grid > :last-child {
+    grid-column: span var(--last2, 1);
+  }
+}
+@container sheet (max-width: 380px) {
+  .even-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+  .even-grid > :last-child {
+    grid-column: auto;
+  }
+}
+
+.info-cards {
+  gap: 12px;
+  margin: 4px 0 6px;
+}
+.info-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px 16px;
+  background: #fffaf0;
+  border: 1px solid var(--edge);
+  border-top: 3px solid #c0784a;
+  border-radius: 3px;
+  box-shadow: 0 1px 0 rgba(74, 54, 38, 0.08), 0 6px 14px -10px rgba(84, 46, 22, 0.45);
+}
+.info-card-label,
+.compare-label,
+.compare-tag {
+  font: 600 10px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #9b4e36;
+}
+.info-card h3 {
+  margin: 0;
+  font: 600 17px/1.25 var(--font-book), Georgia, serif;
+  color: var(--ink);
+}
+.info-card p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.compare {
+  display: grid;
+  gap: 14px;
+  margin: 6px 0;
+}
+.compare-heads {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.compare-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px 16px;
+  background: #fffaf0;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+}
+.compare-side[data-side="a"] {
+  border-top: 3px solid #4f7a6a;
+}
+.compare-side[data-side="b"] {
+  border-top: 3px solid #c0784a;
+}
+.compare-side h3 {
+  margin: 0;
+  font: 600 18px/1.2 var(--font-book), Georgia, serif;
+}
+.compare-side p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.compare-side .paper-photo {
+  margin-top: auto;
+}
+.compare-rows {
+  margin: 0;
+  border-top: 1px dashed var(--edge);
+}
+.compare-rows > div {
+  display: grid;
+  grid-template-columns: 96px repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--edge);
+}
+.compare-rows dt {
+  font: 600 10px/1.9 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.compare-rows dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.compare-tag {
+  display: none;
+}
+.compare-shared {
+  margin: 0;
+  padding: 10px 14px;
+  background: rgba(79, 122, 106, 0.08);
+  border-left: 3px solid #4f7a6a;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+@container sheet (max-width: 520px) {
+  .compare-heads {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compare-rows > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compare-tag {
+    display: inline;
+    margin-right: 6px;
+  }
 }

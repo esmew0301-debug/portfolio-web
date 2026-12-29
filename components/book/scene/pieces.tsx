@@ -5,7 +5,7 @@
 // Like a real pop-up book, a piece's fold follows its spread's opening angle: while a page turns, the pieces on the
 // turning leaf ride on it, the closing spread folds flat and the opening one unfolds.
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { cardGeometry, paperMaterial, printTexture, releasePrint, retainPrint, type PrintFn, type Pt } from "./paper";
@@ -108,6 +108,8 @@ type PopProps = {
  * the fold has to finish before the page arrives, even though the hinge's spring lags a fast turn.
  */
 export const STAND_LO = Math.PI * 0.55;
+/** Below this opening angle a spread lies under the turning leaf and its pieces are hidden (they are folded by then). */
+export const COVERED = 0.25;
 export const standFor = (open: number, lo = STAND_LO) => {
   const t = Math.min(1, Math.max(0, (open - lo) / (Math.PI * 0.95 - lo)));
   return t * t * (3 - 2 * t);
@@ -163,7 +165,12 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, name, focal, f
   const outer = useRef<THREE.Group>(null);
   const lift = useRef<THREE.Group>(null);
   const hinge = useRef<THREE.Group>(null);
-  const s = useRef({ a: FLAT, v: 0, init: false, gateAt: -1, dir: 1, lo: STAND_LO, planned: false });
+  const s = useRef({ a: FLAT, v: 0, init: false, gateAt: -1, dir: 1, lo: STAND_LO, planned: false, plan: null as null | { dir: number; lo: number } });
+  // the group's userData is a fresh object on every render (the props below), which would drop the fold plan the
+  // validator reads: put it back after each render (the fold itself runs from this ref, never from userData)
+  useLayoutEffect(() => {
+    if (s.current.plan && outer.current) outer.current.userData.fold = s.current.plan;
+  });
   // Nearest pieces lie on top when folded, so they rise first; closing is the reverse.
   const upDelay = delay + ((6 - at[1]) / 12) * 0.75;
   const downDelay = ((at[1] + 6) / 12) * 0.25;
@@ -210,6 +217,7 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, name, focal, f
         st.dir = plan.dir;
         st.lo = plan.lo;
         ox.userData.fold = plan;
+        st.plan = plan;
       }
       hinges.forEach((c, i) => {
         c.rotation.x = saved[i][0];
@@ -240,7 +248,9 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, name, focal, f
         o.position.set(at[0], base, at[1]);
         o.rotation.set(0, rotY, 0, "ZYX");
       }
-      o.visible = gate;
+      // a spread nearly closed under the turning leaf is covered by it: folded pieces are still a few millimetres
+      // thick and would show through the leaf resting on them (at the start and the end of every turn)
+      o.visible = gate && r.open > COVERED;
     }
     if (lift.current) lift.current.position.y = hover.current * 0.16;
 

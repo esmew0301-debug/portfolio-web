@@ -4,7 +4,7 @@
 // decisions as folded cards, steps as an index. Missing material is never invented and never shown to visitors:
 // `todo` blocks and empty fields only appear in draft mode (/book?draft), for the owner's review.
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { Block, Media } from "@/lib/book-content";
 
 /** Draft mode shows the content gaps; the public page leaves them out. */
@@ -52,7 +52,7 @@ export function MediaView({ m, controls = false }: { m: Media; controls?: boolea
     return (
       <video
         ref={ref}
-        src={m.video}
+        src={m.start ? `${m.video}#t=${m.start}` : m.video}
         poster={m.src}
         muted
         loop
@@ -69,7 +69,7 @@ export function MediaView({ m, controls = false }: { m: Media; controls?: boolea
 function Photo({ m, i }: { m: Media; i: number }) {
   const zoom = useContext(ZoomContext);
   return (
-    <figure className="paper-photo" data-wide={m.wide} style={{ rotate: `${i % 2 ? 0.4 : -0.35}deg` }}>
+    <figure className="paper-photo" data-wide={m.wide} data-i={i}>
       <span className="paper-tape" aria-hidden />
       <button className="paper-photo-zoom" onClick={() => zoom(m)} aria-label={`Enlarge: ${m.alt}`}>
         <MediaView m={m} />
@@ -185,6 +185,21 @@ function Envelope() {
   );
 }
 
+/**
+ * An even grid for n cards: no ragged last row and no empty cell. Three columns when n divides by three (six cards are
+ * 3 × 2), two when it divides by two, and otherwise the last card widens to close the row. On a narrow sheet the grid
+ * drops to two columns, then one (see `.even-grid` in book.css); the spans are worked out for each width.
+ */
+function evenGrid(n: number) {
+  const fit = (max: number) => {
+    const c = n <= max ? n : n % max === 0 ? max : max === 3 && n % 2 === 0 ? 2 : max;
+    return { c, span: n % c ? c - (n % c) + 1 : 1 };
+  };
+  const w = fit(3);
+  const m = fit(2);
+  return { "--c": w.c, "--last": w.span, "--c2": m.c, "--last2": m.span } as CSSProperties;
+}
+
 export function PanelBody({ blocks }: { blocks: Block[] }) {
   const draft = useContext(DraftContext);
   let decisionN = 0;
@@ -202,7 +217,7 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
             return <p key={i}>{b.text}</p>;
           case "facts":
             return (
-              <dl key={i} className="panel-facts">
+              <dl key={i} className="panel-facts even-grid" style={evenGrid(b.items.length)}>
                 {b.items.map((f) => (
                   <div key={f.label}>
                     <dt>{f.label}</dt>
@@ -210,6 +225,49 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
                   </div>
                 ))}
               </dl>
+            );
+          case "cards":
+            return (
+              <div key={i} className="info-cards even-grid" style={evenGrid(b.items.length)}>
+                {b.items.map((c) => (
+                  <section key={c.label} className="info-card">
+                    <span className="info-card-label">{c.label}</span>
+                    <h3>{c.title}</h3>
+                    <p>{c.text}</p>
+                  </section>
+                ))}
+              </div>
+            );
+          case "compare":
+            return (
+              <div key={i} className="compare">
+                <div className="compare-heads">
+                  {b.columns.map((c, j) => (
+                    <section key={c.label} className="compare-side" data-side={j ? "b" : "a"}>
+                      <span className="compare-label">{c.label}</span>
+                      <h3>{c.title}</h3>
+                      <p>{c.text}</p>
+                      {c.media && <Photo m={c.media} i={j} />}
+                    </section>
+                  ))}
+                </div>
+                <dl className="compare-rows">
+                  {b.rows.map((r) => (
+                    <div key={r.label}>
+                      <dt>{r.label}</dt>
+                      <dd data-side="a">
+                        <span className="compare-tag">{b.columns[0].label}</span>
+                        {r.a}
+                      </dd>
+                      <dd data-side="b">
+                        <span className="compare-tag">{b.columns[1].label}</span>
+                        {r.b}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="compare-shared">{b.shared}</p>
+              </div>
             );
           case "decision":
             return <Decision key={i} b={b} i={decisionN++} />;
@@ -252,7 +310,7 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
             return (
               <div key={i} className="feature-cards">
                 {b.items.map((f, j) => (
-                  <section key={f.feature} className="feature-card" style={{ rotate: `${j % 2 ? 0.35 : -0.3}deg` }}>
+                  <section key={f.feature} className="feature-card">
                     <h3>
                       <span>Feature</span>
                       {f.feature}

@@ -275,7 +275,8 @@ function Rider({ def, route, stopS }: { def: JourneyDef; route: Route; stopS: nu
         t.t0 = now;
         t.dur = r.reduced || d < 0.01 ? 0 : Math.min(2.2, Math.max(0.9, 0.85 + d * 0.035));
         t.stopAt = -1;
-        if (r.at >= 0) r.onDepart();
+        // an instant ride (reduced motion) arrives this same frame: the panel swaps in place, never closing for a frame
+        if (r.at >= 0 && t.dur > 0) r.onDepart();
         r.at = -1;
         if (d >= 0.01) r.dir = t.to > t.from ? 1 : -1;
       }

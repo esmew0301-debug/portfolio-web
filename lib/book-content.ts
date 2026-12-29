@@ -4,7 +4,7 @@
 // a todo with invented research, metrics or quotes.
 
 import { experience, person, tripPlanningLiveDemo } from "@/lib/content";
-import { lorealStory, magazineStory, mahjongStory, oceanStory, posseStory, tequilaStory, tripStory, veganStory } from "@/lib/book-stories";
+import { lorealStory, magazineStory, mahjongStory, oceanStory, tequilaStory, tripStory, veganStory } from "@/lib/book-stories";
 
 export const bookOwner = {
   name: "Esme Wang",
@@ -15,12 +15,29 @@ export const bookOwner = {
 };
 
 /** An image, or a video (src is then the poster frame). */
-export type Media = { src: string; alt: string; caption?: string; wide?: boolean; video?: string };
+export type Media = {
+  src: string;
+  alt: string;
+  caption?: string;
+  wide?: boolean;
+  video?: string;
+  /** Seconds into the video where its poster frame sits: playback starts there, so the poster never jumps. */
+  start?: number;
+};
 
 export type Block =
   | { kind: "lead"; text: string }
   | { kind: "text"; text: string }
   | { kind: "facts"; items: { label: string; value: string }[] }
+  /** An at-a-glance card grid: always a full, even grid (3 × 2 for six cards on a wide sheet, 2 or 1 columns when narrow). */
+  | { kind: "cards"; items: { label: string; title: string; text: string }[] }
+  /** Two starting points side by side, row by row, over what both share. */
+  | {
+      kind: "compare";
+      columns: [CompareSide, CompareSide];
+      rows: { label: string; a: string; b: string }[];
+      shared: string;
+    }
   | {
       kind: "decision";
       title: string;
@@ -52,6 +69,8 @@ export type Block =
   /** Contact: a short invitation and one card per way to get in touch. */
   | { kind: "contact"; text: string; items: { kind: "email" | "linkedin" | "github"; label: string; value: string; href: string }[] };
 
+export type CompareSide = { label: string; title: string; text: string; media?: Media };
+
 /** One stop on a project journey: the PM case study, told milestone by milestone. */
 export type Milestone = { id: string; kicker: string; title: string; blocks: Block[] };
 
@@ -75,7 +94,7 @@ export type BookPage = {
   chip: string;
   title: string;
   subtitle: string;
-  scene: "hub" | "eoe" | "eoe-journey" | "nio-journey" | "nio-preview" | "eoe-preview" | "posse-cover" | "draft";
+  scene: "hub" | "eoe" | "eoe-journey" | "nio-journey" | "nio-preview" | "eoe-preview" | "trip-cover" | "vegan-cover" | "loreal-cover" | "tequila-cover" | "magazine-cover" | "ocean-cover" | "mahjong-cover";
   /** The chapter cover a visitor lands on first: a category and one line, shown with the title. */
   cover?: { category: string; description: string };
   /** Journey pages are reached from their project page and don't get a chip of their own. */
@@ -84,7 +103,7 @@ export type BookPage = {
   parent?: string;
   /** The project journey: one milestone per stop on the road. */
   journey?: Milestone[];
-  /** Accent used by the draft scene and the UI. */
+  /** The project's colour, used by the UI. */
   accent: string;
   /** Hub: the area panels. */
   panels: Panel[];
@@ -199,24 +218,23 @@ const eoeJourney: Milestone[] = [
     kicker: "Project Overview",
     title: "End of an Era",
     blocks: [
-      { kind: "lead", text: "A legal-tech platform that guides executors through settling a loved one's estate." },
+      { kind: "lead", text: "How do you design one estate-settlement platform that works for two users with completely different levels of preparation?" },
       {
-        kind: "facts",
+        kind: "cards",
         items: [
-          { label: "Role", value: "Product Development Intern" },
-          { label: "When", value: "Feb – May 2026" },
-          { label: "Scope", value: "About one-third of the product: 20+ interconnected estate-settlement tasks and scenarios" },
-          { label: "I owned", value: "Requirements, task dependencies and workflows for six steps of Secure & Inventory Assets" },
-          { label: "Challenge", value: "Executors face legal deadlines without legal or financial training, starting either from existing records or from zero." },
-          { label: "Key decisions", value: "Two tracks in one flow · balances that lock · debts carried over · every belonging tracked" },
-          { label: "Delivered", value: "Six steps (10–15), each designed for both the Planner and No Planner scenarios, with a design system and component set" },
+          { label: "Role & Timeline", title: "Product Development Intern", text: "February – May 2026, on End of an Era: a legal-tech platform that guides executors through settling a loved one's estate." },
+          { label: "User Challenge", title: "Two very different starting points", text: "Executors face legal deadlines without legal or financial training, and start with different levels of preparation: some with records left behind, some with nothing." },
+          { label: "Product Scope", title: "About one-third of the product", text: "20+ interconnected estate-settlement tasks and scenarios, many depending on documents or decisions from another." },
+          { label: "My Responsibilities", title: "Requirements, dependencies, workflows", text: "For six steps of Secure & Inventory Assets: the requirements, how the tasks depend on each other, and the workflow through them." },
+          { label: "Key Product Decision", title: "Two starting points, one unified workflow", text: "Planner estates review, verify and update existing records. No Planner estates are guided from zero, with a clear next action for every task." },
+          { label: "What We Delivered", title: "Steps 10–15, for both scenarios", text: "Six workflow steps, each designed for the Planner and the No Planner scenario, plus a design system and component set." },
         ],
       },
-      { kind: "todo", text: "Outcome: add what shipped or the feedback received. No numbers unless you have them." },
       {
         kind: "text",
         text: "I mapped the tasks and how they depend on each other, wrote the product requirements, and designed the workflows, then reviewed prototypes every week with the founder, the engineering team and the other interns and iterated on their feedback.",
       },
+      { kind: "todo", text: "Outcome: add what shipped or the feedback received. No numbers unless you have them." },
       { kind: "todo", text: "Confirm which of the key decisions were yours and which were made with the team." },
     ],
   },
@@ -281,19 +299,19 @@ const eoeJourney: Milestone[] = [
     blocks: [
       {
         kind: "text",
-        text: "Executors arrive from two very different starting points. In a Planner estate the deceased planned ahead, so records already exist. In a No Planner estate the executor starts from zero.",
-      },
-      {
-        kind: "text",
-        text: "Either way, they face legal deadlines without legal or financial training, so every step has to make clear what is required and what to do next.",
+        text: "Mapping the tasks made one thing clear: executors arrive from two very different starting points. In a Planner estate the deceased planned ahead, so records already exist. In a No Planner estate the executor starts from zero.",
       },
       {
         kind: "list",
         items: [
-          { title: "Planner estates", text: "Records already exist: the executor should confirm or update them, not re-enter them." },
-          { title: "No Planner estates", text: "Nothing exists yet: every task needs one clear next action." },
-          { title: "Both", text: "What is required, and what comes next, must be clear at every step." },
+          { title: "Planner estates", text: "Records already exist, so the executor should review, verify and update them, never start from scratch." },
+          { title: "No Planner estates", text: "Nothing exists yet, so every task needs one clear next action." },
+          { title: "Both", text: "The same tasks, the same documents and the same dependencies between them. What differs is how much already exists." },
         ],
+      },
+      {
+        kind: "text",
+        text: "So the product question was not which user to design for, but how one set of steps could serve both: never forcing a prepared executor to start over, and never leaving an unprepared one without a next step.",
       },
       { kind: "todo", text: "Add the evidence behind this problem definition (user feedback, support tickets, stakeholder input) if you have it." },
     ],
@@ -301,18 +319,47 @@ const eoeJourney: Milestone[] = [
   {
     id: "decisions",
     kicker: "Product Strategy & Decisions",
-    title: "Why I Chose This Direction",
+    title: "One Flow, Two Starting Experiences",
     blocks: [
       {
-        kind: "decision",
-        title: "Two tracks, one flow",
-        decision: "Planner estates arrive pre-filled; No Planner estates start from zero, in the same steps.",
-        why: "Planner records arrive tagged, so the executor confirms or updates instead of re-entering. Every No Planner task has one next action.",
-        media: [
-          { src: `${E}/find-noplanner-1.webp`, alt: "No Planner: Find All Real Accounts checklist, 0 of 8 tasks", caption: "No Planner: starts at 0 of 8" },
-          { src: `${E}/realestate-planner-1.webp`, alt: "Planner: properties and vehicles imported from planning", caption: "Planner: records arrive tagged" },
+        kind: "text",
+        text: "The key decision: two different starting experiences within one shared product flow. Planner and No Planner estates go through the same steps, in the same order, with the same task dependencies. Only the starting state of each step differs.",
+      },
+      {
+        kind: "compare",
+        columns: [
+          {
+            label: "Planner",
+            title: "Review, verify, update",
+            text: "The deceased planned ahead. Records arrive from planning, so the executor confirms or updates them instead of re-entering them.",
+            media: { src: `${E}/find-planner-1.webp`, alt: "Planner: the document checklist with planning files already attached", caption: "Files arrive already attached" },
+          },
+          {
+            label: "No Planner",
+            title: "Guided from zero",
+            text: "Nothing was prepared. Every task starts empty and shows one clear next action.",
+            media: { src: `${E}/find-noplanner-1.webp`, alt: "No Planner: Find All Real Accounts checklist, 0 of 8 tasks", caption: "Starts at 0 of 8" },
+          },
+        ],
+        rows: [
+          { label: "Documents", a: "Planning files arrive already attached", b: "Eight document tasks, starting at 0 of 8" },
+          { label: "Accounts", a: "Imported from planning; the date-of-death balance is confirmed and locked", b: "No accounts or income yet: the next action is Add Account" },
+          { label: "Liabilities", a: "Debts import automatically; the credit report is pre-uploaded", b: "Pull Credit Reports, starting with nothing uploaded" },
+          { label: "Property", a: "Properties and vehicles imported with status tags", b: "Empty: the next action is Add Primary Residence" },
+        ],
+        shared: "Shared by both: the same steps 10–15, the same task dependencies, and one design system and component set.",
+      },
+      {
+        kind: "list",
+        items: [
+          { title: "The problem behind it", text: "Executors start with different levels of preparation, but face the same 20+ interconnected tasks under the same legal deadlines." },
+          { title: "Why one flow, not two", text: "The tasks and their dependencies are the same whatever the starting point. One flow means each step, and what it depends on, is defined once and holds for both scenarios." },
+          { title: "Task dependencies", text: "Because both scenarios share the steps, a dependency (a document a later task needs, a balance a valuation relies on) works the same way in both." },
+          { title: "Existing records vs. zero", text: "Planner records arrive tagged, ready to confirm or update. No Planner tasks start empty, each with its next action." },
+          { title: "What changed in the product", text: "Every step from 10 to 15 was designed in both versions, side by side, so one product carries both starting experiences." },
         ],
       },
+      { kind: "section", kicker: "Supporting decisions", title: "What each step needed" },
       {
         kind: "decision",
         title: "Balances that lock",
@@ -607,31 +654,11 @@ export const bookPages: BookPage[] = [
     journey: eoeJourney,
   },
   {
-    id: "posse",
-    chip: "Posse.io",
-    title: "Posse.io",
-    subtitle: "Product discovery for two consumer web products",
-    scene: "posse-cover",
-    accent: "#B5654A",
-    panels: [],
-    cover: {
-      category: "Internship · Product discovery",
-      description: "Product discovery for two consumer web products: a tequila brand site and a local magazine platform.",
-    },
-    story: posseStory,
-    summary: {
-      role: "Product Manager Intern",
-      when: "Apr – Jun 2026",
-      text: "Product discovery for two consumer-facing web products: a tequila brand website and a local magazine platform.",
-      links: [],
-    },
-  },
-  {
     id: "trip",
     chip: "AI Trip Planning",
     title: "AI Trip Planning",
     subtitle: "Multi-stop trips from what drivers want to do",
-    scene: "draft",
+    scene: "trip-cover",
     accent: "#6E8A9E",
     panels: [],
     cover: {
@@ -649,7 +676,7 @@ export const bookPages: BookPage[] = [
     chip: "Vegan Kitchen",
     title: "Vegan Kitchen",
     subtitle: "An ordering app, refined over two rounds of testing",
-    scene: "draft",
+    scene: "vegan-cover",
     accent: "#7F9467",
     panels: [],
     cover: {
@@ -668,7 +695,7 @@ export const bookPages: BookPage[] = [
     chip: "L'Oréal",
     title: "L'Oréal Brandstorm 2025",
     subtitle: "Research, strategy and packaging for a product concept",
-    scene: "draft",
+    scene: "loreal-cover",
     accent: "#A9705E",
     panels: [],
     cover: {
@@ -690,7 +717,7 @@ export const bookPages: BookPage[] = [
     chip: "Tequila Website",
     title: "Leucadia 1875 Tequila",
     subtitle: "A brand website for desktop and mobile",
-    scene: "draft",
+    scene: "tequila-cover",
     accent: "#8C7A55",
     panels: [],
     cover: {
@@ -709,7 +736,7 @@ export const bookPages: BookPage[] = [
     chip: "Magazine Website",
     title: "Leucadia Magazine",
     subtitle: "A redesign for readers and local businesses",
-    scene: "draft",
+    scene: "magazine-cover",
     accent: "#3F6F8C",
     panels: [],
     cover: {
@@ -729,7 +756,7 @@ export const bookPages: BookPage[] = [
     chip: "Ocean Dive",
     title: "Ocean Dive",
     subtitle: "A pixel-art ocean quiz game",
-    scene: "draft",
+    scene: "ocean-cover",
     accent: "#3E7FA0",
     panels: [],
     cover: {
@@ -747,7 +774,7 @@ export const bookPages: BookPage[] = [
     chip: "Mahjong Together",
     title: "Mahjong Together",
     subtitle: "From spectators to participants",
-    scene: "draft",
+    scene: "mahjong-cover",
     accent: "#4F7A5A",
     panels: [],
     cover: {

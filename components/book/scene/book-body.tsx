@@ -346,6 +346,7 @@ export const BookBody = forwardRef<BookHandle>(function BookBody(_, ref) {
     const leafB = new THREE.MeshLambertMaterial({ color: "#ffffff" });
     const leafEdge = new THREE.MeshLambertMaterial({ color: "#E9DFCB" });
     const slab = leafSlab(LEAF_SEG);
+    if (typeof location !== "undefined" && location.search.includes("perf")) Object.assign(window, { __bookMats: { groundL, groundR, leafA, leafB } });
     return { cloth, coverTop, edges, endpaper, groundL, groundR, leafA, leafB, leafEdge, slab };
   }, []);
 

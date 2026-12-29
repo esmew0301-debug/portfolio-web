@@ -6,8 +6,6 @@ export const RIBBON_COLORS: Record<string, string[]> = {
   nio: ["#C4262E", "#E3A92B", "#9E2A2B", "#F2C65A"],
   // Los Angeles: Hollywood lights, warm yellow, gold and a little orange
   "end-of-an-era": ["#F2C14E", "#E5A23A", "#F7DC8F", "#E07B3C"],
-  // San Diego: the Pacific, ocean blue, turquoise and light blue
-  posse: ["#2F7FB5", "#3DB5C2", "#9BD2E6", "#5C9FD3"],
   // road trip: blue, highway yellow, a little orange
   trip: ["#3E6FB0", "#F2C230", "#E8873A", "#86AEDC"],
   // fresh greens, warm orange and cream

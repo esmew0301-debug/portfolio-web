@@ -265,6 +265,7 @@ function TiltShift() {
     if (!c) return void gl.render(scene, camera);
     gl.setRenderTarget(c.scene);
     gl.render(scene, camera);
+    if (VALIDATE) logDrawn(scene);
     c.h.render(gl, c.a, c.scene, 0, false);
     c.v.render(gl, c.b, c.a, 0, false);
     c.out.render(gl, null as unknown as THREE.WebGLRenderTarget, c.b, 0, false);
@@ -513,6 +514,35 @@ function warmOne(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Came
   return true;
 }
 
+/** ?validate: what was actually drawn this frame, per page: pieces whose hinge stands (world up), and which. */
+function logDrawn(scene: THREE.Scene) {
+  const w = window as unknown as { __bookDrawLog?: unknown[] };
+  if (!w.__bookDrawLog || w.__bookDrawLog.length > 20000) return;
+  const shown = (o: THREE.Object3D) => {
+    for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) return false;
+    return true;
+  };
+  const out: [number, number, string[]][] = [];
+  slotRoots.forEach((root, i) => {
+    let up = 0;
+    const names: string[] = [];
+    root.traverse((o) => {
+      if (o.name !== "hinge" || !shown(o)) return;
+      const e = o.matrixWorld.elements;
+      if (Math.abs(e[5]) / Math.hypot(e[4], e[5], e[6]) > 0.5) {
+        up++;
+        if (names.length < 4) {
+          const pop = o.parent?.parent?.parent;
+          names.push(`${pop?.userData.piece ?? ""}@${(pop?.userData.at ?? []).join(",")}`);
+        }
+      }
+    });
+    out.push([i, up, names]);
+  });
+  void scene;
+  w.__bookDrawLog.push([+performance.now().toFixed(1), out]);
+}
+
 /** Textures already sent to the GPU (weak: a texture freed by the print cache simply drops out). */
 const uploaded = new WeakSet<THREE.Texture>();
 
@@ -546,6 +576,8 @@ function Book({
     if (!VALIDATE) return;
     Object.assign(window, {
       __bookCamTrail: [] as [number, number, number][],
+      __bookTurnLog: [] as unknown[],
+      __bookDrawLog: [] as unknown[],
       /** Checks the page on screen against the scene standard; see validate.ts. */
       __bookValidate: async (o: { trail?: boolean } = {}) => {
         const { validateWorld } = await import("./validate");
@@ -565,7 +597,7 @@ function Book({
     });
   }, [pages, r3f]);
   const ctl = useRef({ shown: page, openT0: -1, opened: false, turn: null as Turn | null, instantFrames: 0, cover: 0 });
-  const cam = useRef({ target: new THREE.Vector3(4.6, 0.6, 0.4), dist: 34, pitch: 0.95, yaw: -0.26, init: false });
+  const cam = useRef({ target: new THREE.Vector3(4.6, 0.6, 0.4), dist: 34, pitch: 0.95, yaw: -0.26, init: false, v: { target: new THREE.Vector3(), dist: 0, pitch: 0, yaw: 0 }, g: null as null | { target: THREE.Vector3; dist: number; pitch: number; yaw: number } });
   const { camera, size, gl, scene } = useThree();
 
   // journeys: the shared rider state, the fold-out and its unfold progress
@@ -827,10 +859,17 @@ function Book({
             book.current?.setLeaf(Math.PI, -1);
             book.current?.setGround("L", b.L);
           }
+          // uploaded now, not on the leaf's first frame
+          gl.initTexture(b.L);
+          gl.initTexture(b.R);
+          gl.initTexture(a.L);
+          gl.initTexture(a.R);
           setMounted([tr.from, tr.to]);
         }
+        // the leaf only moves once the next spread is really there: committed, built and awake (React commits the
+        // mount a frame or so later; turning before that showed a blank leaf over the old page, then a pop)
         const from = slots.current.get(tr.from), to = slots.current.get(tr.to);
-        if (from && to && to !== from) {
+        if (!waiting && mounted.includes(tr.to) && from && to && to !== from && !to.dormant && (built.current.has(tr.to) || t > 8)) {
           from.onLeaf = tr.dir === 1 ? "R" : "L";
           to.onLeaf = tr.dir === 1 ? "L" : "R";
           to.open = 0;
@@ -991,11 +1030,42 @@ function Book({
       k.pitch = want.pitch;
       k.yaw = want.yaw;
       k.init = true;
-    } else {
+      k.g = null;
+    } else if (reduced) {
       k.target.lerp(want.target, f);
       k.dist += (want.dist - k.dist) * f;
       k.pitch += (want.pitch - k.pitch) * f;
       k.yaw += (want.yaw - k.yaw) * f;
+      k.g = null;
+    } else {
+      // a critically damped spring: every move eases in from rest and settles without overshoot (plain exponential
+      // smoothing starts at full speed the moment the target changes, which reads as a jolt). w ~ 1.7x the old rate
+      // keeps the same overall settling time.
+      const w = rate * 1.7;
+      const v = k.v;
+      // the spring chases a softened goal, not the goal itself: a new goal (a panel opening, a new page) then starts
+      // the camera at zero acceleration instead of its hardest pull on the very first frame
+      const g = (k.g ??= { target: k.target.clone(), dist: k.dist, pitch: k.pitch, yaw: k.yaw });
+      const wg = w * 2.2;
+      const n = Math.max(1, Math.ceil(dt / (0.5 / wg)));
+      const h = dt / n;
+      const a = 1 - Math.exp(-wg * h);
+      for (let s = 0; s < n; s++) {
+        g.target.lerp(want.target, a);
+        g.dist += (want.dist - g.dist) * a;
+        g.pitch += (want.pitch - g.pitch) * a;
+        g.yaw += (want.yaw - g.yaw) * a;
+        v.target.x += (w * w * (g.target.x - k.target.x) - 2 * w * v.target.x) * h;
+        v.target.y += (w * w * (g.target.y - k.target.y) - 2 * w * v.target.y) * h;
+        v.target.z += (w * w * (g.target.z - k.target.z) - 2 * w * v.target.z) * h;
+        v.dist += (w * w * (g.dist - k.dist) - 2 * w * v.dist) * h;
+        v.pitch += (w * w * (g.pitch - k.pitch) - 2 * w * v.pitch) * h;
+        v.yaw += (w * w * (g.yaw - k.yaw) - 2 * w * v.yaw) * h;
+        k.target.addScaledVector(v.target, h);
+        k.dist += v.dist * h;
+        k.pitch += v.pitch * h;
+        k.yaw += v.yaw * h;
+      }
     }
     camera.position.set(
       k.target.x + Math.sin(k.yaw) * Math.cos(k.pitch) * k.dist,
@@ -1006,6 +1076,31 @@ function Book({
     if (VALIDATE) {
       const w = window as unknown as { __bookCamTrail?: [number, number, number][] };
       if (w.__bookCamTrail && w.__bookCamTrail.length < 20000) w.__bookCamTrail.push([camera.position.x, camera.position.y, camera.position.z]);
+      // the turn, frame by frame: leaf progress, each mounted spread's opening, and how many of its pieces stand
+      const tl = (window as unknown as { __bookTurnLog?: unknown[] }).__bookTurnLog;
+      if (tl && tl.length < 20000) {
+        const spreads: [number, number, number, number, string | null, boolean, number, boolean, number][] = [];
+        slots.current.forEach((x, i) => {
+          const root = slotRoots.get(i);
+          let up = 0, all = 0, drawnUp = 0;
+          // drawn standing: the hinge's world up axis as last rendered, for pieces that would be drawn
+          const shown = (o: THREE.Object3D) => {
+            for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) return false;
+            return true;
+          };
+          let high = 0;
+          root?.traverse((o) => {
+            if ((o as THREE.Mesh).isMesh && shown(o) && o.matrixWorld.elements[13] > SURF + 0.6) high++;
+            if (o.name !== "hinge") return;
+            all++;
+            if (Math.abs(o.rotation.x) < 1.2) up++;
+            const e = o.matrixWorld.elements;
+            if (shown(o) && Math.abs(e[5]) / Math.hypot(e[4], e[5], e[6]) > 0.5) drawnUp++;
+          });
+          spreads.push([i, +x.open.toFixed(3), up, all, x.onLeaf, x.dormant, drawnUp, !!root && shown(root), high]);
+        });
+        tl.push([+now.toFixed(3), c.shown, +performance.now().toFixed(1), c.turn ? c.turn.stage : "", c.turn ? +c.turn.leaf.p.toFixed(3) : -1, spreads]);
+      }
     }
 
     /* ---- labels: project each landmark's anchor onto its HTML marker ---- */

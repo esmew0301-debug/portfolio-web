@@ -7,109 +7,6 @@
 
 import type { Milestone } from "./book-content";
 
-/* ------------------------------------------------------------------ Posse.io ------------------------------------ */
-// Experiment page (app/experiment) + the facts Esme confirmed. The two products have their own pages in the book, so
-// no product media is repeated here.
-
-export const posseStory: Milestone[] = [
-  {
-    id: "overview",
-    kicker: "Project Overview",
-    title: "Product Discovery for Two Web Products",
-    blocks: [
-      {
-        kind: "facts",
-        items: [
-          { label: "Role", value: "Product Manager Intern" },
-          { label: "When", value: "Apr – Jun 2026" },
-          { label: "Products", value: "Leucadia 1875 tequila website · Leucadia Magazine platform" },
-          { label: "Platforms", value: "Desktop and mobile" },
-        ],
-      },
-      {
-        kind: "lead",
-        text: "I ran product discovery for two consumer-facing web products: a brand website for the company's tequila and a platform for its local magazine.",
-      },
-      {
-        kind: "text",
-        text: "Competitor research and stakeholder feedback shaped the requirements and feature plan, and a responsive design system kept both products consistent across desktop and mobile.",
-      },
-    ],
-  },
-  {
-    id: "context",
-    kicker: "Background & Context",
-    title: "Two Products, Two Audiences",
-    blocks: [
-      {
-        kind: "list",
-        items: [
-          { title: "Leucadia 1875", text: "An organic tequila with three expressions that needed a luxury brand website." },
-          {
-            title: "Leucadia Magazine",
-            text: "A local magazine serving two groups: readers browsing local stories, and local businesses that want to be featured.",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "discovery",
-    kicker: "Research & Discovery",
-    title: "Learning the Market and the Businesses",
-    blocks: [
-      {
-        kind: "list",
-        items: [
-          { title: "Competitor research", text: "Comparable luxury brand sites for the tequila, and comparable local magazines for the magazine." },
-          { title: "20+ local businesses interviewed" },
-          { title: "Consumer insights" },
-          { title: "Registration information", text: "Reviewed as part of discovery." },
-        ],
-      },
-      { kind: "todo", text: "What the business interviews revealed, and which product they informed." },
-    ],
-  },
-  {
-    id: "execution",
-    kicker: "Execution & Collaboration",
-    title: "From Requirements to Prototypes",
-    blocks: [
-      {
-        kind: "steps",
-        items: [
-          { n: "01", title: "Requirements and feature plan", text: "Shaped by the competitor research and stakeholder feedback." },
-          { n: "02", title: "User flows", text: "Mapped from the requirements." },
-          { n: "03", title: "Prototypes", text: "Built from the flows, for desktop and mobile." },
-          { n: "04", title: "Feasibility-driven revisions", text: "The plan and prototypes were revised for what could actually be built." },
-          { n: "05", title: "Responsive design system", text: "One system kept both products consistent on every screen." },
-        ],
-      },
-      { kind: "todo", text: "One example of a feasibility-driven revision: what changed, and why." },
-    ],
-  },
-  {
-    id: "outcome",
-    kicker: "Final Product & Outcome",
-    title: "What Came Out of It",
-    blocks: [
-      {
-        kind: "list",
-        items: [
-          {
-            title: "Leucadia 1875 tequila website",
-            text: "An image-led brand site for desktop and mobile. It has its own page in this book: Tequila Website.",
-          },
-          {
-            title: "Leucadia Magazine redesign",
-            text: "Four clear sections, a browsable archive and a guided submission path for businesses. Its own page: Magazine Website.",
-          },
-        ],
-      },
-    ],
-  },
-];
-
 /* ---------------------------------------------------------------- Magazine Website -------------------------------- */
 // app/work/leucadia-magazine/page.tsx, its screenshots, the user-flow sketch, and the process Esme confirmed.
 // A design project: there is no live site, and none is linked.
@@ -138,6 +35,7 @@ export const magazineStory: Milestone[] = [
           {
             src: `${L}/walkthrough-poster.jpg`,
             video: "/videos/magazine_walkthrough.mp4",
+            start: 2,
             alt: "A walkthrough of the redesigned Leucadia Magazine website",
             wide: true,
           },
@@ -146,9 +44,9 @@ export const magazineStory: Milestone[] = [
     ],
   },
   {
-    id: "context",
-    kicker: "Background & Context",
-    title: "The Site Before",
+    id: "problem",
+    kicker: "Problem & Research",
+    title: "A Cluttered Site, Two Unmet Needs",
     blocks: [
       {
         kind: "text",
@@ -157,19 +55,13 @@ export const magazineStory: Milestone[] = [
       {
         kind: "media",
         items: [
-          { src: `${L}/old-home.webp`, alt: "The old Leucadia Magazine homepage", caption: "Before: the homepage" },
+          { src: "/images/book/leucadia/old-home.webp", alt: "The old Leucadia Magazine homepage", caption: "Before: the homepage" },
           { src: `${L}/old-contact.webp`, alt: "The old contact page: name, email, phone and comment", caption: "Before: the only way in for a business" },
-          { src: `${L}/old-photos.webp`, alt: "The old Photos page: magazine spreads in a long list", caption: "Before: Photos" },
+          { src: "/images/book/leucadia/old-photos.webp", alt: "The old Photos page: magazine spreads in a long list", caption: "Before: Photos" },
           { src: `${L}/old-technology.webp`, alt: "The old Our Technology page", caption: "Before: Technology" },
         ],
       },
-    ],
-  },
-  {
-    id: "discovery",
-    kicker: "Research & Discovery",
-    title: "Analysing the Existing Site",
-    blocks: [
+      { kind: "section", kicker: "Research", title: "How we looked" },
       {
         kind: "list",
         items: [
@@ -179,13 +71,7 @@ export const magazineStory: Milestone[] = [
         ],
       },
       { kind: "todo", text: "Who was interviewed (readers, businesses or both), how many, and one thing they said." },
-    ],
-  },
-  {
-    id: "insights",
-    kicker: "Insights & Problem Definition",
-    title: "Two Distinct Needs, One Platform",
-    blocks: [
+      { kind: "section", kicker: "Insight", title: "Two needs, one platform" },
       {
         kind: "list",
         items: [
@@ -207,8 +93,8 @@ export const magazineStory: Milestone[] = [
         decision: "Four clear sections (About, Archive, Submit, Contact) and a browsable editorial archive.",
         why: "The old site gave readers no clear way to browse.",
         media: [
-          { src: `${L}/new-home.webp`, alt: "The redesigned homepage with the editorial mission", caption: "About: what the magazine is" },
-          { src: `${L}/new-archive.webp`, alt: "The editorial archive", caption: "Archive: every issue in one place" },
+          { src: "/images/book/leucadia/new-home.webp", alt: "The redesigned homepage with the editorial mission", caption: "About: what the magazine is" },
+          { src: "/images/book/leucadia/new-archive.webp", alt: "The editorial archive", caption: "Archive: every issue in one place" },
         ],
       },
       {
@@ -217,9 +103,9 @@ export const magazineStory: Milestone[] = [
         decision: "A guided three-step flow for businesses: enter the details, check a preview, submit.",
         why: "Businesses had nowhere to submit beyond a generic contact form. Contact stays, for questions only.",
         media: [
-          { src: `${L}/new-submit.webp`, alt: "Submit Your Business: name, category and location", caption: "1 · Enter the details" },
-          { src: `${L}/new-preview.webp`, alt: "Submission preview of a business entry", caption: "2 · Check the preview" },
-          { src: `${L}/new-confirm.webp`, alt: "Confirmation that the business has been submitted for editorial review", caption: "3 · Submitted for review" },
+          { src: "/images/book/leucadia/new-submit.webp", alt: "Submit Your Business: name, category and location", caption: "1 · Enter the details" },
+          { src: "/images/book/leucadia/new-preview.webp", alt: "Submission preview of a business entry", caption: "2 · Check the preview" },
+          { src: "/images/book/leucadia/new-confirm.webp", alt: "Confirmation that the business has been submitted for editorial review", caption: "3 · Submitted for review" },
         ],
       },
       { kind: "todo", text: "Alternatives considered for the submission path, and any trade-off." },
@@ -265,13 +151,13 @@ export const magazineStory: Milestone[] = [
             feature: "Four clear sections",
             problem: "A cluttered site with no clear way to browse.",
             solution: "About, Archive, Submit and Contact: one job each.",
-            media: { src: `${L}/new-home.webp`, alt: "The redesigned homepage" },
+            media: { src: "/images/book/leucadia/new-home.webp", alt: "The redesigned homepage" },
           },
           {
             feature: "Three-step submission",
             problem: "Businesses had only a generic contact form.",
             solution: "Enter the details, check a preview, submit for editorial review.",
-            media: { src: `${L}/new-preview.webp`, alt: "Submission preview" },
+            media: { src: "/images/book/leucadia/new-preview.webp", alt: "Submission preview" },
           },
           {
             feature: "Contact, for questions",
@@ -341,9 +227,9 @@ export const veganStory: Milestone[] = [
     ],
   },
   {
-    id: "discovery",
-    kicker: "Research & Discovery",
-    title: "Four Think-Aloud Sessions",
+    id: "research",
+    kicker: "Research & Insights",
+    title: "Four Think-Aloud Sessions, Four Problems",
     blocks: [
       {
         kind: "text",
@@ -358,13 +244,7 @@ export const veganStory: Milestone[] = [
           { title: "Opening · staff", text: "Reviews availability and restocks before customers order.", meta: "“We want a clear entry for customers or workers.”" },
         ],
       },
-    ],
-  },
-  {
-    id: "insights",
-    kicker: "Insights & Problem Definition",
-    title: "Every Task Finished, Four Problems",
-    blocks: [
+      { kind: "section", kicker: "What we found", title: "Every task finished, four problems" },
       {
         kind: "list",
         items: [
@@ -498,26 +378,19 @@ export const lorealStory: Milestone[] = [
       },
       {
         kind: "media",
-        items: [{ src: `${O}/cover.jpg`, alt: "The I Come foundation and the I Go cleansing oil side by side", wide: true }],
+        items: [{ src: "/images/book/loreal/cover.webp", alt: "The I Come foundation and the I Go cleansing oil side by side", wide: true }],
       },
     ],
   },
   {
-    id: "context",
-    kicker: "Background & Context",
-    title: "A Foundation for Men",
+    id: "research",
+    kicker: "Brief, Research & Insight",
+    title: "A Foundation for Men: Who, and What Stops Them",
     blocks: [
       {
         kind: "text",
         text: "The brief asked for a foundation for men. Before deciding what to make, we needed to know who would use it and what stops them today.",
       },
-    ],
-  },
-  {
-    id: "discovery",
-    kicker: "Research & Discovery",
-    title: "Survey, Interviews and the Market",
-    blocks: [
       {
         kind: "text",
         text: "A bilingual survey (208 respondents across 3+ countries; not every question was answered by everyone), user interviews, and a competitor scan.",
@@ -539,17 +412,11 @@ export const lorealStory: Milestone[] = [
         kind: "media",
         items: [
           { src: `${O}/brands.webp`, alt: "Analysis of L'Oréal's men's brands: Men Expert, Biotherm Homme and Garnier Men", caption: "L'Oréal's own men's lines" },
-          { src: `${O}/competitors-others.webp`, alt: "Luxury foundations compared, including Chanel", caption: "Luxury foundations" },
+          { src: "/images/book/loreal/competitors-others.webp", alt: "Luxury foundations compared, including Chanel", caption: "Luxury foundations" },
           { src: `${O}/outline-portrait.webp`, alt: "Client portrait: a male student or young professional, 18–30, new to makeup", caption: "The persona" },
         ],
       },
-    ],
-  },
-  {
-    id: "insights",
-    kicker: "Insights & Problem Definition",
-    title: "A Natural Look, Little Knowledge",
-    blocks: [
+      { kind: "section", kicker: "What it meant", title: "A natural look, little knowledge" },
       {
         kind: "list",
         items: [
@@ -678,21 +545,14 @@ export const tequilaStory: Milestone[] = [
     ],
   },
   {
-    id: "context",
-    kicker: "Background & Context",
-    title: "The Brief",
+    id: "brief",
+    kicker: "Brief & Research",
+    title: "A Luxury Site, Designed Solo",
     blocks: [
       {
         kind: "text",
         text: "At Posse.io, my manager asked me to design a luxury website for the company's tequila brand. I designed desktop and mobile on my own.",
       },
-    ],
-  },
-  {
-    id: "discovery",
-    kicker: "Research & Discovery",
-    title: "Competitors and Positioning",
-    blocks: [
       {
         kind: "text",
         text: "I studied comparable luxury sites and the brand's positioning before designing.",
@@ -855,7 +715,7 @@ export const tripStory: Milestone[] = [
           {
             feature: "A plan you can read at a glance",
             solution: "Every stop with its arrival time, how long you'll stay and the drive between, next to the route on the map, then Start Route.",
-            media: { src: `${P}/card-interior.jpg`, alt: "The trip plan on a car's centre screen at night" },
+            media: { src: "/images/book/trip-planning/card-interior.webp", alt: "The trip plan on a car's centre screen at night" },
           },
           {
             feature: "What still needs checking",
@@ -895,6 +755,21 @@ export const oceanStory: Milestone[] = [
     ],
   },
   {
+    id: "roles",
+    kicker: "Who Plays",
+    title: "Two Roles: Host and Players",
+    blocks: [
+      {
+        kind: "list",
+        items: [
+          { title: "Host", text: "Presents the results and reveals the final ranking once every team has finished." },
+          { title: "Players", text: "Join a group with a name; anyone in the group can press Start Game." },
+        ],
+      },
+      { kind: "media", items: [{ src: "/images/ocean-dive/home.webp", alt: "Ocean Dive start screen: choose Host or Player", caption: "The first choice: Host or Player" }] },
+    ],
+  },
+  {
     id: "design",
     kicker: "Game Design",
     title: "How It Plays",
@@ -911,10 +786,7 @@ export const oceanStory: Milestone[] = [
       },
       {
         kind: "media",
-        items: [
-          { src: "/images/ocean-dive/home.webp", alt: "Ocean Dive start screen: choose Host or Player" },
-          { src: "/images/ocean-dive/how-to-play.webp", alt: "Ocean Dive how-to-play rules" },
-        ],
+        items: [{ src: "/images/ocean-dive/how-to-play.webp", alt: "Ocean Dive how-to-play rules", caption: "The rules, in the game" }],
       },
     ],
   },
@@ -972,8 +844,8 @@ export const mahjongStory: Milestone[] = [
     ],
   },
   {
-    id: "discovery",
-    kicker: "Research & Discovery",
+    id: "research",
+    kicker: "Research & Insight",
     title: "Understanding the Barriers",
     blocks: [
       {
@@ -995,13 +867,7 @@ export const mahjongStory: Milestone[] = [
       },
       { kind: "text", text: "Limitation: a small, self-selected sample recruited mainly through personal networks." },
       { kind: "todo", text: "What your competitive-space research covered (which products) and what it showed." },
-    ],
-  },
-  {
-    id: "insights",
-    kicker: "Insights & Problem Definition",
-    title: "Finding a Game ≠ Participating",
-    blocks: [
+      { kind: "section", kicker: "What it meant", title: "Finding a game ≠ participating" },
       {
         kind: "text",
         text: "Worry about slowing others down (48%) was nearly as common as rule confusion (57%). Newcomers need rules, but also a safe way to take part, and other people to answer them.",

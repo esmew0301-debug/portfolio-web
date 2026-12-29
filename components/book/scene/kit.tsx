@@ -584,7 +584,7 @@ export function folios(g: Ground, left: string, right: string, color = "rgba(41,
 /* ------------------------------------------------------------------ idle motion ------------------------------------- */
 
 let reducedMotion: boolean | null = null;
-const prefersReduced = () => {
+export const prefersReduced = () => {
   if (reducedMotion === null) reducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   return reducedMotion;
 };

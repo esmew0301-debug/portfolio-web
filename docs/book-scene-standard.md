@@ -21,12 +21,15 @@ Everything that stands up is a **piece**: a `<Pop>` from `scene/pieces.tsx`. The
 - **Rise timing.** This is automatic too: tall pieces near the gutter rise later (`lo`), so the closing leaf never catches them.
 - **Animation goes inside the piece,** under its hinge: `Sway`, `Swell`, `Drift`, `Spin` (`scene/kit.tsx`). Animations must keep the foot on the paper. `Swell` scales up from the base, and `Drift` moves sideways only.
 - **Things that fly** (birds) are not hinged. Mark the group `userData={{ free: "…" }}` and hide it whenever the page is not fully open, as `Birds` does.
+- **Things that travel** (traffic, fish) use `Travel` from `worlds/craft.tsx`: a free object on a loop that only shows on a fully open page. Never hinge a moving car: it would cross its own hinge.
+- **Where the hinge goes.** A deep piece that folds forward (its back would pass the back edge) must be hinged at its **front** edge (`pivotZ` = its front z), or everything in front of the hinge folds under the paper. A piece that folds back is hinged at its back edge. Don't lift a piece with `Pop y`; offset inside the Pop instead.
+- **Cover pieces are hidden while the spread is nearly closed** (`COVERED`), so nothing shows through the closing leaf.
 
 ### Pop props used by the validator
 
 | Prop | Meaning |
 |---|---|
-| `name` | A stable id used in reports, e.g. `posse-sealion`. Without one, the first card's key and position are used |
+| `name` | A stable id used in reports, e.g. `vegan-chef`. Without one, the first card's key and position are used |
 | `focal` | The world's main subject. It must be unobstructed and in frame from the cover camera |
 | `float` | Deliberately raised off the paper (a hanging sign). Suppresses the floating warning |
 | `allow` | Names of pieces it may touch (wildcards with a trailing `*`, e.g. `nio-gw-*`), such as wall segments joining at towers |
@@ -37,7 +40,9 @@ Everything that stands up is a **piece**: a `<Pop>` from `scene/pieces.tsx`. The
 - **Gutter and crease bands.** Keep a 0.85 band each side of the gutter clear of fill, and 0.35 each side of a fold-out crease. The journey engine's fill already does this.
 - **Back and front edges.** Feet stay within z ±5.95. Overhang beyond the paper is allowed up to 0.3, as a warning.
 - **No overlaps.** Two pieces may not intersect unless listed in `allow`. For scattered fill, use `declutter(items, solids, { gap })` (or `fillReach` in a journey def). It drops items that collide with each other, with solids, or with the margins.
-- **Backdrops in rows.** Parallel flats sharing a plane flicker (z-fighting). `Flat` adds a fixed 4 mm depth step by position. Rows of the same kind (like Posse's wave runs) should also be staggered in depth.
+- **Backdrops in rows.** Parallel flats sharing a plane flicker (z-fighting). `Flat` adds a fixed 4 mm depth step by position. Rows of the same kind (like the ocean's swell strips) should also be staggered in depth.
+- **Repeated small details are ink, not cards.** `p.rect`/`p.circle`/`p.poly` each paint a blurred shadow, a clip and a lip; hundreds of them make a print the GPU takes 40 ms to rasterize, a stall on the turn. Bottles on a shelf, tiles and dots use `inkRect`/`inkDot` (`worlds/craft.tsx`).
+- **Text spacing is in scene units** (`p.text(..., { spacing: 0.02 })`), not pixels.
 - **Each world is its own.** Do not reuse another world's houses, trees, roads or ground layout. Build its pieces in its own file (`worlds/<name>.tsx`) and export only what other worlds genuinely share, such as `OpenSign`.
 
 ## What the validator checks
@@ -62,7 +67,7 @@ Measure on a production build: `next build`, then `next start -p 3001`.
 
 ```
 node tools/book_validate.mjs                  # every page
-node tools/book_validate.mjs --pages posse    # one page (ids from the URL hash)
+node tools/book_validate.mjs --pages vegan    # one page (ids from the URL hash)
 node tools/book_validate.mjs --update 1       # accept the current shots as the new baseline
 ```
 

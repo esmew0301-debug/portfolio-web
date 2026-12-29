@@ -36,7 +36,8 @@ export const NIO_COVER_VIEW: CoverView = {
   target: [0.6, 1.5, -0.6], dist: 25, pitch: 0.5, yaw: -0.05,
   portrait: { target: [3.2, 2.6, -0.6], dist: 21, pitch: 0.42, yaw: -0.08 },
 };
-export const NIO_COVER_ANCHORS: Record<string, [number, number, number]> = { open: [6.2, 1.6, 2.9] };
+// `summary`: where the camera closes in when the case study opens (the Pearl Tower), as on every other chapter.
+export const NIO_COVER_ANCHORS: Record<string, [number, number, number]> = { open: [6.2, 1.6, 2.9], summary: [4.2, 3.0, -1.6] };
 
 export function paintNioCover() {
   return makeGround(811, N.paper, (g: Ground) => {
@@ -123,7 +124,8 @@ export const LA_COVER_VIEW: CoverView = {
   target: [0.2, 1.6, -0.9], dist: 25, pitch: 0.46, yaw: 0.04,
   portrait: { target: [0.4, 0.4, 0.2], dist: 44, pitch: 0.44, yaw: 0.02 },
 };
-export const LA_COVER_ANCHORS: Record<string, [number, number, number]> = { open: [6.4, 1.6, 3.0] };
+// `summary`: the camera closes in on the theatre when the case study opens.
+export const LA_COVER_ANCHORS: Record<string, [number, number, number]> = { open: [6.4, 1.6, 3.0], summary: [4.4, 2.6, -2.4] };
 
 const STAR: Pt[] = Array.from({ length: 10 }, (_, i) => {
   const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;

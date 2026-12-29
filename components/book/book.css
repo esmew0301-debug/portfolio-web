@@ -359,7 +359,9 @@ html.has-custom-cursor:has(.book-root) a {
   container: sheet / inline-size;
   flex: 1;
   overflow-y: auto;
-  padding: 26px 28px 28px;
+  --sheet-pt: 26px;
+  --sheet-px: 28px;
+  padding: var(--sheet-pt) var(--sheet-px) 28px;
   background: var(--paper) var(--fibre);
   border: 1px solid var(--edge);
   border-radius: 3px;
@@ -514,14 +516,15 @@ html.has-custom-cursor:has(.book-root) a {
 /* A long case study's jump bar: sticks to the top of the sheet while it scrolls. */
 .section-nav {
   position: sticky;
-  top: -26px;
+  /* sticks flush with the sheet's top edge, whatever the sheet's padding */
+  top: calc(-1 * var(--sheet-pt));
   z-index: 2;
   display: flex;
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  margin: 0 -28px 14px;
-  padding: 8px 28px;
+  margin: 0 calc(-1 * var(--sheet-px)) 14px;
+  padding: 8px var(--sheet-px);
   background: var(--paper) var(--fibre);
   border-bottom: 1px dashed var(--edge);
 }
@@ -761,20 +764,21 @@ html.has-custom-cursor:has(.book-root) a {
   line-height: 1.45;
 }
 
-/* photographs taped to the sheet */
+/* photographs taped to the sheet. The paper frame is drawn on the picture itself (padding + shadow on the img or
+   video), so it always fits the picture exactly: no letterbox bars, whatever its shape. */
 .paper-photos {
   display: grid;
-  /* two even columns; a lone or odd last photo takes the whole row, so no row is ragged */
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 6px;
+  gap: 18px 14px;
+  margin-top: 10px;
+  align-items: start;
+  justify-items: center;
+}
+.paper-photos[data-n="1"] {
+  grid-template-columns: minmax(0, 1fr);
 }
 .paper-photos > .paper-photo:last-child:nth-child(odd) {
   grid-column: 1 / -1;
-}
-/* side-by-side screens share one frame shape, the screenshot fitted inside it, upright */
-.paper-photos > .paper-photo:not([data-wide="true"]):not(:last-child:nth-child(odd)) :is(img, video) {
-  aspect-ratio: 16 / 10;
 }
 @container sheet (max-width: 380px) {
   .paper-photos {
@@ -782,25 +786,74 @@ html.has-custom-cursor:has(.book-root) a {
   }
 }
 .paper-photo {
+  --photo-h: 400px;
   position: relative;
   margin: 0;
-  padding: 6px 6px 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+.paper-photo[data-wide="true"],
+.paper-photos[data-n="1"] > .paper-photo {
+  grid-column: 1 / -1;
+  --photo-h: min(560px, 66vh);
+}
+.paper-photo :is(img, video),
+.gallery-frame :is(img, video) {
+  display: block;
+  box-sizing: content-box;
+  width: auto;
+  height: auto;
+  max-width: calc(100% - 12px);
+  max-height: var(--photo-h);
+  margin-inline: auto;
+  padding: 6px;
   background: #fffdf8;
   box-shadow: var(--shadow);
 }
-.paper-photo[data-wide="true"] {
-  grid-column: 1 / -1;
-}
-.paper-photo img {
-  display: block;
+/* a cropped recording has no intrinsic width of its own: its figure and button take the row's width */
+.paper-photo:has(.media-crop),
+.paper-photo:has(.media-crop) .paper-photo-zoom {
   width: 100%;
-  height: auto;
-  max-height: 340px;
-  object-fit: contain;
-  background: #f1ece2;
+}
+/* a recording shown cropped to its subject: the frame is drawn on the crop box, the recording scaled inside it */
+.media-crop {
+  position: relative;
+  display: block;
+  box-sizing: content-box;
+  width: min(calc(100% - 12px), calc(var(--photo-h) * var(--ar)));
+  margin-inline: auto;
+  overflow: hidden;
+  border: 6px solid #fffdf8;
+  background: #000;
+  box-shadow: var(--shadow);
+}
+.paper-photo .media-crop :is(img, video) {
+  position: absolute;
+  left: calc(var(--cx) / var(--cw) * -100%);
+  top: calc(var(--cy) / var(--ch) * -100%);
+  width: calc(100% / var(--cw));
+  height: calc(100% / var(--ch));
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.media-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px 2px;
+  font: 600 10.5px/1.4 ui-sans-serif, system-ui, sans-serif;
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fbf6ea;
+  background: var(--tag-bg, #6b5f50);
+  border-radius: 2px;
 }
 .paper-photo figcaption {
-  margin-top: 6px;
+  text-align: center;
+  margin-top: 8px;
   font-size: 12.5px;
   font-style: italic;
   color: var(--ink-2);
@@ -890,12 +943,9 @@ html.has-custom-cursor:has(.book-root) a {
     }
   }
   .panel-sheet {
-    padding: 20px 18px 22px;
-  }
-  .section-nav {
-    top: -20px;
-    margin: 0 -18px 14px;
-    padding: 8px 18px;
+    --sheet-pt: 20px;
+    --sheet-px: 18px;
+    padding: var(--sheet-pt) var(--sheet-px) 22px;
   }
   .panel-title {
     font-size: 24px;
@@ -1155,7 +1205,9 @@ html.has-custom-cursor:has(.book-root) a {
     width: min(960px, 56vw);
   }
   .panel-sheet {
-    padding: 34px 44px 40px;
+    --sheet-pt: 34px;
+    --sheet-px: 44px;
+    padding: var(--sheet-pt) var(--sheet-px) 40px;
   }
   .panel-title {
     font-size: 34px;
@@ -1167,28 +1219,26 @@ html.has-custom-cursor:has(.book-root) a {
   .paper-photos {
     gap: 20px;
   }
-  .paper-photo img,
-  .paper-photo video {
-    max-height: 560px;
+  .paper-photo {
+    --photo-h: 460px;
+  }
+  .paper-photo[data-wide="true"],
+  .paper-photos[data-n="1"] > .paper-photo {
+    --photo-h: min(640px, 70vh);
   }
 }
 .paper-photo-zoom {
   position: relative;
   display: block;
-  width: 100%;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
   padding: 0;
   border: 0;
   background: none;
   cursor: zoom-in;
 }
-.paper-photo video {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 340px;
-  object-fit: contain;
-  background: #f1ece2;
-}
+
 .paper-photo-hint {
   position: absolute;
   right: 8px;
@@ -1846,4 +1896,136 @@ html.has-custom-cursor:has(.book-root) a {
     display: inline;
     margin-right: 6px;
   }
+}
+
+/* ---- swipeable rows of screens ---- */
+.gallery {
+  margin-top: 14px;
+  min-width: 0;
+}
+.gallery-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.gallery-head .panel-subhead {
+  margin: 0;
+}
+.gallery-head p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.gallery-ctrl {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font: 600 13px/1 ui-sans-serif, system-ui, sans-serif;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.gallery-ctrl .paper-btn {
+  min-width: 34px;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+}
+.gallery-ctrl .paper-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.gallery-track {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  padding: 6px 2px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(84, 46, 22, 0.35) transparent;
+}
+.gallery-track:focus-visible {
+  outline: 2px solid var(--accent, #bd8065);
+  outline-offset: 2px;
+}
+.gallery-slide {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  scroll-snap-align: start;
+}
+.gallery-frame {
+  --photo-h: min(600px, 66vh);
+}
+.gallery-slide figcaption {
+  width: 0;
+  min-width: 100%;
+  margin-top: 8px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.35;
+  font-style: italic;
+  color: var(--ink-2);
+}
+/* desktop screens and document pages: one to a view */
+.gallery:is([data-device="desktop"], [data-device="doc"]) .gallery-slide {
+  width: 100%;
+}
+.gallery:is([data-device="desktop"], [data-device="doc"]) .gallery-track {
+  align-items: flex-start;
+  overflow-y: hidden;
+  transition: height 0.3s ease;
+}
+.gallery[data-device="doc"] .gallery-frame {
+  --photo-h: min(1000px, 115vh);
+}
+/* phone screens: one height for the whole row, several to a view; the row runs to the sheet's edges */
+.gallery[data-device="mobile"] .gallery-track {
+  margin-inline: calc(-1 * var(--sheet-px));
+  padding-inline: var(--sheet-px);
+  scroll-padding-inline: var(--sheet-px);
+}
+.gallery[data-device="mobile"] .gallery-frame :is(img, video) {
+  height: min(640px, 72vh);
+  max-height: none;
+  max-width: none;
+}
+@container sheet (max-width: 520px) {
+  .gallery[data-device="mobile"] .gallery-frame :is(img, video) {
+    height: auto;
+    width: 74cqw;
+  }
+  .gallery-head {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---- one workflow step, problem first ---- */
+.stepcase {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--edge);
+}
+.stepcase header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.stepcase-n {
+  flex: none;
+  font: 700 12px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9b4e36;
+}
+.stepcase h4 {
+  margin: 0;
+  font: 600 20px/1.2 var(--font-book), Georgia, serif;
 }

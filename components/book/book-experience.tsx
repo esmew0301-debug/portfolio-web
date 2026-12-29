@@ -8,7 +8,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { EOE_SPREAD_STOPS, bookOwner, bookPages, type BookPage, type Panel } from "@/lib/book-content";
+import { bookOwner, bookPages, type BookPage, type Panel } from "@/lib/book-content";
 import type { Phase } from "./scene/book-scene";
 import { FONTS, warmCanvasFonts } from "./scene/paper";
 import { DraftContext, Lightbox, PanelBody, ZoomContext } from "./panel";
@@ -46,10 +46,6 @@ function markersFor(pages: BookPage[], i: number): { id: string; label: string; 
   if (page.scene === "hub") return page.panels.map((p) => ({ id: p.id, label: p.label ?? p.title }));
   // chapter covers carry their own paper sign and bookmark
   if (page.cover) return [];
-  if (page.scene === "eoe") {
-    const j = pages[journeyFor(pages, i)]?.journey ?? [];
-    return Object.entries(EOE_SPREAD_STOPS).map(([id, k]) => ({ id, label: j[k]?.kicker ?? id, n: k + 1 }));
-  }
   return [];
 }
 
@@ -96,7 +92,7 @@ export function BookExperience({ serif }: { serif: string }) {
     setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     const [rawId, hashStop] = decodeURIComponent(location.hash.slice(1)).split("/");
     // NIO's journey became a scrolling case study on its chapter: old links to it land on the chapter
-    const hashId = rawId === "nio-journey" ? "nio" : rawId;
+    const hashId = rawId === "nio-journey" ? "nio" : rawId === "end-of-an-era-journey" ? "end-of-an-era" : rawId;
     const deep = pages.findIndex((p) => p.id === hashId);
     if (deep > 0) {
       setPage(deep);
@@ -241,10 +237,9 @@ export function BookExperience({ serif }: { serif: string }) {
       // on a chapter cover, every part of the scene opens the chapter
       if (current.cover && !current.journey) return openChapter();
       if (current.journey && /^m\d+$/.test(id)) return ride(Number(id.slice(1)));
-      if (current.scene === "eoe" && id in EOE_SPREAD_STOPS) return enterJourney(shown, EOE_SPREAD_STOPS[id]);
       setSelected(id);
     },
-    [current, enterJourney, openChapter, ride, shown],
+    [current, openChapter, ride],
   );
 
   // a journey reached from its project page goes back to it; a project's own journey goes back to the contents
@@ -663,7 +658,7 @@ function DraftSummary({ page }: { page: BookPage }) {
   if (page.story)
     return (
       <>
-        {page.sectionNav && <SectionNav items={page.story.map((m) => ({ id: m.id, label: m.nav ?? m.kicker }))} />}
+        <SectionNav items={page.story.map((m) => ({ id: m.id, label: m.nav ?? NAV[m.kicker] ?? m.kicker }))} />
         <PanelBody
           blocks={[
             ...page.story.flatMap((m) => [{ kind: "section" as const, kicker: m.kicker, title: m.title, id: m.id, bare: m.bare }, ...m.blocks]),
@@ -684,6 +679,26 @@ function DraftSummary({ page }: { page: BookPage }) {
     />
   );
 }
+
+/** Short jump-bar names for the section kickers the case studies share. */
+const NAV: Record<string, string> = {
+  "Project Overview": "Overview",
+  "Background & Context": "Context",
+  "Brief & Research": "Brief",
+  "Brief, Research & Insight": "Research",
+  "Problem & Research": "Problem",
+  "Research & Insight": "Research",
+  "Research & Insights": "Research",
+  "Product Strategy & Decisions": "Decisions",
+  "Execution & Collaboration": "Execution",
+  "Execution & Iteration": "Execution",
+  "Flows & Interaction Design": "Flows",
+  "Prototype & Testing": "Testing",
+  "Final Product & Outcome": "Outcome",
+  "Final Product": "Outcome",
+  "Who Plays": "Who Plays",
+  "Game Design": "How It Plays",
+};
 
 /** A jump bar over a long case study: one button per section, the one being read marked. Sticks to the top of the sheet. */
 function SectionNav({ items }: { items: { id: string; label: string }[] }) {

@@ -4,7 +4,7 @@
 // decisions as folded cards, steps as an index. Missing material is never invented and never shown to visitors:
 // `todo` blocks and empty fields only appear in draft mode (/?draft), for the owner's review.
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { Block, Media } from "@/lib/book-content";
 
 /** Draft mode shows the content gaps; the public page leaves them out. */
@@ -69,16 +69,169 @@ export function MediaView({ m, controls = false }: { m: Media; controls?: boolea
 function Photo({ m, i }: { m: Media; i: number }) {
   const zoom = useContext(ZoomContext);
   return (
-    <figure className="paper-photo" data-wide={m.wide} data-i={i}>
+    <figure className="paper-photo" data-wide={m.wide} data-video={!!m.video} data-i={i}>
       <span className="paper-tape" aria-hidden />
       <button className="paper-photo-zoom" onClick={() => zoom(m)} aria-label={`Enlarge: ${m.alt}`}>
-        <MediaView m={m} />
+        {m.crop ? (
+          <span
+            className="media-crop"
+            style={
+              {
+                aspectRatio: `${m.crop.w * m.crop.pw} / ${m.crop.h * m.crop.ph}`,
+                "--ar": (m.crop.w * m.crop.pw) / (m.crop.h * m.crop.ph),
+                "--cx": m.crop.x,
+                "--cy": m.crop.y,
+                "--cw": m.crop.w,
+                "--ch": m.crop.h,
+              } as CSSProperties
+            }
+          >
+            <MediaView m={m} />
+          </span>
+        ) : (
+          <MediaView m={m} />
+        )}
         <span className="paper-photo-hint" aria-hidden>
           Enlarge ⤢
         </span>
       </button>
-      {m.caption && <figcaption>{m.caption}</figcaption>}
+      {(m.caption || m.tag) && (
+        <figcaption>
+          {m.tag && <span className="media-tag">{m.tag}</span>}
+          {m.caption}
+        </figcaption>
+      )}
     </figure>
+  );
+}
+
+/**
+ * A swipeable row of screens. Every frame fits its screen (no letterboxing); phone screens share one height so a row
+ * reads evenly. Arrows step one view at a time; the counter follows the scroll.
+ */
+function Gallery({ b }: { b: Extract<Block, { kind: "gallery" }> }) {
+  const zoom = useContext(ZoomContext);
+  const track = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const [ends, setEnds] = useState<[boolean, boolean]>([true, b.items.length < 2]);
+  const one = b.device !== "mobile";
+  const sync = useCallback(() => {
+    const t = track.current;
+    if (!t) return;
+    const kids = [...t.children] as HTMLElement[];
+    // the slide whose left edge is nearest the track's
+    let k = 0;
+    kids.forEach((c, j) => {
+      if (Math.abs(c.offsetLeft - kids[0].offsetLeft - t.scrollLeft) < Math.abs(kids[k].offsetLeft - kids[0].offsetLeft - t.scrollLeft)) k = j;
+    });
+    const end = t.scrollLeft + t.clientWidth >= t.scrollWidth - 2;
+    if (end && !one) k = kids.length - 1;
+    setAt(k);
+    setEnds([t.scrollLeft <= 2, end]);
+    // one screen to a view: the row is as tall as the screen in view, so a short screen leaves no gap under it
+    if (one && kids[k]) t.style.height = `${kids[k].offsetHeight + 18}px`;
+  }, [one]);
+  useEffect(() => {
+    const t = track.current;
+    if (!t) return;
+    const ro = new ResizeObserver(() => sync());
+    for (const c of t.children) ro.observe(c);
+    return () => ro.disconnect();
+  }, [sync]);
+  const step = (d: number) => {
+    const t = track.current;
+    if (!t) return;
+    const kids = [...t.children] as HTMLElement[];
+    const target = kids[Math.min(kids.length - 1, Math.max(0, at + d))];
+    if (target) t.scrollTo({ left: target.offsetLeft - kids[0].offsetLeft, behavior: "smooth" });
+  };
+  return (
+    <section className="gallery" data-device={b.device}>
+      {(b.title || b.items.length > 1) && (
+        <header className="gallery-head">
+          <div>
+            {b.title && <h4 className="panel-subhead">{b.title}</h4>}
+            {b.note && <p>{b.note}</p>}
+          </div>
+          {b.items.length > 1 && (
+            <div className="gallery-ctrl">
+              <span aria-live="polite">
+                {at + 1} / {b.items.length}
+              </span>
+              <button className="paper-btn paper-btn-sm" onClick={() => step(-1)} disabled={ends[0]} aria-label="Previous screen">
+                ‹
+              </button>
+              <button className="paper-btn paper-btn-sm" onClick={() => step(1)} disabled={ends[1]} aria-label="Next screen">
+                ›
+              </button>
+            </div>
+          )}
+        </header>
+      )}
+      <div className="gallery-track" ref={track} onScroll={sync} tabIndex={0} aria-label={b.title ?? "Screens"}>
+        {b.items.map((m) => (
+          <figure key={m.src + (m.video ?? "")} className="gallery-slide">
+            <button className="gallery-frame paper-photo-zoom" onClick={() => zoom(m)} aria-label={`Enlarge: ${m.alt}`}>
+              <MediaView m={m} />
+              <span className="paper-photo-hint" aria-hidden>
+                Enlarge ⤢
+              </span>
+            </button>
+            {(m.caption || m.tag) && (
+              <figcaption>
+                {m.tag && <span className="media-tag">{m.tag}</span>}
+                {m.caption}
+              </figcaption>
+            )}
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** One workflow step: the problem and the decision first, then the screens that show it. */
+function StepCase({ b }: { b: Extract<Block, { kind: "stepcase" }> }) {
+  return (
+    <section className="stepcase">
+      <header>
+        <span className="stepcase-n">{b.n}</span>
+        <h4>{b.title}</h4>
+      </header>
+      <dl className="pm-story">
+        <div>
+          <dt>Problem</dt>
+          <dd>{b.problem}</dd>
+        </div>
+        <div data-key>
+          <dt>Decision</dt>
+          <dd>{b.decision}</dd>
+        </div>
+        {b.why && (
+          <div>
+            <dt>Why</dt>
+            <dd>{b.why}</dd>
+          </div>
+        )}
+        {b.how && (
+          <div>
+            <dt>How it works</dt>
+            <dd>
+              <ul>
+                {b.how.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )}
+      </dl>
+      <div className="paper-photos" data-n={b.media.length}>
+        {b.media.map((m, j) => (
+          <Photo key={m.src} m={m} i={j} />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -98,7 +251,7 @@ export function Lightbox({ m, onClose }: { m: Media; onClose: () => void }) {
 }
 
 function Decision({ b, i }: { b: Extract<Block, { kind: "decision" }>; i: number }) {
-  const [open, setOpen] = useState(i === 0);
+  const [open, setOpen] = useState(true);
   const draft = useContext(DraftContext);
   return (
     <section className="fold-card" data-open={open}>
@@ -134,7 +287,7 @@ function Decision({ b, i }: { b: Extract<Block, { kind: "decision" }>; i: number
             )}
           </dl>
           {b.media && (
-            <div className="paper-photos">
+            <div className="paper-photos" data-n={b.media.length}>
               {b.media.map((m, j) => (
                 <Photo key={m.src} m={m} i={j} />
               ))}
@@ -286,9 +439,13 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
                 ))}
               </ol>
             );
+          case "gallery":
+            return <Gallery key={i} b={b} />;
+          case "stepcase":
+            return <StepCase key={i} b={b} />;
           case "media":
             return (
-              <div key={i} className="paper-photos">
+              <div key={i} className="paper-photos" data-n={b.items.length}>
                 {b.items.map((m, j) => (
                   <Photo key={m.src} m={m} i={j} />
                 ))}

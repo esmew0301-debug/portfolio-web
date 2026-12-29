@@ -30,8 +30,8 @@ Everything those sources already answer is now in the book (`lib/book-content.ts
 - [x] **Cover labels** (2026-12-29): the top-left tag says what the project is (type · what it is · where); the cover
   card gives the role or category and one sentence on what the work did. Trip and Ocean Dive are personal projects.
 - [x] **Milestone counts** (2026-12-28): simple projects 3–4, medium 4–5, full 5–6. Thin milestones were merged, never
-  padded: Magazine 5, Vegan 6, L'Oréal 5, Tequila 5, Trip 4, Ocean 3, Mahjong 6, NIO 6 sections. End of an Era keeps 7, one per
-  landmark of its 3D journey.
+  padded: Magazine 5, Vegan 6, L'Oréal 5, Tequila 5, Trip 4, Ocean 3, Mahjong 6, NIO 6 sections. End of an Era has 9 sections in
+  one scroll (2026-12-29).
 - [x] **Mahjong images**:
   - Copied unchanged into `public/images/mahjong/writeup/`.
   - Now used in the Mahjong story.
@@ -43,16 +43,21 @@ Everything those sources already answer is now in the book (`lib/book-content.ts
 
 ## End of an Era
 
-Now in the book:
-- 20+ tasks and scenarios, about one-third of the product.
-- Requirements and dependencies.
-- Weekly prototype reviews with the founder, engineering and interns, and iteration on their feedback.
+Rewritten 2026-12-29 as one scrolling PM case study (`lib/eoe-case.ts`): Overview → Problem → Planners vs. Non-Planners
+→ Decisions → Rationale → Execution (steps 10–15, each problem → decision → two screens) → Results → Design →
+Full Gallery (all 55 screens, grouped by step, tagged Planner / Non-Planner). The 3D journey was retired; the chapter
+opens like every other one. Role and responsibilities are Esme's own account (2026-12-29): core member of the product
+and design team; requirements with the founder and engineers; weekly progress meetings and reporting; business →
+product requirements; mind maps and user flows; Planner and Non-Planner journeys; execution; interface design support.
+Gallery captions describe only what each screen visibly shows. "Non-Planner" is used in prose; the design files say
+"No Planner".
 
 Still missing:
-- [ ] Context: what the product looked like before your work, and what triggered this part of it.
-- [ ] Decisions: which key decisions were yours and which were made with the team.
-- [ ] Decisions: the alternatives you considered, and the trade-off behind each choice.
-- [ ] Execution: who owned the design system and component set, and one example of a change that came out of a weekly review.
+- [ ] Context: what triggered this part of the product (launch plan, user feedback, roadmap).
+- [ ] Evidence behind the Planner / Non-Planner split (interviews, founder input, support questions).
+- [ ] Decisions: which were yours and which were made with the founder or team; alternatives and trade-offs.
+- [ ] Execution: one example of something that changed after a weekly review.
+- [ ] Design: who owned the design system and component set.
 - [ ] Outcome: what shipped or the feedback received. No numbers unless they're real.
 - [ ] Outcome: what you learned, and what you'd do next.
 
@@ -133,3 +138,14 @@ The book uses the live site and video only: the Host/Player roles and the how-to
 These were converted to webp from `reference/` and from screenshots of the live sites:
 - `public/images/trip-planning/`: `live-five-stops.webp`, `wireframes-car.webp`, `wireframes-phone.webp`.
 - `public/images/ocean-dive/`: `home.webp`, `how-to-play.webp` (screenshots of the live game).
+- `public/images/leucadia-tequila/scene-1-poster.jpg` … `scene-3-poster.jpg` (2026-12-29): the first frame of each
+  desktop recording (`tequila_scene1..3.mp4`), used as its poster in the book.
+
+## Media presentation (2026-12-29)
+
+- Every frame fits its picture: the paper border is drawn on the image or video itself, so there is no letterboxing.
+- Phone screens (Tequila) sit in swipeable rows at one shared height, tagged "Mobile website".
+- Dense documents (L'Oréal product outline and competitor analysis) show one page at a time at the sheet's full width.
+- The Tequila laptop recording is framed to the laptop (the recording's own black margins are cropped by the frame,
+  not by editing the file); the full recording opens in the large viewer.
+- End of an Era: 2 screens per step in the case study; all 55 in the Full Product Gallery.

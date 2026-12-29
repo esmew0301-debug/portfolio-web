@@ -408,26 +408,28 @@ export const lorealStory: Milestone[] = [
         kind: "text",
         text: "Competitor scan: of five luxury brands, four sell skincare foundations, all marketed to women. None pairs a foundation with a cleansing oil.",
       },
-      {
-        kind: "media",
-        items: [
-          { src: `${O}/brands.webp`, alt: "Analysis of L'Oréal's men's brands: Men Expert, Biotherm Homme and Garnier Men", caption: "L'Oréal's own men's lines" },
-          { src: "/images/book/loreal/competitors-others.webp", alt: "Luxury foundations compared, including Chanel", caption: "Luxury foundations" },
-          { src: `${O}/outline-portrait.webp`, alt: "Client portrait: a male student or young professional, 18–30, new to makeup", caption: "The persona" },
-        ],
-      },
       { kind: "section", kicker: "What it meant", title: "A natural look, little knowledge" },
       {
         kind: "list",
         items: [
+          { title: "Audience", text: "A male student or young professional, 18–30, likely oily skin, new to makeup, who wants something convenient, long-lasting and natural-looking." },
           { title: "Need", text: "A natural look (46%, the top foundation feature)." },
           { title: "Barrier", text: "Little makeup knowledge (53% of non-users)." },
-          { title: "Direction", text: "A simple first routine: one product to apply, one to remove." },
+          { title: "Competitor gap", text: "Four of five luxury brands sell skincare foundations, all marketed to women; none pairs a foundation with a cleansing oil." },
+          { title: "Opportunity", text: "A simple first routine: one product to apply, one to remove." },
         ],
       },
       {
-        kind: "text",
-        text: "The persona: a male student or young professional, 18–30, likely oily skin, new to makeup, who wants something convenient, long-lasting and natural-looking.",
+        kind: "gallery",
+        device: "doc",
+        title: "The research behind it",
+        note: "One page at a time, at full width. Enlarge any page to read the fine print.",
+        items: [
+          { src: `${O}/outline-portrait.webp`, alt: "Product outline: the client portrait, a male student or young professional, 18–30, new to makeup", tag: "Product outline", caption: "The client portrait: who the product is for, their traits and their needs" },
+          { src: `${O}/brands.webp`, alt: "Analysis of L'Oréal's men's brands: Men Expert, Biotherm Homme and Garnier Men", tag: "Competitor analysis", caption: "L'Oréal's own men's lines: positioning, R&D and price" },
+          { src: `${O}/competitors-estee.webp`, alt: "Luxury foundations compared: Estée Lauder product pages and ingredients", tag: "Competitor analysis", caption: "Luxury foundations: product pages and ingredient lists" },
+          { src: `${O}/competitors-others.webp`, alt: "Luxury foundations compared, including Chanel, Dior, YSL and Givenchy", tag: "Competitor analysis", caption: "More luxury foundations: skincare foundations, all marketed to women" },
+        ],
       },
     ],
   },
@@ -538,7 +540,10 @@ export const tequilaStory: Milestone[] = [
             src: `${T}/card-poster.jpg`,
             video: "/videos/tequila_laptop_showcase.mp4",
             alt: "Scrolling through the Leucadia 1875 website on a laptop",
+            caption: "The desktop site on a laptop",
             wide: true,
+            // the recording's empty black margins are framed out; the laptop fills the frame
+            crop: { x: 0.095, y: 0.195, w: 0.81, h: 0.615, pw: 1920, ph: 1572 },
           },
         ],
       },
@@ -569,10 +574,16 @@ export const tequilaStory: Milestone[] = [
         kind: "decision",
         title: "Image-led, one shopping experience",
         decision: "Each expression gets its own visual identity; the shopping experience stays the same on every page.",
-        media: [
-          { src: `${T}/m35.webp`, alt: "Blanco product hero" },
-          { src: `${T}/m36.webp`, alt: "Reposado product hero" },
-          { src: `${T}/m37.webp`, alt: "Añejo product hero" },
+      },
+      {
+        kind: "gallery",
+        device: "mobile",
+        title: "Three identities, one layout",
+        note: "The top of each mobile product page.",
+        items: [
+          { src: `${T}/m35.webp`, alt: "Blanco product hero on mobile", tag: "Mobile website", caption: "Blanco" },
+          { src: `${T}/m36.webp`, alt: "Reposado product hero on mobile", tag: "Mobile website", caption: "Reposado" },
+          { src: `${T}/m37.webp`, alt: "Añejo product hero on mobile", tag: "Mobile website", caption: "Añejo" },
         ],
       },
       {
@@ -589,11 +600,17 @@ export const tequilaStory: Milestone[] = [
     title: "From Story to Add to Bag",
     blocks: [
       {
-        kind: "steps",
+        kind: "text",
+        text: "Each desktop product page runs the same path: from the product story, through serving ideas, to size, price and Add to Bag.",
+      },
+      {
+        kind: "gallery",
+        device: "desktop",
+        title: "Desktop, one product per recording",
         items: [
-          { n: "1", title: "Blanco", text: "From the product story (double distillation, ocean-blue agave) through serving ideas, to size, price and Add to Bag." },
-          { n: "2", title: "Añejo", text: "Two years in bourbon barrels: the story, the pairings, then delivery options and Add to Bag." },
-          { n: "3", title: "Reposado", text: "Oak, vanilla and smoke: the story, how to enjoy it, the purchase page and the other two expressions." },
+          { src: `${T}/scene-1-poster.jpg`, video: "/videos/tequila_scene1.mp4", alt: "Blanco on desktop: product story to Add to Bag", tag: "Desktop website", caption: "Blanco: from the product story (double distillation, ocean-blue agave) through serving ideas, to size, price and Add to Bag" },
+          { src: `${T}/scene-2-poster.jpg`, video: "/videos/tequila_scene2.mp4", alt: "Añejo on desktop: product story to Add to Bag", tag: "Desktop website", caption: "Añejo: two years in bourbon barrels: the story, the pairings, then delivery options and Add to Bag" },
+          { src: `${T}/scene-3-poster.jpg`, video: "/videos/tequila_scene3.mp4", alt: "Reposado on desktop: product story to purchase", tag: "Desktop website", caption: "Reposado: oak, vanilla and smoke: the story, how to enjoy it, the purchase page and the other two expressions" },
         ],
       },
     ],
@@ -608,11 +625,16 @@ export const tequilaStory: Milestone[] = [
         text: "On mobile the products are also gathered into one homepage scroll: the collection, the gift set, accessories and the newsletter.",
       },
       {
-        kind: "media",
+        kind: "gallery",
+        device: "mobile",
+        title: "The mobile homepage, top to bottom",
         items: [
-          { src: `${T}/m29.webp`, alt: "Mobile homepage hero: a close-up of the Leucadia bottle" },
-          { src: `${T}/m31.webp`, alt: "All three expressions on the beach" },
-          { src: `${T}/m32.webp`, alt: "Gift set: pick three, get 20% off" },
+          { src: `${T}/m29.webp`, alt: "Mobile homepage hero: a close-up of the Leucadia bottle", tag: "Mobile website", caption: "Hero" },
+          { src: `${T}/m30.webp`, alt: "The hero hands off to the collection", tag: "Mobile website", caption: "Into the collection" },
+          { src: `${T}/m31.webp`, alt: "All three expressions on the beach", tag: "Mobile website", caption: "The three expressions" },
+          { src: `${T}/m32.webp`, alt: "Gift set: pick three, get 20% off", tag: "Mobile website", caption: "Gift set" },
+          { src: `${T}/m33.webp`, alt: "Accessories carousel", tag: "Mobile website", caption: "Accessories" },
+          { src: `${T}/m34.webp`, alt: "Newsletter sign-up, menus and social links", tag: "Mobile website", caption: "Newsletter and footer" },
         ],
       },
     ],
@@ -746,9 +768,19 @@ export const oceanStory: Milestone[] = [
       },
       { kind: "lead", text: "The Coastal Knowledge Dive: groups race to answer ocean questions, and every right answer takes their submarine deeper." },
       {
+        kind: "bullets",
+        heading: "How a game works",
+        items: [
+          "One person hosts; everyone else joins a group as a Player, with a name.",
+          "Anyone in the group presses Start: seven questions, 30 seconds each.",
+          "The faster a right answer, the deeper the sub dives (+30 m, +20 m or +10 m); a wrong answer costs nothing.",
+          "Groups can’t see each other’s depth. The host reveals the final ranking when every team has finished.",
+        ],
+      },
+      {
         kind: "media",
         items: [
-          { src: "/images/ocean-dive/card-poster.jpg", video: "/videos/ocean_dive_card.mp4", alt: "Ocean Dive gameplay", wide: true },
+          { src: "/images/ocean-dive/card-poster.jpg", video: "/videos/ocean_dive_card.mp4", alt: "Ocean Dive gameplay", caption: "Gameplay: a right answer takes the submarine deeper", wide: true },
         ],
       },
       { kind: "todo", text: "Role, team, timeline, who it was made for, and why." },

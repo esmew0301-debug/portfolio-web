@@ -37,6 +37,9 @@ function mediaSources(ms: unknown): string[] {
   return [...new Set(out)];
 }
 
+/** A tag line breaks only between its parts: each " · " stays with the part before it, and hyphenated words hold. */
+const tagLine = (s: string) => s.replace(/ · /g, "\u00a0· ").replace(/-/g, "\u2011");
+
 /** Landmark labels for a page: id → short label. */
 function markersFor(pages: BookPage[], i: number): { id: string; label: string; n?: number }[] {
   const page = pages[i];
@@ -83,6 +86,7 @@ export function BookExperience({ serif }: { serif: string }) {
     };
   }, []);
   const wheel = useRef({ acc: 0, last: 0 });
+  const chipRow = useRef<HTMLDivElement>(null);
 
   // fonts first (the prints use them), then WebGL check, deep link and returning visitors
   useEffect(() => {
@@ -90,7 +94,9 @@ export function BookExperience({ serif }: { serif: string }) {
     // Browser-only state (reduced motion, deep link, returning visitor) can only be read after mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    const [hashId, hashStop] = decodeURIComponent(location.hash.slice(1)).split("/");
+    const [rawId, hashStop] = decodeURIComponent(location.hash.slice(1)).split("/");
+    // NIO's journey became a scrolling case study on its chapter: old links to it land on the chapter
+    const hashId = rawId === "nio-journey" ? "nio" : rawId;
     const deep = pages.findIndex((p) => p.id === hashId);
     if (deep > 0) {
       setPage(deep);
@@ -276,6 +282,16 @@ export function BookExperience({ serif }: { serif: string }) {
 
   const marks = useMemo(() => markersFor(pages, shown), [pages, shown]);
 
+  // the chip strip scrolls on narrow screens: keep the current page's chip in view (centred, no animation)
+  useEffect(() => {
+    const row = chipRow.current;
+    const el = row?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!row || !el || row.scrollWidth <= row.clientWidth) return;
+    const r = row.getBoundingClientRect();
+    const e = el.getBoundingClientRect();
+    row.scrollLeft += e.left + e.width / 2 - (r.left + r.width / 2);
+  }, [page, phase]);
+
   // on a chapter cover, fetch the first pictures of the chapter behind it while the visitor reads the cover
   useEffect(() => {
     if (turning || !current.cover || current.journey) return;
@@ -305,7 +321,7 @@ export function BookExperience({ serif }: { serif: string }) {
     }
     if (!selected) return null;
     if (current.summary && !current.panels.length) {
-      return { id: "summary", kicker: current.summary.role ?? "Project", title: current.title, blocks: [] };
+      return { id: "summary", kicker: current.summary.role ?? "Project", title: current.summary.title ?? current.title, blocks: [] };
     }
     return current.panels.find((p) => p.id === selected) ?? null;
   }, [arrived, current, journey, panelClosed, selected, turning]);
@@ -416,7 +432,7 @@ export function BookExperience({ serif }: { serif: string }) {
                   ? `The journey · stop ${milestone + 1} of ${journey.length}`
                   : headingToJourney
                     ? "Opening the journey…"
-                    : pages[page].subtitle}
+                    : tagLine(pages[page].subtitle)}
               </span>
             </div>
             {journey && (
@@ -466,7 +482,7 @@ export function BookExperience({ serif }: { serif: string }) {
               <button className="chip-arrow" onClick={() => step(-1)} disabled={visIndex <= 0} aria-label="Previous page">
                 ‹
               </button>
-              <div className="chip-row">
+              <div className="chip-row" ref={chipRow}>
                 {visible.map(({ p, i }) => (
                   <button key={p.id} className="chip" data-active={i === page} aria-current={i === page ? "page" : undefined} onClick={() => go(i)}>
                     {p.chip}
@@ -588,10 +604,10 @@ export function BookExperience({ serif }: { serif: string }) {
                 {visible.slice(1).map(({ p, i }, k) => (
                   <li key={p.id}>
                     <button onClick={() => go(i)}>
-                      <span className="panel-projects-n">{pad(k + 2)}</span>
+                      <span className="panel-projects-n">{pad(k + 1)}</span>
                       <span>
                         <strong>{p.chip}</strong>
-                        <em>{p.subtitle}</em>
+                        <em>{tagLine(p.subtitle)}</em>
                       </span>
                       <span aria-hidden>→</span>
                     </button>
@@ -646,12 +662,15 @@ function DraftSummary({ page }: { page: BookPage }) {
   // a full case study: every milestone in order, under its own heading
   if (page.story)
     return (
-      <PanelBody
-        blocks={[
-          ...page.story.flatMap((m) => [{ kind: "section" as const, kicker: m.kicker, title: m.title }, ...m.blocks]),
-          ...(s.links.length ? [{ kind: "links" as const, items: s.links }] : []),
-        ]}
-      />
+      <>
+        {page.sectionNav && <SectionNav items={page.story.map((m) => ({ id: m.id, label: m.nav ?? m.kicker }))} />}
+        <PanelBody
+          blocks={[
+            ...page.story.flatMap((m) => [{ kind: "section" as const, kicker: m.kicker, title: m.title, id: m.id, bare: m.bare }, ...m.blocks]),
+            ...(s.links.length ? [{ kind: "links" as const, items: s.links }] : []),
+          ]}
+        />
+      </>
     );
   return (
     <PanelBody
@@ -663,6 +682,47 @@ function DraftSummary({ page }: { page: BookPage }) {
         { kind: "links" as const, items: s.links },
       ]}
     />
+  );
+}
+
+/** A jump bar over a long case study: one button per section, the one being read marked. Sticks to the top of the sheet. */
+function SectionNav({ items }: { items: { id: string; label: string }[] }) {
+  const nav = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(items[0]?.id);
+  useEffect(() => {
+    const sheet = nav.current?.closest<HTMLElement>(".panel-sheet");
+    if (!sheet) return;
+    const onScroll = () => {
+      const edge = sheet.getBoundingClientRect().top + (nav.current?.offsetHeight ?? 0) + 24;
+      let id = items[0]?.id;
+      for (const it of items) {
+        const el = sheet.querySelector(`#section-${it.id}`);
+        if (el && el.getBoundingClientRect().top <= edge) id = it.id;
+      }
+      setActive(id);
+    };
+    sheet.addEventListener("scroll", onScroll, { passive: true });
+    return () => sheet.removeEventListener("scroll", onScroll);
+  }, [items]);
+  const jump = (id: string) => {
+    const el = nav.current?.closest(".panel-sheet")?.querySelector(`#section-${id}`);
+    if (!el) return;
+    // an instant jump, aligned again once the sections it lands among have been laid out: blocks off screen skip
+    // layout (content-visibility) and are measured only as they come near, which can move the target
+    const align = () => el.scrollIntoView({ block: "start" });
+    align();
+    requestAnimationFrame(() => requestAnimationFrame(align));
+    window.setTimeout(align, 150);
+    setActive(id);
+  };
+  return (
+    <nav ref={nav} className="section-nav" aria-label="Sections">
+      {items.map((it) => (
+        <button key={it.id} onClick={() => jump(it.id)} aria-current={active === it.id ? "true" : undefined}>
+          {it.label}
+        </button>
+      ))}
+    </nav>
   );
 }
 

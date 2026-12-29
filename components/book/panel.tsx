@@ -338,11 +338,60 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
               </div>
             );
           case "section":
+            if (b.bare) return <span key={i} className="panel-section-anchor" id={b.id ? `section-${b.id}` : undefined} aria-hidden />;
             return (
-              <header key={i} className="panel-section">
+              <header key={i} className="panel-section" id={b.id ? `section-${b.id}` : undefined}>
                 <span>{b.kicker}</span>
                 <h3>{b.title}</h3>
               </header>
+            );
+          case "subhead":
+            return (
+              <h4 key={i} className="panel-subhead">
+                {b.text}
+              </h4>
+            );
+          case "bullets":
+            return (
+              <section key={i} className="panel-bullets">
+                {b.heading && <h4 className="panel-subhead">{b.heading}</h4>}
+                <ul>
+                  {b.items.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </section>
+            );
+          case "pm":
+            return (
+              <dl key={i} className="pm-story">
+                <div>
+                  <dt>Business problem</dt>
+                  <dd>{b.problem}</dd>
+                </div>
+                <div data-key>
+                  <dt>My approach</dt>
+                  <dd>{b.approach}</dd>
+                </div>
+                <div>
+                  <dt>Why</dt>
+                  <dd>{b.why}</dd>
+                </div>
+                <div>
+                  <dt>Execution</dt>
+                  <dd>
+                    <ul>
+                      {b.execution.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Result</dt>
+                  <dd>{b.result}</dd>
+                </div>
+              </dl>
             );
           case "todo":
             if (!draft) return null;

@@ -23,9 +23,14 @@ Everything those sources already answer is now in the book (`lib/book-content.ts
   - Its own page (`magazine-website`), separate from Posse.io and from the Tequila website.
   - It's a design project with no live site. There is no View Website button, and the missing site is not treated as a gap.
 - [x] **Posse.io**: removed as a project (2026-12-28). Tequila and Magazine stay as independent projects; the
-  employer is still named in their role facts.
+  employer is still named in their role facts and in Experience (confirmed 2026-12-29: employer only, never a project
+  or cover label).
+- [x] **Order** (2026-12-29): internships first (NIO, End of an Era, Tequila, Magazine), then personal and student
+  projects (AI Trip Planning, Vegan Kitchen, L'Oréal, Ocean Dive, Mahjong Together).
+- [x] **Cover labels** (2026-12-29): the top-left tag says what the project is (type · what it is · where); the cover
+  card gives the role or category and one sentence on what the work did. Trip and Ocean Dive are personal projects.
 - [x] **Milestone counts** (2026-12-28): simple projects 3–4, medium 4–5, full 5–6. Thin milestones were merged, never
-  padded: Magazine 5, Vegan 6, L'Oréal 5, Tequila 5, Trip 4, Ocean 3, Mahjong 6, NIO 6. End of an Era keeps 7, one per
+  padded: Magazine 5, Vegan 6, L'Oréal 5, Tequila 5, Trip 4, Ocean 3, Mahjong 6, NIO 6 sections. End of an Era keeps 7, one per
   landmark of its 3D journey.
 - [x] **Mahjong images**:
   - Copied unchanged into `public/images/mahjong/writeup/`.
@@ -53,19 +58,20 @@ Still missing:
 
 ## NIO (under NDA)
 
-Now in the book:
-- ABOVE rollout support (questionnaires, photo reviews, score consolidation).
-- Coordination between brand and engineering.
-- Testing with 14 experts.
-- Brand Protocol work: requirements analysis, content audit, information architecture, and flows and concepts in Figma with the brand and design teams.
+Rewritten 2026-12-29 as a product-management and brand-operations case study (`lib/nio-case.ts`, used by the book
+chapter and `/work/nio`). One scrolling panel with a section jump bar; the 3D journey was retired. Esme's own account of
+the internship is the source: role, the questionnaire-and-Excel process before ABOVE, the three evaluator groups and
+role-specific questionnaires, the launch-eve issue, overseas assessments (Germany, Hungary, Singapore) and the secondary
+design support. Kept from the earlier page: Jun – Sep 2026, the brand/engineering coordination, testing with 14 brand
+experts, questionnaires, photo reviews and score consolidation.
 
-Still missing:
-- [ ] The problem each platform solved for the brand teams, within the NDA.
-- [ ] What triggered each project, and who used each platform.
-- [ ] One example of a blocker you cleared or a trade-off you negotiated between the teams.
-- [ ] What the expert testing found (themes), and what changed because of it.
-- [ ] One information gap the content audit found, and how the structure addressed it.
-- [ ] The outcome you can share (launch, adoption, feedback), and what you learned.
+Spelling: **ABOVE**, all caps (confirmed 2026-12-29). The design-support platform is written **Brand Protocol**, as on
+the earlier page (Esme's brief said "Brand Proto"): confirm the name.
+
+Still missing (draft-only notes in the chapter):
+- [ ] What each evaluator group needed from its questionnaire, and one requirement that differed (within the NDA).
+- [ ] Whether the launch went ahead on the planned date; any feedback from the first assessment round.
+- [ ] The outcome you can share (adoption, feedback, what changed for the brand team), and what you learned.
 
 ## Magazine Website (Leucadia Magazine)
 
@@ -92,7 +98,7 @@ Still missing:
 
 There is no case-study page. The book uses the live demo, the card text and the car and phone flow wireframes in `reference/trip-planning`.
 
-- [ ] Role, team, timeline and context (course, internship or personal).
+- [ ] Role, team and timeline. (Context: personal project, confirmed 2026-12-29.)
 - [ ] What research or observation led to the concept.
 - [ ] Why the main interactions work the way they do (decisions and trade-offs), and any testing.
 
@@ -100,7 +106,7 @@ There is no case-study page. The book uses the live demo, the card text and the 
 
 The book uses the live site and video only: the Host/Player roles and the how-to-play rules. No research or outcomes are claimed.
 
-- [ ] Role, team, timeline, who it was made for, and why.
+- [ ] Role, team, timeline, who it was made for, and why. (Context: personal project, confirmed 2026-12-29.)
 
 ## Mahjong Together
 

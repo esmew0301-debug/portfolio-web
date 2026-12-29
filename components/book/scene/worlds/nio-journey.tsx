@@ -774,7 +774,7 @@ export function Tiananmen() {
         at={[x + 2.75, z + 2.05]}
         spec={signSpec(
           "nio-title",
-          ["NIO", "Brand Management Intern", "UX focus · Jun – Sep 2026"],
+          ["NIO", "Brand Management Intern", "Jun – Sep 2026"],
           {
             w: 2.4,
             h: 0.95,
@@ -1800,6 +1800,8 @@ function Car({ motion }: CharacterProps) {
   return <ElectricCar motion={motion} />;
 }
 
+// Not registered since 2026-12-29: the NIO chapter became a scrolling case study (lib/nio-case.ts). The landmarks above
+// are still used by the NIO cover (previews.tsx) and the End of an Era journey; this definition is kept for reference.
 export const NIO_JOURNEY: JourneyDef = {
   key: "nio",
   seed: 88,

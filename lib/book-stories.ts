@@ -634,7 +634,7 @@ export const tripStory: Milestone[] = [
       {
         kind: "facts",
         items: [
-          { label: "Type", value: "Concept · automotive UX · mobile app" },
+          { label: "Type", value: "Personal project · concept · automotive UX · mobile app" },
           { label: "Surfaces", value: "In-car display and a phone companion" },
           { label: "Status", value: "Live interactive demo (simulated voice, no AI model connected)" },
         ],
@@ -654,7 +654,7 @@ export const tripStory: Milestone[] = [
           },
         ],
       },
-      { kind: "todo", text: "Role, team, timeline and context (course, internship or personal project)." },
+      { kind: "todo", text: "Role, team and timeline." },
     ],
   },
   {
@@ -740,7 +740,7 @@ export const oceanStory: Milestone[] = [
       {
         kind: "facts",
         items: [
-          { label: "Type", value: "Pixel-art group quiz game, live on the web" },
+          { label: "Type", value: "Personal project · pixel-art group quiz game, live on the web" },
           { label: "Roles", value: "Host presents the results · Players join a group" },
         ],
       },

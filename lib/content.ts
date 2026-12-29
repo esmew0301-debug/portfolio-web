@@ -130,13 +130,13 @@ export type WorkItem = {
 export const selectedWork: WorkItem[] = [
   {
     label: "NIO",
-    title: "Brand Management Intern (UX Design Focus)",
+    title: "Brand Management Intern",
     description:
-      "User flows, wireframes and UI concepts for NIO's internal software platform, with content audits across brand ecosystems.",
+      "Stakeholder alignment, configuration, testing and launch readiness for ABOVE, NIO's internal brand assessment platform.",
     image: "/images/nio/cover-v4.jpg", // reference/nio/cover-logo-wall.png (2026-10-22)
     alt: "The NIO logo painted on a corrugated metal wall",
     href: "/work/nio",
-    tags: ["Internship", "UI/UX", "Information Architecture"],
+    tags: ["Internship", "Product Management", "Brand Operations"],
   },
   {
     label: "End of an Era",
@@ -292,7 +292,7 @@ export const footerLinks = [
 
 // Homepage "Experience" view (same entries as the Experiment page, newest first).
 export const experience = [
-  { org: "NIO", role: "Brand Management Intern (UX Design Focus)", when: "Jun 2026 – Sep 2026" },
+  { org: "NIO", role: "Brand Management Intern", when: "Jun 2026 – Sep 2026" },
   { org: "Posse.io", role: "Product Manager Intern", when: "Apr 2026 – Jun 2026" },
   { org: "Cognitive Science Student Association", role: "UX Designer", when: "Mar 2026 – Jun 2026" },
   { org: "Chinese Students and Scholars Association", role: "Publicity Department", when: "Mar 2026 – Present" },

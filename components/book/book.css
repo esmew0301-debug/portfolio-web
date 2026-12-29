@@ -511,6 +511,117 @@ html.has-custom-cursor:has(.book-root) a {
   color: var(--ink-2);
   font-style: normal;
 }
+/* A long case study's jump bar: sticks to the top of the sheet while it scrolls. */
+.section-nav {
+  position: sticky;
+  top: -26px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -28px 14px;
+  padding: 8px 28px;
+  background: var(--paper) var(--fibre);
+  border-bottom: 1px dashed var(--edge);
+}
+.section-nav button {
+  flex: none;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  font: 600 11px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.section-nav button:hover {
+  border-color: var(--edge);
+}
+.section-nav button[aria-current="true"] {
+  background: var(--paper-2);
+  border-color: var(--edge);
+  color: var(--terracotta);
+}
+/* jumped-to headings clear the sticky jump bar (its height, plus a little air) */
+.panel-section[id] {
+  scroll-margin-top: 60px;
+}
+.panel-subhead {
+  margin: 4px 0 -6px;
+  font: 600 11px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.panel-bullets ul,
+.pm-story ul {
+  margin: 0;
+  padding-left: 1.1em;
+  list-style: disc;
+}
+.panel-bullets li::marker,
+.pm-story li::marker {
+  color: var(--terracotta);
+}
+/* the opening section's jump target: no heading of its own, so a jump to it shows the panel from the top */
+.panel-section-anchor {
+  display: block;
+  height: 0;
+  margin-bottom: -14px;
+  scroll-margin-top: 200px;
+}
+.panel-bullets li,
+.pm-story li {
+  margin: 0 0 4px;
+}
+.panel-bullets .panel-subhead {
+  margin: 0 0 8px;
+}
+/* One piece of work as a product story: label column, then the text; "My approach" is the row to read first. */
+.pm-story {
+  margin: 0;
+  border-top: 1px dashed var(--edge);
+}
+.pm-story > div {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px dashed rgba(74, 54, 38, 0.3);
+}
+.pm-story dt {
+  padding-top: 3px;
+  font: 600 10px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.pm-story dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pm-story > div[data-key] {
+  margin: 0 -10px;
+  padding: 10px;
+  background: var(--paper-2);
+  border-left: 3px solid var(--terracotta);
+}
+.pm-story > div[data-key] dt {
+  color: var(--terracotta);
+}
+.pm-story > div[data-key] dd {
+  font-weight: 600;
+  color: var(--ink);
+}
+@container sheet (max-width: 360px) {
+  .pm-story > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
 .panel-steps {
   margin: 0;
   padding: 0;
@@ -780,6 +891,11 @@ html.has-custom-cursor:has(.book-root) a {
   }
   .panel-sheet {
     padding: 20px 18px 22px;
+  }
+  .section-nav {
+    top: -20px;
+    margin: 0 -18px 14px;
+    padding: 8px 18px;
   }
   .panel-title {
     font-size: 24px;

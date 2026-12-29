@@ -4,6 +4,7 @@
 // a todo with invented research, metrics or quotes.
 
 import { experience, person, tripPlanningLiveDemo } from "@/lib/content";
+import { NIO_CASE } from "@/lib/nio-case";
 import { lorealStory, magazineStory, mahjongStory, oceanStory, tequilaStory, tripStory, veganStory } from "@/lib/book-stories";
 
 export const bookOwner = {
@@ -51,8 +52,15 @@ export type Block =
   | { kind: "media"; items: Media[] }
   | { kind: "list"; items: { title: string; text?: string; meta?: string }[] }
   | { kind: "todo"; text: string }
-  /** A milestone heading, used when a whole case study is read as one panel (projects without a world yet). */
-  | { kind: "section"; kicker: string; title: string }
+  /** A milestone heading, used when a whole case study is read as one panel. `id` makes it a jump target; a `bare`
+   * heading is only that target (the panel's own title already heads the section). */
+  | { kind: "section"; kicker: string; title: string; id?: string; bare?: boolean }
+  /** A small heading inside a section. */
+  | { kind: "subhead"; text: string }
+  /** Plain sentences under an optional heading. */
+  | { kind: "bullets"; heading?: string; items: string[] }
+  /** One piece of work told as a product story: the problem, my approach and why, what I did, what it delivered. */
+  | { kind: "pm"; problem: string; approach: string; why: string; execution: string[]; result: string }
   /** Final-product cards. Missing fields are left out of the public page (listed in the content checklist), never invented. */
   | { kind: "feature"; items: { feature: string; problem?: string; decision?: string; solution?: string; value?: string; media?: Media }[] }
   | { kind: "links"; items: { label: string; href: string; external?: boolean }[] }
@@ -72,7 +80,16 @@ export type Block =
 export type CompareSide = { label: string; title: string; text: string; media?: Media };
 
 /** One stop on a project journey: the PM case study, told milestone by milestone. */
-export type Milestone = { id: string; kicker: string; title: string; blocks: Block[] };
+export type Milestone = {
+  id: string;
+  kicker: string;
+  title: string;
+  blocks: Block[];
+  /** Short name for a section jump bar. */
+  nav?: string;
+  /** No visible heading when read as one panel: the panel's own title heads it (a case study's opening section). */
+  bare?: boolean;
+};
 
 /** The seven milestones every project journey follows (a project may skip one it has no material for). */
 export const MILESTONE_KINDS = [
@@ -94,7 +111,7 @@ export type BookPage = {
   chip: string;
   title: string;
   subtitle: string;
-  scene: "hub" | "eoe" | "eoe-journey" | "nio-journey" | "nio-preview" | "eoe-preview" | "trip-cover" | "vegan-cover" | "loreal-cover" | "tequila-cover" | "magazine-cover" | "ocean-cover" | "mahjong-cover";
+  scene: "hub" | "eoe" | "eoe-journey" | "nio-preview" | "eoe-preview" | "trip-cover" | "vegan-cover" | "loreal-cover" | "tequila-cover" | "magazine-cover" | "ocean-cover" | "mahjong-cover";
   /** The chapter cover a visitor lands on first: a category and one line, shown with the title. */
   cover?: { category: string; description: string };
   /** Journey pages are reached from their project page and don't get a chip of their own. */
@@ -107,10 +124,14 @@ export type BookPage = {
   accent: string;
   /** Hub: the area panels. */
   panels: Panel[];
-  /** The full case study, milestone by milestone, for a project whose world isn't built yet: read as one panel. */
+  /** The full case study, milestone by milestone, read as one scrolling panel. */
   story?: Milestone[];
+  /** A jump bar over the case study, one button per milestone. */
+  sectionNav?: boolean;
   /** Project pages that don't have their own scene yet show this summary. */
   summary?: {
+    /** The case study's headline, when it isn't the chapter title. */
+    title?: string;
     role?: string;
     when?: string;
     text: string;
@@ -482,117 +503,42 @@ const eoeJourney: Milestone[] = [
 export const EOE_SPREAD_STOPS: Record<string, number> = { start: 0, problem: 1, discovery: 2, decisions: 4, execution: 5, outcome: 6 };
 
 
-/* --------------------------------------------------------------- NIO journey --------------------------------------- */
+/* --------------------------------------------------------------- NIO ----------------------------------------------- */
 
-// From the NIO page (app/work/nio/page.tsx). The work is under NDA: what is told is what that page tells; every gap is
-// a draft-only todo, listed in docs/book-content-checklist.md.
-const nioJourney: Milestone[] = [
-  {
-    id: "overview",
-    kicker: "Project Overview",
-    title: "Two Internal Brand Platforms",
-    blocks: [
-      {
-        kind: "facts",
-        items: [
-          { label: "Role", value: "Brand Management Intern (UX Design Focus)" },
-          { label: "When", value: "Jun – Sep 2026" },
-          { label: "My scope", value: "ABOVE rollout support · testing · Brand Protocol information architecture and UX" },
-          { label: "Team", value: "Brand · Engineering · Design" },
-        ],
-      },
-      { kind: "lead", text: "Rollout, testing and information architecture for two internal NIO brand platforms." },
-      {
-        kind: "text",
-        text: "I analyzed the platforms' requirements and their users' needs, supported ABOVE's rollout through questionnaires, photo reviews and score consolidation, and worked with the brand and design teams to turn business and user needs into clearer flows and interface concepts in Figma.",
-      },
-      { kind: "media", items: [{ src: "/images/nio/page-hero.jpg", alt: "A black NIO ET5 from above, its red light bar across the rear", wide: true }] },
-      { kind: "text", text: "The work is under a non-disclosure agreement, so this journey tells what I did and how, without the screens." },
-      { kind: "todo", text: "Add the problem each platform solved for the brand teams, in your own words and within the NDA." },
-    ],
-  },
-  {
-    id: "context",
-    kicker: "Background & Context",
-    title: "ABOVE and Brand Protocol",
-    blocks: [
-      { kind: "lead", text: "ABOVE is an internal brand-compliance scoring platform, rolled out across three NIO brands. Brand Protocol is an internal brand-resource platform." },
-      { kind: "text", text: "I contributed to ABOVE's rollout in its later stages, and to Brand Protocol's information architecture and content organization." },
-      { kind: "todo", text: "Add what triggered each project and who used each platform, if you can share it." },
-    ],
-  },
-  {
-    id: "coordination",
-    kicker: "Execution & Collaboration",
-    title: "Coordinating Brand and Engineering",
-    blocks: [
-      { kind: "lead", text: "In ABOVE's later stages I coordinated the brand and engineering teams." },
-      {
-        kind: "list",
-        items: [
-          { title: "Blockers", text: "tracked between the two teams" },
-          { title: "Estimates and delivery dates", text: "tracked through to release" },
-          { title: "Score submissions", text: "tracked across sub-brands" },
-        ],
-      },
-      { kind: "text", text: "I also coordinated engineering feedback and supported product iterations and regional assessments." },
-      {
-        kind: "list",
-        items: [
-          { title: "Questionnaires", text: "supporting the brand-compliance assessments" },
-          { title: "Photo reviews", text: "checking the evidence submitted for scoring" },
-          { title: "Score consolidation", text: "pulling results together across submissions" },
-        ],
-      },
-      { kind: "todo", text: "Add one example of a blocker you cleared or a trade-off you negotiated between the teams." },
-    ],
-  },
-  {
-    id: "testing",
-    kicker: "Testing & Iteration",
-    title: "Pre-launch Testing with 14 Brand Experts",
-    blocks: [
-      { kind: "lead", text: "I led pre-launch testing with 14 brand experts, then followed each issue with engineering through fix and retest." },
-      {
-        kind: "list",
-        items: [{ title: "Invitations" }, { title: "Score submission" }, { title: "Result records" }],
-      },
-      { kind: "todo", text: "Add what the testing found (themes, not confidential detail) and what changed because of it." },
-    ],
-  },
-  {
-    id: "architecture",
-    kicker: "Information Architecture",
-    title: "Organizing Brand Protocol",
-    blocks: [
-      { kind: "lead", text: "For Brand Protocol, I organized brand images, logos and guidelines, and contributed to its UX discussions and information architecture." },
-      {
-        kind: "list",
-        items: [
-          { title: "Requirements", text: "Analyzed what the platform had to do and what its users needed." },
-          { title: "Content audit", text: "Audited existing content to find information gaps." },
-          { title: "Flows and concepts", text: "With the brand and design teams, turned business and user needs into clearer flows and interface concepts in Figma." },
-        ],
-      },
-      { kind: "list", items: [{ title: "Brand images" }, { title: "Logos" }, { title: "Guidelines" }] },
-      { kind: "todo", text: "Add one example of an information gap the audit found and how the structure addressed it (within the NDA)." },
-    ],
-  },
-  {
-    id: "outcome",
-    kicker: "Final Product & Outcome",
-    title: "Under NDA",
-    blocks: [
-      { kind: "media", items: [{ src: "/images/nio/nda-3.webp", alt: "A NIO platform screen, blurred under the non-disclosure agreement", wide: true }] },
-      { kind: "text", text: "The work is under a non-disclosure agreement. A case study will follow once it can be shared." },
-      { kind: "todo", text: "Add the outcome you can share (launch, adoption, feedback) and what you learned." },
-      { kind: "links", items: [{ label: "Project page", href: "/work/nio" }] },
-    ],
-  },
-];
+// The NIO case study (lib/nio-case.ts, shared with app/work/nio), as one scrolling panel: the overview opens with the
+// facts, the summary and the blurred platform screen, so the first screen says what NIO, ABOVE and my role were.
+const nioStory: Milestone[] = NIO_CASE.sections.map((sec) => ({
+  id: sec.id,
+  nav: sec.nav,
+  bare: sec.id === "overview",
+  kicker: sec.kicker,
+  title: sec.title,
+  blocks: [
+    ...(sec.id === "overview"
+      ? ([
+          { kind: "facts", items: NIO_CASE.facts },
+          { kind: "lead", text: NIO_CASE.lead },
+          { kind: "media", items: [{ ...NIO_CASE.hero, wide: true }] },
+        ] satisfies Block[])
+      : []),
+    ...(sec.lead ? [{ kind: "lead" as const, text: sec.lead }] : []),
+    ...(sec.text ?? []).map((text) => ({ kind: "text" as const, text })),
+    ...(sec.listHeading ? [{ kind: "subhead" as const, text: sec.listHeading }] : []),
+    ...(sec.list ? [{ kind: "list" as const, items: sec.list }] : []),
+    ...(sec.aside ? [{ kind: "bullets" as const, heading: sec.aside.heading, items: sec.aside.items }] : []),
+    ...(sec.story ? [{ kind: "pm" as const, ...sec.story }] : []),
+    ...(sec.media ? [{ kind: "media" as const, items: sec.media }] : []),
+    ...(sec.note ? [{ kind: "text" as const, text: sec.note }] : []),
+    ...(sec.todo ?? []).map((text) => ({ kind: "todo" as const, text })),
+  ],
+}));
 
 /* --------------------------------------------------------------- the book ------------------------------------------ */
 
+// Reading order: the four internships, then personal and student projects. The chip strip, the folio (01 / 09), the
+// "Chapter NN" card and the contents list all follow this order.
+//   subtitle: the top-left tag under the project name. What the project is: type · what it is · where, when it matters.
+//   cover:    the card on the chapter cover. The role (or category) and one sentence on what the work did.
 export const bookPages: BookPage[] = [
   {
     id: "contents",
@@ -603,49 +549,47 @@ export const bookPages: BookPage[] = [
     accent: "#BD8065",
     panels: hubPanels,
   },
+
+  /* ---- internships ---- */
   {
     id: "nio",
     chip: "NIO",
     title: "NIO · Internal Brand Platforms",
-    subtitle: "Rollout, testing and information architecture",
+    subtitle: "Internship · Chinese smart EV company · Shanghai",
     scene: "nio-preview",
     accent: "#A8322D",
     panels: [],
     cover: {
-      category: "Internship · Brand platforms · UX",
-      description: "Rollout, testing and information architecture for two internal NIO brand platforms.",
+      category: "Brand Management Intern",
+      description: "Helped coordinate the rollout of ABOVE, a company-wide brand evaluation platform connecting headquarters with stores across China.",
     },
-  },
-  {
-    id: "nio-journey",
-    chip: "NIO",
-    title: "NIO · Internal Brand Platforms",
-    subtitle: "Rollout, testing and information architecture",
-    scene: "nio-journey",
-    hidden: true,
-    parent: "nio",
-    accent: "#A8322D",
-    panels: [],
-    journey: nioJourney,
+    story: nioStory,
+    sectionNav: true,
+    summary: {
+      title: NIO_CASE.title,
+      role: `${NIO_CASE.company} · ${NIO_CASE.role} · ${NIO_CASE.when}`,
+      text: NIO_CASE.lead,
+      links: [{ label: "Standalone case study", href: "/work/nio" }],
+    },
   },
   {
     id: "end-of-an-era",
     chip: "End of an Era",
     title: "End of an Era",
-    subtitle: "A legal-tech platform · from tangled to clear",
+    subtitle: "Internship · Legal-tech platform · San Diego",
     scene: "eoe-preview",
     accent: "#E07A5F",
     panels: [],
     cover: {
-      category: "Internship · Legal-tech product",
-      description: "A platform that guides executors through settling a loved one's estate, from tangled to clear.",
+      category: "Product Development Intern",
+      description: "Turned six steps of estate settlement into one workflow that works whether an executor starts with records or with nothing.",
     },
   },
   {
     id: "end-of-an-era-journey",
     chip: "End of an Era",
     title: "End of an Era",
-    subtitle: "A legal-tech platform · from tangled to clear",
+    subtitle: "Internship · Legal-tech platform · San Diego",
     scene: "eoe-journey",
     hidden: true,
     parent: "end-of-an-era",
@@ -654,16 +598,57 @@ export const bookPages: BookPage[] = [
     journey: eoeJourney,
   },
   {
+    id: "tequila",
+    chip: "Tequila Website",
+    title: "Leucadia 1875 Tequila",
+    subtitle: "Internship · Leucadia 1875 tequila brand website",
+    scene: "tequila-cover",
+    accent: "#8C7A55",
+    panels: [],
+    cover: {
+      category: "Visual & web design · Posse.io",
+      description: "Designed a luxury website on my own, for desktop and mobile, presenting an organic tequila's three expressions.",
+    },
+    story: tequilaStory,
+    summary: {
+      role: "Posse.io",
+      text: "A brand website concept for Leucadia 1875 tequila at Posse.io, designed for desktop and mobile.",
+      links: [{ label: "Full case study", href: "/web/leucadia-tequila" }],
+    },
+  },
+  {
+    id: "magazine-website",
+    chip: "Magazine Website",
+    title: "Leucadia Magazine",
+    subtitle: "Internship · Leucadia Magazine · Local magazine platform",
+    scene: "magazine-cover",
+    accent: "#3F6F8C",
+    panels: [],
+    cover: {
+      category: "Product Manager Intern · Posse.io",
+      description: "Redesigned the site around four clear sections for readers, and a guided three-step path for local businesses to be featured.",
+    },
+    story: magazineStory,
+    summary: {
+      role: "Product Manager Intern · Posse.io",
+      when: "May – Jun 2026",
+      text: "A website redesign: four clear sections and a browsable archive for readers, and a guided three-step submission path for local businesses.",
+      links: [{ label: "Full case study", href: "/work/leucadia-magazine" }],
+    },
+  },
+
+  /* ---- personal and student projects ---- */
+  {
     id: "trip",
     chip: "AI Trip Planning",
     title: "AI Trip Planning",
-    subtitle: "Multi-stop trips from what drivers want to do",
+    subtitle: "Personal project · Tesla-inspired in-car trip planning",
     scene: "trip-cover",
     accent: "#6E8A9E",
     panels: [],
     cover: {
       category: "Concept · Automotive UX",
-      description: "An AI trip planner that builds multi-stop trips from what drivers want to do, across phone and car.",
+      description: "An AI trip planner that turns what drivers want to do into a multi-stop route, on the car's screen and a phone.",
     },
     story: tripStory,
     summary: {
@@ -675,13 +660,13 @@ export const bookPages: BookPage[] = [
     id: "vegan",
     chip: "Vegan Kitchen",
     title: "Vegan Kitchen",
-    subtitle: "An ordering app, refined over two rounds of testing",
+    subtitle: "Student project · Restaurant ordering app",
     scene: "vegan-cover",
     accent: "#7F9467",
     panels: [],
     cover: {
-      category: "Group project · Mobile app",
-      description: "An ordering app for a vegan restaurant, with a staff side, refined over two rounds of testing.",
+      category: "UI/UX · Usability testing",
+      description: "An ordering app for a San Diego vegan restaurant and its staff, refined over two rounds of usability testing.",
     },
     story: veganStory,
     summary: {
@@ -694,12 +679,12 @@ export const bookPages: BookPage[] = [
     id: "loreal",
     chip: "L'Oréal",
     title: "L'Oréal Brandstorm 2025",
-    subtitle: "Research, strategy and packaging for a product concept",
+    subtitle: "Student competition · Men's beauty product concept",
     scene: "loreal-cover",
     accent: "#A9705E",
     panels: [],
     cover: {
-      category: "Competition · Product concept",
+      category: "Team of three · Product strategy",
       description: "A foundation and cleansing-oil set that makes complexion products simpler for first-time male users.",
     },
     story: lorealStory,
@@ -713,55 +698,16 @@ export const bookPages: BookPage[] = [
     },
   },
   {
-    id: "tequila",
-    chip: "Tequila Website",
-    title: "Leucadia 1875 Tequila",
-    subtitle: "A brand website for desktop and mobile",
-    scene: "tequila-cover",
-    accent: "#8C7A55",
-    panels: [],
-    cover: {
-      category: "Posse.io · Brand website",
-      description: "A luxury website for an organic tequila with three expressions, on desktop and mobile.",
-    },
-    story: tequilaStory,
-    summary: {
-      role: "Posse.io",
-      text: "A brand website concept for Leucadia 1875 tequila at Posse.io, designed for desktop and mobile.",
-      links: [{ label: "Full case study", href: "/web/leucadia-tequila" }],
-    },
-  },
-  {
-    id: "magazine-website",
-    chip: "Magazine Website",
-    title: "Leucadia Magazine",
-    subtitle: "A redesign for readers and local businesses",
-    scene: "magazine-cover",
-    accent: "#3F6F8C",
-    panels: [],
-    cover: {
-      category: "Posse.io · Website redesign",
-      description: "A redesign for readers browsing local stories, with a clear path for businesses to be featured.",
-    },
-    story: magazineStory,
-    summary: {
-      role: "Product Manager Intern · Posse.io",
-      when: "May – Jun 2026",
-      text: "A website redesign: four clear sections and a browsable archive for readers, and a guided three-step submission path for local businesses.",
-      links: [{ label: "Full case study", href: "/work/leucadia-magazine" }],
-    },
-  },
-  {
     id: "ocean-dive",
     chip: "Ocean Dive",
     title: "Ocean Dive",
-    subtitle: "A pixel-art ocean quiz game",
+    subtitle: "Personal project · Ocean quiz game for groups",
     scene: "ocean-cover",
     accent: "#3E7FA0",
     panels: [],
     cover: {
-      category: "Interactive · Web game",
-      description: "A pixel-art group quiz game: every right answer takes your submarine deeper.",
+      category: "Web game · Pixel art",
+      description: "Groups race to answer ocean questions, and every right answer takes their submarine deeper.",
     },
     story: oceanStory,
     summary: {
@@ -773,13 +719,13 @@ export const bookPages: BookPage[] = [
     id: "mahjong",
     chip: "Mahjong Together",
     title: "Mahjong Together",
-    subtitle: "From spectators to participants",
+    subtitle: "Student project · Mahjong learning & online play",
     scene: "mahjong-cover",
     accent: "#4F7A5A",
     panels: [],
     cover: {
-      category: "Course project · Social computing",
-      description: "From an AI Mahjong Coach to a gradual pathway for newcomers to learn, watch, ask and play.",
+      category: "Team of four · Research & prototyping",
+      description: "Researched, prototyped and tested a gradual pathway that helps Mahjong newcomers learn, watch, ask and play.",
     },
     story: mahjongStory,
     summary: {

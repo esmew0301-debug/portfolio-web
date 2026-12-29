@@ -128,7 +128,7 @@ const ENTRIES: JourneyEntry[] = [
   {
     n: "07",
     org: "NIO",
-    role: "Brand Management Intern (UX Design Focus)",
+    role: "Brand Management Intern",
     when: "Jun 2026 – Sep 2026",
     text: (
       <>

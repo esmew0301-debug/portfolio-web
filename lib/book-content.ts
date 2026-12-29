@@ -123,6 +123,8 @@ export type Hero = {
   factsBelow?: boolean;
   /** Further pictures after the cover, in the same frame, one at a time (NIO: Esme's workspace photograph). */
   more?: Media[];
+  /** Shows the cover smaller than its column allows (e.g. 0.78), centred in it; its shape is unchanged. */
+  scale?: number;
 };
 
 export type CompareSide = { label: string; title: string; text: string; media?: Media };

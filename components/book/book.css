@@ -463,6 +463,11 @@ html.has-custom-cursor:has(.book-root) a {
 .chapter-hero-figure[data-frame="cover"] {
   width: min(100%, calc(min(560px, 68vh) * 0.8));
 }
+/* a cover shown smaller than its column: same shape, centred in the column */
+.chapter-hero-figure[data-scaled] {
+  justify-self: center;
+  width: calc(min(100%, calc(min(560px, 68vh) * var(--ar))) * var(--hero-scale));
+}
 .chapter-hero-media {
   position: relative;
   display: block;

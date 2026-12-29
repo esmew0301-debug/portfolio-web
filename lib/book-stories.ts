@@ -786,6 +786,8 @@ export const oceanStory: Milestone[] = [
 const M = "/images/mahjong/writeup";
 
 export const mahjongHero: Hero = {
+  // shown at 78% of its column so it doesn't overpower the title and line beside it
+  scale: 0.78,
   factsBelow: true,
   media: { src: "/images/mahjong/card-poster.jpg", video: "/videos/mahjong_together_card.mp4", alt: "Mahjong Together: watch a game or play together online" },
   line: "How might we help newcomers move from interested outsiders to confident participants in Mahjong communities?",

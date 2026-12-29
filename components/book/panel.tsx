@@ -173,7 +173,12 @@ export function ChapterHero({ hero, kicker, title }: { hero: Hero; kicker: strin
         {hero.line && <p className="chapter-hero-line">{hero.line}</p>}
         {!hero.factsBelow && facts}
       </div>
-      <figure className="chapter-hero-figure" data-frame={hero.frame} style={{ "--ar": s ? s[0] / s[1] : 4 / 3, "--pos": hero.pos ?? "50% 50%" } as CSSProperties}>
+      <figure
+        className="chapter-hero-figure"
+        data-frame={hero.frame}
+        data-scaled={hero.scale ? true : undefined}
+        style={{ "--ar": s ? s[0] / s[1] : 4 / 3, "--pos": hero.pos ?? "50% 50%", "--hero-scale": hero.scale ?? 1 } as CSSProperties}
+      >
         <button className="chapter-hero-media" onClick={() => zoom(slides[at])} aria-label={`Enlarge: ${slides[at].alt}`}>
           {slides.map((m, k) => (
             <span key={m.src} className="chapter-hero-slide" data-on={k === at} aria-hidden={k !== at}>

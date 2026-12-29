@@ -1,12 +1,16 @@
 "use client";
 
 // Review page for the avatar alone (not linked anywhere): the book's lights and tone mapping, a paper floor, and two
-// references at world scale: a doorway 2.1 high and a chair with a 0.48 seat. ?view=front|threeq|side|full|scale and
+// references at world scale: a doorway 2.1 high and a chair with a 0.48 seat. ?view=front|threeq|side|full|back|scale|compare|compare3q|compareClose and
 // ?act=idle|wave choose the shot.
 
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
-import { Avatar, idle, wave, type Outfit } from "./avatar";
+import { Bartender } from "../worlds/tequila";
+import { Avatar, idle, wave, type Action, type Outfit } from "./avatar";
+
+/** The rest pose, held: square to the camera, for the turnaround views. */
+const still: Action = () => ({ ...idle(0), blink: false });
 
 const VIEWS: Record<string, { pos: [number, number, number]; look: [number, number, number]; fov: number }> = {
   front: { pos: [0, 1.6, 1.3], look: [0, 1.55, 0], fov: 26 },
@@ -15,6 +19,10 @@ const VIEWS: Record<string, { pos: [number, number, number]; look: [number, numb
   full: { pos: [1.2, 1.4, 4.2], look: [0, 0.9, 0], fov: 30 },
   back: { pos: [-0.6, 1.7, -1.4], look: [0, 1.5, 0], fov: 28 },
   scale: { pos: [2.4, 3.2, 7.5], look: [0.6, 1.0, 0], fov: 30 },
+  // beside the Tequila bartender, at the same scale he has in his world (1.3 × his 1.46-tall card ≈ 1.9)
+  compare: { pos: [0.25, 1.25, 4.6], look: [0.25, 0.95, 0], fov: 30 },
+  compare3q: { pos: [1.9, 1.35, 3.9], look: [0.25, 0.98, 0], fov: 30 },
+  compareClose: { pos: [0.1, 1.5, 2.2], look: [0.1, 1.3, 0], fov: 38 },
 };
 
 export default function Lab({ view, act, outfit }: { view: string; act: string; outfit: string }) {
@@ -40,7 +48,14 @@ export default function Lab({ view, act, outfit }: { view: string; act: string; 
           <planeGeometry args={[20, 20]} />
           <meshLambertMaterial color="#E9E0D2" />
         </mesh>
-        <Avatar height={1.8} outfit={outfit as Outfit} action={act === "wave" ? wave : idle} />
+        <group position={[view.startsWith("compare") ? -0.3 : 0, 0, 0]}>
+          <Avatar height={1.8} outfit={outfit as Outfit} action={act === "wave" ? wave : act === "still" ? still : idle} />
+        </group>
+        {view.startsWith("compare") && (
+          <group position={[0.85, 0, 0]} scale={1.3}>
+            <Bartender />
+          </group>
+        )}
         {view === "scale" && (
           <>
             {/* a doorway, 2.1 high and 0.9 wide */}

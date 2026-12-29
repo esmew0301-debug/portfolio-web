@@ -162,7 +162,7 @@ function Pendant({ x, z, y = 3.4 }: { x: number; z: number; y?: number }) {
 }
 
 /** The bartender: a paper figure shaking a cocktail shaker. */
-function Bartender() {
+export function Bartender() {
   return (
     <group>
       <Card k="tq-bartender" outline={[[-0.3, 0], [0.3, 0], [0.32, 0.9], [0.2, 1.05], [0.12, 1.1], [0.16, 1.32], [0.08, 1.46], [-0.08, 1.46], [-0.16, 1.32], [-0.12, 1.1], [-0.2, 1.05], [-0.32, 0.9]]} base="#2F2A28" px={256}

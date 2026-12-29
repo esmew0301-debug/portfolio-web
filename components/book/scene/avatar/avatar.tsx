@@ -3,13 +3,15 @@
 // Esme, as a folded-paper figurine: ONE jointed model, reused in every world.
 //
 // Reference: Esme's own photograph (2026-12-30): dark-brown, shoulder-length hair parted in the middle with lighter
-// brown ends, sunglasses pushed up on her head, small gold earrings, a fine necklace, a white cami under an open black
-// cardigan, a black belt and white jeans. The face is a friendly closed smile with defined, winged eyes.
+// brown ends, small gold earrings, a fine necklace, a white cami under an open black cardigan, a black belt and white
+// jeans. The face is a friendly closed smile with defined, winged eyes.
 //
 // How it is built
-//   - Every part is a low-poly, flat-shaded solid in matte paper colours, so it sits in the papercraft worlds without
-//     looking like a photo or a game asset. Geometry and materials are built once and shared by every instance.
-//   - The face and the outfit's prints are small canvas textures (also shared), so features stay crisp at any size.
+//   - Every part is a low-poly, flat-shaded solid made of the book's paper: each colour is printed on the same mottled,
+//     fibred stock the worlds use (paper.ts `mottle` + `fibre`), and every piece carries the book's dark cut-paper line
+//     (an inked hull just outside it, in the edge brown). Geometry, prints and materials are built once and shared.
+//   - The hair is die-cut: wavy, tapering paper strands in two staggered layers, dark at the root and lighter at the
+//     ends, each with a dark cut edge, over a printed cap that carries the centre part.
 //   - The rig is a plain hierarchy of joints (pelvis → spine → chest → neck → head; shoulders → elbows → wrists; hips →
 //     knees → ankles). An action is a function of time that writes joint angles; `useFrame` applies them. Every action
 //     is periodic, so loops never jump.
@@ -22,24 +24,26 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { fibre, mottle, rng } from "../paper";
 
 /* ------------------------------------------------------------------ proportions (height 1) -------------------------- */
 
-// A miniature-figurine build: about five heads tall, so the face reads from the book's camera.
+// A miniature-figurine build: about five heads tall (counting the hair), so the face reads from the book's camera.
 const P = {
   headR: 0.1,
   neck: 0.022,
-  chest: 0.15, // chest segment, waist → shoulders
+  chest: 0.135, // chest segment, waist → shoulders
   spine: 0.05,
-  hipY: 0.44, // pelvis pivot above the soles
-  shoulderX: 0.1,
-  hipX: 0.05,
+  hipY: 0.46, // pelvis pivot above the soles
+  shoulderX: 0.098,
+  hipX: 0.048,
   upperArm: 0.14,
   foreArm: 0.12,
   hand: 0.045,
-  thigh: 0.2,
-  shin: 0.21,
-  ankle: 0.035,
+  thigh: 0.215,
+  shin: 0.225,
+  ankle: 0.03,
 };
 /** Soles to the crown of the hair, in model units: `height` scales this to scene units. */
 const TOTAL = P.hipY + 0.02 + P.spine + P.chest + P.neck + P.headR * 0.92 + P.headR * 1.07;
@@ -47,16 +51,18 @@ const TOTAL = P.hipY + 0.02 + P.spine + P.chest + P.neck + P.headR * 0.92 + P.he
 /* ------------------------------------------------------------------ palette ------------------------------------------ */
 
 export const ESME = {
-  skin: "#F0CDB4",
-  skinShade: "#E2B396",
+  skin: "#F2D2BA",
   hair: "#2A1D17",
-  hairEnd: "#6A4532",
-  lip: "#C9706E",
+  hairEnd: "#7A5038",
+  lip: "#E0938F", // a soft, natural pink
+  lipLine: "#BF6F6C",
   blush: "#EFA79A",
   eye: "#22191A",
   brow: "#3A2A22",
   gold: "#D7B56D",
   shades: "#2A2024",
+  /** The book's cut-paper line. */
+  ink: "#4A3626",
 };
 
 export type Outfit = "casual" | "chef" | "diver";
@@ -74,12 +80,12 @@ type OutfitSpec = {
 };
 
 const OUTFITS: Record<Outfit, OutfitSpec> = {
-  casual: { top: "#FBF8F2", layer: "#1F1D22", sleeve: "#1F1D22", legs: "#F4F1EA", belt: "#18161A", shoe: "#2B2627", openFront: 0.1 },
-  chef: { top: "#FBF8F2", layer: "#1F1D22", sleeve: "#FBF8F2", legs: "#F4F1EA", belt: "#18161A", shoe: "#2B2627", openFront: 0.1, apron: "#7F9467" },
+  casual: { top: "#FBF8F2", layer: "#232026", sleeve: "#232026", legs: "#F4F1EA", belt: "#18161A", shoe: "#2B2627", openFront: 0.1 },
+  chef: { top: "#FBF8F2", layer: "#232026", sleeve: "#FBF8F2", legs: "#F4F1EA", belt: "#18161A", shoe: "#2B2627", openFront: 0.1, apron: "#7F9467" },
   diver: { top: "#2E6F86", layer: "#1C3B4A", sleeve: "#1C3B4A", legs: "#1C3B4A", belt: "#E8B14A", shoe: "#E8B14A", openFront: 0 },
 };
 
-/* ------------------------------------------------------------------ shared geometry and materials ------------------- */
+/* ------------------------------------------------------------------ shared geometry, prints and materials ----------- */
 
 const geo = new Map<string, THREE.BufferGeometry>();
 function g(key: string, make: () => THREE.BufferGeometry) {
@@ -87,36 +93,9 @@ function g(key: string, make: () => THREE.BufferGeometry) {
   if (!x) geo.set(key, (x = make()));
   return x;
 }
-const mats = new Map<string, THREE.Material>();
-function lambert(color: string, opts: { map?: THREE.Texture; key?: string; alpha?: boolean; side?: THREE.Side; smooth?: boolean } = {}) {
-  const key = `${opts.key ?? color}|${opts.side ?? 0}|${opts.alpha ? 1 : 0}|${opts.smooth ? 1 : 0}`;
-  let m = mats.get(key);
-  if (!m) {
-    m = new THREE.MeshLambertMaterial({
-      color: opts.map ? "#ffffff" : color,
-      map: opts.map,
-      flatShading: !opts.smooth,
-      alphaTest: opts.alpha ? 0.5 : 0,
-      transparent: false,
-      side: opts.side ?? THREE.FrontSide,
-    });
-    mats.set(key, m);
-  }
-  return m;
-}
-
-/** A tapered limb segment hanging down from its joint (length `len`), seven-sided like a rolled paper tube. */
-const limb = (rTop: number, rBot: number, len: number, sides = 7) =>
-  g(`limb|${rTop}|${rBot}|${len}|${sides}`, () => {
-    const c = new THREE.CylinderGeometry(rTop, rBot, len, sides, 1);
-    c.translate(0, -len / 2, 0);
-    return c;
-  });
-
-/* ------------------------------------------------------------------ textures (canvas) -------------------------------- */
 
 const tex = new Map<string, THREE.CanvasTexture>();
-function canvasTex(key: string, w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
+function canvasTex(key: string, w: number, h: number, paint: (c: CanvasRenderingContext2D) => void, repeat = false) {
   let t = tex.get(key);
   if (!t && typeof document !== "undefined") {
     const cv = document.createElement("canvas");
@@ -127,41 +106,156 @@ function canvasTex(key: string, w: number, h: number, paint: (c: CanvasRendering
     t = new THREE.CanvasTexture(cv);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
+    if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     tex.set(key, t);
   }
   return t;
 }
 
-// The head is a low-poly sphere with an equirectangular face print. On a 1024 × 512 canvas one radian is 163 px both
-// ways; the face looks down +z, which is u = 0.25 (x = 256), and the equator is y = 256.
+const seedOf = (s: string) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+
+/** The same printed stock as the worlds' cards: a colour with mottle and paper fibre. */
+const paperTex = (color: string) =>
+  canvasTex(
+    `paper|${color}`,
+    256,
+    256,
+    (c) => {
+      c.fillStyle = color;
+      c.fillRect(0, 0, 256, 256);
+      const r = rng(seedOf(color));
+      mottle(c, 256, 256, r, 0.07);
+      fibre(c, 256, 256, r, 1.3);
+    },
+    true,
+  );
+
+const mats = new Map<string, THREE.Material>();
+type MatOpts = { map?: THREE.Texture; key?: string; alpha?: boolean; side?: THREE.Side; smooth?: boolean; lift?: number };
+/** A matte paper material. Without a `map` the colour is printed on the paper stock. `lift` brightens it evenly. */
+function lambert(color: string, opts: MatOpts = {}) {
+  const key = `${opts.key ?? color}|${opts.side ?? 0}|${opts.alpha ? 1 : 0}|${opts.smooth ? 1 : 0}|${opts.lift ?? 0}`;
+  let m = mats.get(key);
+  if (!m) {
+    const map = opts.map ?? paperTex(color);
+    m = new THREE.MeshLambertMaterial({
+      color: map ? "#ffffff" : color,
+      map,
+      flatShading: !opts.smooth,
+      alphaTest: opts.alpha ? 0.5 : 0,
+      side: opts.side ?? THREE.FrontSide,
+      emissive: opts.lift ? "#ffffff" : "#000000",
+      emissiveMap: opts.lift ? map ?? null : null,
+      emissiveIntensity: opts.lift ?? 0,
+    });
+    mats.set(key, m);
+  }
+  return m;
+}
+
+// The cut-paper line: every piece is drawn again, a hair larger and inside out, in the book's edge brown, so its
+// silhouette and every overlap carry a dark cut edge like the worlds' cards.
+const INK_W = 0.0052;
+function inkMaterial(alphaMap?: THREE.Texture) {
+  const key = `ink|${alphaMap?.uuid ?? ""}`;
+  let m = mats.get(key);
+  if (!m) {
+    const b = new THREE.MeshBasicMaterial({ color: ESME.ink, side: THREE.BackSide, alphaMap, alphaTest: alphaMap ? 0.5 : 0 });
+    b.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = vec3(position) + normalize(normal) * ${INK_W.toFixed(5)};`);
+    };
+    b.customProgramCacheKey = () => "avatar-ink";
+    mats.set(key, (m = b));
+  }
+  return m;
+}
+/** The hull a piece's line is drawn with: the same shape with its corners welded, so the line never splits at a crease. */
+const hulls = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+function hullOf(src: THREE.BufferGeometry, keepUv = false) {
+  let h = hulls.get(src);
+  if (!h) {
+    if (keepUv) h = src;
+    else {
+      const c = src.clone();
+      for (const a of Object.keys(c.attributes)) if (a !== "position") c.deleteAttribute(a);
+      h = mergeVertices(c, 1e-4);
+      h.computeVertexNormals();
+    }
+    hulls.set(src, h);
+  }
+  return h;
+}
+
+type PartProps = {
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+  name?: string;
+  position?: [number, number, number];
+  rotation?: [number, number, number];
+  /** false for tiny bits (earrings, buttons) that would drown in their own line. */
+  ink?: boolean;
+  shadow?: boolean;
+};
+/** A paper piece with its cut-paper line. */
+function Part({ geometry, material, name, position, rotation, ink = true, shadow = true }: PartProps) {
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh name={name} geometry={geometry} material={material} castShadow={shadow} />
+      {ink && <mesh geometry={hullOf(geometry)} material={inkMaterial()} />}
+    </group>
+  );
+}
+
+/** A tapered limb segment hanging down from its joint (length `len`), seven-sided like a rolled paper tube. */
+const limb = (rTop: number, rBot: number, len: number, sides = 7) =>
+  g(`limb|${rTop}|${rBot}|${len}|${sides}`, () => {
+    const c = new THREE.CylinderGeometry(rTop, rBot, len, sides, 1);
+    c.translate(0, -len / 2, 0);
+    return c;
+  });
+
+/* ------------------------------------------------------------------ the face print ----------------------------------- */
+
+// The head is a sphere with an equirectangular face print. On a 1024 × 512 canvas one radian is 163 px both ways; the
+// face looks down +z, which is u = 0.25 (x = 256), and the equator is y = 256.
 const FX = 256;
 const R2P = 1024 / (Math.PI * 2);
 const fy = (theta: number) => (theta / Math.PI) * 512;
 const fx = (phi: number) => FX + phi * R2P;
+/** The features are drawn this much larger than life-size for the book's distance. */
+const F = 1.13;
 
 function paintFace(c: CanvasRenderingContext2D, blink: boolean) {
   c.fillStyle = ESME.skin;
   c.fillRect(0, 0, 1024, 512);
+  const r = rng(91);
+  mottle(c, 1024, 512, r, 0.035);
+  // a little extra light on the lower face, so the chin and jaw stay fresh under the key light
+  const low = c.createRadialGradient(fx(0), fy(1.98), 10, fx(0), fy(1.98), 150);
+  low.addColorStop(0, "rgba(255,244,232,0.55)");
+  low.addColorStop(1, "rgba(255,244,232,0)");
+  c.fillStyle = low;
+  c.fillRect(fx(0) - 160, fy(1.98) - 160, 320, 320);
   // blush and the little gold sticker she wears on her cheek
   for (const s of [-1, 1]) {
-    const grd = c.createRadialGradient(fx(s * 0.42), fy(1.86), 2, fx(s * 0.42), fy(1.86), 26);
-    grd.addColorStop(0, "rgba(239,167,154,0.75)");
+    const grd = c.createRadialGradient(fx(s * 0.42), fy(1.86), 2, fx(s * 0.42), fy(1.86), 28);
+    grd.addColorStop(0, "rgba(239,167,154,0.6)");
     grd.addColorStop(1, "rgba(239,167,154,0)");
     c.fillStyle = grd;
-    c.fillRect(fx(s * 0.42) - 30, fy(1.86) - 30, 60, 60);
+    c.fillRect(fx(s * 0.42) - 32, fy(1.86) - 32, 64, 64);
   }
   c.fillStyle = ESME.gold;
   c.beginPath();
-  c.arc(fx(0.3), fy(1.84), 3.2, 0, Math.PI * 2);
+  c.arc(fx(0.31), fy(1.85), 3.4, 0, Math.PI * 2);
   c.fill();
   // brows: thin, softly arched
   c.strokeStyle = ESME.brow;
   c.lineCap = "round";
-  c.lineWidth = 4;
+  c.lineWidth = 4.4;
   for (const s of [-1, 1]) {
     c.beginPath();
-    c.moveTo(fx(s * 0.12), fy(1.4));
-    c.quadraticCurveTo(fx(s * 0.26), fy(1.34), fx(s * 0.42), fy(1.42));
+    c.moveTo(fx(s * 0.11), fy(1.39));
+    c.quadraticCurveTo(fx(s * 0.27), fy(1.32), fx(s * 0.45), fy(1.41));
     c.stroke();
   }
   // eyes: almond, with a short wing of liner and a catch-light; closed: a soft downward arc
@@ -170,58 +264,62 @@ function paintFace(c: CanvasRenderingContext2D, blink: boolean) {
     const cy = fy(1.6);
     if (blink) {
       c.strokeStyle = ESME.eye;
-      c.lineWidth = 4;
+      c.lineWidth = 4.4;
       c.beginPath();
-      c.moveTo(cx - 18, cy);
-      c.quadraticCurveTo(cx, cy + 8, cx + 18, cy);
+      c.moveTo(cx - 20 * F, cy);
+      c.quadraticCurveTo(cx, cy + 9 * F, cx + 20 * F, cy);
       c.stroke();
     } else {
       c.fillStyle = "#FFFDF9";
       c.beginPath();
-      c.ellipse(cx, cy, 21, 13, 0, 0, Math.PI * 2);
+      c.ellipse(cx, cy, 21 * F, 13 * F, 0, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = ESME.eye;
       c.beginPath();
-      c.ellipse(cx + s * 1, cy + 1, 12, 13, 0, 0, Math.PI * 2);
+      c.ellipse(cx + s * 1, cy + 1, 12 * F, 13 * F, 0, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = "#FFFFFF";
       c.beginPath();
-      c.arc(cx - 3, cy - 4, 3.2, 0, Math.PI * 2);
+      c.arc(cx - 3.5, cy - 4.5, 3.6, 0, Math.PI * 2);
       c.fill();
       // upper lid line and wing
       c.strokeStyle = ESME.eye;
-      c.lineWidth = 4.5;
+      c.lineWidth = 4.8;
       c.beginPath();
-      c.moveTo(cx - s * 22, cy + 1);
-      c.quadraticCurveTo(cx, cy - 17, cx + s * 22, cy - 3);
-      c.lineTo(cx + s * 31, cy - 9);
+      c.moveTo(cx - s * 22 * F, cy + 1);
+      c.quadraticCurveTo(cx, cy - 17 * F, cx + s * 22 * F, cy - 3);
+      c.lineTo(cx + s * 31 * F, cy - 10);
       c.stroke();
     }
   }
   // nose: a hint of shadow
-  c.strokeStyle = "rgba(170,110,90,0.55)";
+  c.strokeStyle = "rgba(190,130,110,0.5)";
   c.lineWidth = 3;
   c.beginPath();
-  c.moveTo(fx(-0.03), fy(1.86));
-  c.quadraticCurveTo(fx(0), fy(1.89), fx(0.03), fy(1.86));
+  c.moveTo(fx(-0.035), fy(1.86));
+  c.quadraticCurveTo(fx(0), fy(1.895), fx(0.035), fy(1.86));
   c.stroke();
-  // a closed, warm smile
+  // a closed, warm smile in soft pink
+  const mw = 0.15 * F;
   c.fillStyle = ESME.lip;
   c.beginPath();
-  c.moveTo(fx(-0.15), fy(2.0));
-  c.quadraticCurveTo(fx(0), fy(2.0), fx(0.15), fy(2.0));
-  c.quadraticCurveTo(fx(0), fy(2.16), fx(-0.15), fy(2.0));
+  c.moveTo(fx(-mw), fy(1.995));
+  c.quadraticCurveTo(fx(0), fy(1.995), fx(mw), fy(1.995));
+  c.quadraticCurveTo(fx(0), fy(2.17), fx(-mw), fy(1.995));
   c.fill();
-  c.strokeStyle = "#9C4B4B";
-  c.lineWidth = 3;
+  c.strokeStyle = ESME.lipLine;
+  c.lineWidth = 2.6;
   c.beginPath();
-  c.moveTo(fx(-0.17), fy(1.98));
-  c.quadraticCurveTo(fx(0), fy(2.08), fx(0.17), fy(1.98));
+  c.moveTo(fx(-mw - 0.02), fy(1.975));
+  c.quadraticCurveTo(fx(0), fy(2.08), fx(mw + 0.02), fy(1.975));
   c.stroke();
+  fibre(c, 1024, 512, r, 0.7);
 }
 
 /** The torso print: the layer all round, the top showing through where the layer is open at the front. */
 function paintTorso(c: CanvasRenderingContext2D, o: OutfitSpec, necklace: boolean) {
+  c.save();
+  c.scale(2, 2);
   c.fillStyle = o.layer;
   c.fillRect(0, 0, 256, 128);
   if (o.openFront > 0) {
@@ -229,9 +327,17 @@ function paintTorso(c: CanvasRenderingContext2D, o: OutfitSpec, necklace: boolea
     c.fillStyle = o.top;
     c.fillRect(0, 0, w, 128);
     c.fillRect(256 - w, 0, w, 128);
-    // cardigan buttons along both edges
+    // the cardigan's edges, a printed fold line, and its buttons
+    c.strokeStyle = "rgba(0,0,0,0.35)";
+    c.lineWidth = 1.2;
+    for (const x of [w, 256 - w]) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x, 128);
+      c.stroke();
+    }
     c.fillStyle = "#C9C3BA";
-    for (let i = 0; i < 4; i++) for (const x of [w + 3, 256 - w - 3]) c.fillRect(x - 1.5, 26 + i * 26, 3, 3);
+    for (let i = 0; i < 4; i++) for (const x of [w + 4, 256 - w - 4]) c.fillRect(x - 1.5, 24 + i * 24, 3, 3);
     if (necklace) {
       c.strokeStyle = ESME.gold;
       c.lineWidth = 1.5;
@@ -245,6 +351,10 @@ function paintTorso(c: CanvasRenderingContext2D, o: OutfitSpec, necklace: boolea
       c.stroke();
     }
   }
+  c.restore();
+  const r = rng(seedOf(o.layer + o.top));
+  mottle(c, 512, 256, r, 0.07);
+  fibre(c, 512, 256, r, 1.3);
 }
 
 /* ------------------------------------------------------------------ the rig ----------------------------------------- */
@@ -292,7 +402,7 @@ type Props = {
   right?: ReactNode;
   /** Extra pieces on the head (a chef's hat, a dive mask), in head space (origin at the head's centre). */
   hat?: ReactNode;
-  /** The sunglasses pushed up on her head (off by default: at book scale they read as two buns). */
+  /** The sunglasses pushed up on her head (off by default). */
   shades?: boolean;
 };
 
@@ -307,22 +417,20 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
 
   const faceOpen = useMemo(() => canvasTex("face-open", 1024, 512, (c) => paintFace(c, false)), []);
   const faceShut = useMemo(() => canvasTex("face-shut", 1024, 512, (c) => paintFace(c, true)), []);
-  const torsoMap = useMemo(() => canvasTex(`torso-${outfit}`, 256, 128, (c) => paintTorso(c, o, outfit === "casual")), [o, outfit]);
+  const torsoMap = useMemo(() => canvasTex(`torso-${outfit}`, 512, 256, (c) => paintTorso(c, o, outfit === "casual")), [o, outfit]);
   const m = useMemo(
     () => ({
-      skin: lambert(ESME.skin),
-      hair: lambert(ESME.hair),
-      hairEnd: lambert(ESME.hairEnd),
-      faceOpen: lambert("face-open", { map: faceOpen, key: "face-open", smooth: true }),
-      faceShut: lambert("face-shut", { map: faceShut, key: "face-shut", smooth: true }),
+      skin: lambert(ESME.skin, { lift: 0.1 }),
+      gold: lambert(ESME.gold),
+      faceOpen: lambert("face-open", { map: faceOpen, key: "face-open", smooth: true, lift: 0.3 }),
+      faceShut: lambert("face-shut", { map: faceShut, key: "face-shut", smooth: true, lift: 0.3 }),
       torso: lambert(`torso-${outfit}`, { map: torsoMap, key: `torso-${outfit}` }),
-      top: lambert(o.top),
       layer: lambert(o.layer),
+      hem: lambert(o.layer, { side: THREE.DoubleSide }),
       sleeve: lambert(o.sleeve),
       legs: lambert(o.legs),
       belt: lambert(o.belt),
       shoe: lambert(o.shoe),
-      gold: lambert(ESME.gold),
       shades: lambert(ESME.shades),
       apron: o.apron ? lambert(o.apron) : null,
     }),
@@ -360,13 +468,12 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
     return (
       <group name={set(L ? "shL" : "shR")} position={[side * P.shoulderX, P.chest - 0.012, 0]}>
         {/* shoulder cap and upper sleeve */}
-        <mesh geometry={g("shoulder", () => new THREE.IcosahedronGeometry(0.036, 0))} material={m.sleeve} castShadow />
-        <mesh geometry={limb(0.033, 0.028, P.upperArm)} material={m.sleeve} castShadow />
+        <Part geometry={g("shoulder", () => new THREE.IcosahedronGeometry(0.034, 0))} material={m.sleeve} />
+        <Part geometry={limb(0.031, 0.026, P.upperArm)} material={m.sleeve} />
         <group name={set(L ? "elL" : "elR")} position={[0, -P.upperArm, 0]}>
-          <mesh geometry={limb(0.028, 0.024, P.foreArm)} material={m.sleeve} castShadow />
-          {/* a cuff of skin at the wrist, then the hand */}
+          <Part geometry={limb(0.026, 0.021, P.foreArm)} material={m.sleeve} />
           <group name={set(L ? "haL" : "haR")} position={[0, -P.foreArm, 0]}>
-            <mesh geometry={g("hand", () => { const h = new THREE.IcosahedronGeometry(0.024, 1); h.scale(0.8, 1.15, 0.6); h.translate(0, -0.022, 0); return h; })} material={m.skin} castShadow />
+            <Part geometry={g("hand", () => { const h = new THREE.IcosahedronGeometry(0.023, 1); h.scale(0.78, 1.15, 0.58); h.translate(0, -0.021, 0); return h; })} material={m.skin} />
             <group position={[0, -0.03, 0.01]}>{L ? left : right}</group>
           </group>
         </group>
@@ -377,11 +484,14 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
     const L = side > 0;
     return (
       <group name={set(L ? "hipL" : "hipR")} position={[side * P.hipX, -0.02, 0]}>
-        <mesh geometry={limb(0.05, 0.042, P.thigh)} material={m.legs} castShadow />
+        {/* a slim, tapering leg: full at the hip, narrow at the knee and ankle */}
+        <Part geometry={limb(0.047, 0.033, P.thigh)} material={m.legs} />
         <group name={set(L ? "knL" : "knR")} position={[0, -P.thigh, 0]}>
-          <mesh geometry={limb(0.042, 0.04, P.shin - P.ankle)} material={m.legs} castShadow />
+          <Part geometry={limb(0.033, 0.025, P.shin - P.ankle)} material={m.legs} />
           <group name={set(L ? "anL" : "anR")} position={[0, -(P.shin - P.ankle), 0]}>
-            <mesh geometry={g("foot", () => { const f = new THREE.BoxGeometry(0.056, P.ankle, 0.1, 1, 1, 1); f.translate(0, -P.ankle / 2, 0.022); return f; })} material={m.shoe} castShadow />
+            <Part geometry={g("ankle", () => { const c = new THREE.CylinderGeometry(0.017, 0.019, 0.016, 7); c.translate(0, -0.006, 0.004); return c; })} material={m.skin} />
+            {/* a slim shoe, narrowing to the toe */}
+            <Part geometry={g("foot", () => { const f = new THREE.CylinderGeometry(0.016, 0.024, 0.09, 7, 1); f.rotateX(Math.PI / 2); f.scale(1.05, 0.95, 1); f.translate(0, -P.ankle + 0.023, 0.024); return f; })} material={m.shoe} />
           </group>
         </group>
       </group>
@@ -393,36 +503,36 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
       <group name="root">
         <group name={set("pelvis")} position={[0, P.hipY, 0]}>
           {/* hips: white jeans, black belt */}
-          <mesh geometry={g("hips", () => { const c = new THREE.CylinderGeometry(0.084, 0.092, 0.08, 8); c.translate(0, -0.032, 0); c.scale(1, 1, 0.72); return c; })} material={m.legs} castShadow />
-          <mesh geometry={g("belt", () => { const c = new THREE.CylinderGeometry(0.086, 0.086, 0.016, 8); c.translate(0, 0.012, 0); c.scale(1, 1, 0.74); return c; })} material={m.belt} castShadow />
+          <Part geometry={g("hips", () => { const c = new THREE.CylinderGeometry(0.082, 0.09, 0.08, 8); c.translate(0, -0.032, 0); c.scale(1, 1, 0.72); return c; })} material={m.legs} />
+          <Part geometry={g("belt", () => { const c = new THREE.CylinderGeometry(0.084, 0.084, 0.016, 8); c.translate(0, 0.012, 0); c.scale(1, 1, 0.74); return c; })} material={m.belt} />
           {leg(1)}
           {leg(-1)}
           <group name={set("spine")} position={[0, 0.02, 0]}>
             <group name={set("chest")} position={[0, P.spine, 0]}>
               {/* torso: the print carries the open cardigan over the white top */}
-              <mesh geometry={g("torso", () => { const c = new THREE.CylinderGeometry(0.1, 0.08, P.chest + P.spine, 8); c.translate(0, (P.chest - P.spine) / 2, 0); c.scale(1, 1, 0.66); return c; })} material={m.torso} castShadow />
+              <Part geometry={g("torso", () => { const c = new THREE.CylinderGeometry(0.098, 0.078, P.chest + P.spine, 8); c.translate(0, (P.chest - P.spine) / 2, 0); c.scale(1, 1, 0.66); return c; })} material={m.torso} />
               {/* the cardigan's hem falls past the waist, open at the front */}
               {outfit !== "diver" && (
-                <mesh geometry={g("hem", () => { const c = new THREE.CylinderGeometry(0.084, 0.098, 0.1, 8, 1, true, Math.PI * 0.18, Math.PI * 1.64); c.translate(0, -P.spine - 0.04, 0); c.scale(1, 1, 0.76); return c; })} material={lambert(o.layer, { side: THREE.DoubleSide })} castShadow />
+                <Part geometry={g("hem", () => { const c = new THREE.CylinderGeometry(0.082, 0.096, 0.095, 8, 1, true, Math.PI * 0.18, Math.PI * 1.64); c.translate(0, -P.spine - 0.038, 0); c.scale(1, 1, 0.76); return c; })} material={m.hem} />
               )}
               {m.apron && (
-                <mesh geometry={g("apron", () => { const b = new THREE.BoxGeometry(0.12, 0.27, 0.008); b.translate(0, -0.03, 0.062); return b; })} material={m.apron} castShadow />
+                <Part geometry={g("apron", () => { const b = new THREE.BoxGeometry(0.12, 0.26, 0.008); b.translate(0, -0.03, 0.06); return b; })} material={m.apron} />
               )}
               {arm(1)}
               {arm(-1)}
               <group name={set("neck")} position={[0, P.chest, 0]}>
-                <mesh geometry={g("neck", () => { const c = new THREE.CylinderGeometry(0.026, 0.03, P.neck + 0.02, 7); c.translate(0, P.neck / 2, 0); return c; })} material={m.skin} />
-                {outfit === "casual" && <mesh geometry={g("pendant", () => new THREE.OctahedronGeometry(0.006, 0))} material={m.gold} position={[0, -0.045, 0.06]} />}
+                <Part geometry={g("neck", () => { const c = new THREE.CylinderGeometry(0.025, 0.029, P.neck + 0.02, 7); c.translate(0, P.neck / 2, 0); return c; })} material={m.skin} shadow={false} />
+                {outfit === "casual" && <Part geometry={g("pendant", () => new THREE.OctahedronGeometry(0.006, 0))} material={m.gold} position={[0, -0.045, 0.06]} ink={false} />}
                 <group name={set("head")} position={[0, P.neck + H * 0.92, 0]}>
-                  <mesh name="head" geometry={g("head", () => { const s = new THREE.SphereGeometry(H, 24, 18); s.scale(0.94, 1.0, 0.92); return s; })} material={m.faceOpen} castShadow />
+                  <Part name="head" geometry={g("head", () => { const s = new THREE.SphereGeometry(H, 24, 18); s.scale(0.94, 1.0, 0.92); return s; })} material={m.faceOpen} />
                   {/* ears, with small gold earrings */}
                   {[1, -1].map((s) => (
                     <group key={s} position={[s * H * 0.88, -0.03, -0.01]}>
-                      <mesh geometry={g("ear", () => { const e = new THREE.IcosahedronGeometry(0.015, 1); e.scale(0.45, 1, 0.75); return e; })} material={m.skin} />
-                      <mesh geometry={g("earring", () => new THREE.IcosahedronGeometry(0.0055, 0))} material={m.gold} position={[s * 0.004, -0.016, 0.004]} />
+                      <Part geometry={g("ear", () => { const e = new THREE.IcosahedronGeometry(0.015, 1); e.scale(0.45, 1, 0.75); return e; })} material={m.skin} ink={false} />
+                      <Part geometry={g("earring", () => new THREE.IcosahedronGeometry(0.0055, 0))} material={m.gold} position={[s * 0.004, -0.016, 0.004]} ink={false} />
                     </group>
                   ))}
-                  <Hair m={m} />
+                  <Hair />
                   {shades && <Shades m={m} />}
                   {hat}
                 </group>
@@ -433,73 +543,198 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
       </group>
     </group>
   );
-
 }
 
-/* ------------------------------------------------------------------ hair and sunglasses ----------------------------- */
+/* ------------------------------------------------------------------ hair ------------------------------------------- */
 
-// The hair cap is a sphere shell printed with the hair, the face cut out of it: a centre part, a high hairline at the
-// part that sweeps down to the temples, the ears left clear. Canvas 512 × 256 spans phi 0…2π and theta 0…CAP.
-const CAP = Math.PI * 0.62;
-function paintCap(c: CanvasRenderingContext2D) {
+// The cap is a sphere shell printed with the hair, the face cut out of it: a centre part, a high hairline at the part
+// that sweeps down to the temples, the ears left clear. Canvas 512 × 256 spans phi 0…2π and theta 0…CAP. The mask
+// version (white where there is hair) cuts the cap's line to the same shape.
+const CAP = Math.PI * 0.6;
+const CAP_R = P.headR * 1.05;
+function paintCap(c: CanvasRenderingContext2D, mask: boolean) {
   const X = (phi: number) => (phi / (Math.PI * 2)) * 512;
   const Y = (theta: number) => (theta / CAP) * 256;
-  c.fillStyle = ESME.hair;
+  c.fillStyle = mask ? "#ffffff" : ESME.hair;
   c.fillRect(0, 0, 512, 256);
-  // the face opening: the hairline as a function of the angle from the front
   const line = (d: number) => {
     const a = Math.abs(d);
-    if (a < 0.9) return 0.74 + 1.0 * Math.pow(a / 0.9, 1.4); // forehead: high at the part, sweeping down past the temples
-    if (a < 1.45) return 1.95; // beside the face: hair falls over the ears
+    if (a < 0.9) return 0.9 + 0.88 * Math.pow(a / 0.9, 1.3); // forehead: high at the part, sweeping down past the temples
+    if (a < 1.45) return 1.95; // beside the face: the hair covers the ears
     return CAP + 0.1; // the back: all hair
   };
-  c.globalCompositeOperation = "destination-out";
-  c.beginPath();
-  c.moveTo(X(Math.PI / 2 - 1.45), 256);
-  for (let i = 0; i <= 60; i++) {
-    const d = -1.45 + (i / 60) * 2.9;
-    c.lineTo(X(Math.PI / 2 + d), Y(line(d)));
-  }
-  c.lineTo(X(Math.PI / 2 + 1.45), 256);
-  c.closePath();
-  c.fill();
-  c.globalCompositeOperation = "source-over";
-  // the part: a fine, lighter line from the crown to the hairline, and a sheen either side of it
-  c.strokeStyle = "#7A5A48";
-  c.lineWidth = 2;
-  c.beginPath();
-  c.moveTo(X(Math.PI / 2), Y(0.18));
-  c.lineTo(X(Math.PI / 2), Y(0.74));
-  c.stroke();
-  c.strokeStyle = "rgba(120,86,66,0.35)";
-  c.lineWidth = 3;
-  for (const s of [-1, 1]) {
+  const opening = () => {
     c.beginPath();
-    c.moveTo(X(Math.PI / 2 + s * 0.12), Y(0.3));
-    c.quadraticCurveTo(X(Math.PI / 2 + s * 0.5), Y(0.6), X(Math.PI / 2 + s * 0.85), Y(1.2));
+    c.moveTo(X(Math.PI / 2 - 1.45), 256);
+    for (let i = 0; i <= 60; i++) {
+      const d = -1.45 + (i / 60) * 2.9;
+      c.lineTo(X(Math.PI / 2 + d), Y(line(d)));
+    }
+    c.lineTo(X(Math.PI / 2 + 1.45), 256);
+    c.closePath();
+  };
+  if (!mask) {
+    // combed strands sweeping from the part and the crown, a sheen either side of the part, then paper fibre
+    const r = rng(17);
+    for (let i = 0; i < 70; i++) {
+      const p0 = r() * Math.PI * 2;
+      const toward = p0 + (r() - 0.5) * 0.5;
+      c.strokeStyle = r() > 0.5 ? "rgba(110,78,58,0.35)" : "rgba(15,10,8,0.35)";
+      c.lineWidth = 1 + r() * 1.5;
+      c.beginPath();
+      c.moveTo(X(Math.PI / 2 + (p0 - Math.PI / 2) * 0.1), Y(0.12));
+      c.quadraticCurveTo(X(p0), Y(0.9), X(toward), Y(CAP));
+      c.stroke();
+    }
+    c.strokeStyle = "rgba(130,96,74,0.45)";
+    c.lineWidth = 4;
+    for (const s of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(X(Math.PI / 2 + s * 0.1), Y(0.32));
+      c.quadraticCurveTo(X(Math.PI / 2 + s * 0.45), Y(0.62), X(Math.PI / 2 + s * 0.82), Y(1.15));
+      c.stroke();
+    }
+    mottle(c, 512, 256, r, 0.06);
+    fibre(c, 512, 256, r, 1.2);
+    // the part, and the printed cut line along the hairline
+    c.strokeStyle = "#8A6A56";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(X(Math.PI / 2), Y(0.16));
+    c.lineTo(X(Math.PI / 2), Y(0.92));
+    c.stroke();
+    c.strokeStyle = ESME.ink;
+    c.lineWidth = 5;
+    opening();
     c.stroke();
   }
+  c.globalCompositeOperation = "destination-out";
+  c.fillStyle = "#000"; // fully opaque, so the cut removes all of it
+  opening();
+  c.fill();
+  c.globalCompositeOperation = "source-over";
 }
 
-function Hair({ m }: { m: { hair: THREE.Material; hairEnd: THREE.Material } }) {
+// Each strand is a die-cut paper ribbon: a gentle S-wave, full at the root and tapering to a soft point, cut from a
+// print that is dark at the root and lighter at the ends. It follows the skull from its root, then falls and flares a
+// little, so the hair has volume without a helmet's hard rim.
+type Strand = { phi: number; top: number; len: number; w: number; wave: number; wph: number; gap: number; flare: number };
+const STRAND_T = 0.005;
+
+function strandGeometry(st: Strand) {
+  const N = 18;
+  const cx = (t: number) => st.wave * Math.sin(t * Math.PI * 2.1 + st.wph) * Math.min(1, t * 2.5);
+  const hw = (t: number) => (st.w / 2) * (1 - 0.82 * Math.pow(t, 1.8));
+  const pts: THREE.Vector2[] = [];
+  // the root: a soft round top
+  for (let i = 0; i <= 6; i++) {
+    const a = Math.PI - (i / 6) * Math.PI;
+    pts.push(new THREE.Vector2(cx(0) + Math.cos(a) * st.w * 0.5, Math.sin(a) * st.w * 0.22));
+  }
+  for (let i = 1; i <= N; i++) {
+    const t = i / N;
+    pts.push(new THREE.Vector2(cx(t) + hw(t), -t * st.len));
+  }
+  // the tip, curling a touch to one side
+  pts.push(new THREE.Vector2(cx(1) + st.wave * 0.4, -st.len - st.w * 0.12));
+  for (let i = N; i >= 1; i--) {
+    const t = i / N;
+    pts.push(new THREE.Vector2(cx(t) - hw(t), -t * st.len));
+  }
+  const geom = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: STRAND_T, bevelEnabled: false, curveSegments: 1 });
+  const pos = geom.getAttribute("position") as THREE.BufferAttribute;
+  const uv = geom.getAttribute("uv") as THREE.BufferAttribute;
+  const sides = geom.groups[1];
+  const R = CAP_R * 0.97;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i) - STRAND_T / 2;
+    const t = Math.min(1, Math.max(0, -y / st.len));
+    // print: dark root to light ends across the face of the strand; its cut sides take the edge column
+    const isSide = sides && i >= sides.start && i < sides.start + sides.count;
+    uv.setXY(i, isSide ? 0.985 : 0.08 + 0.8 * Math.min(1, Math.max(0, x / st.w + 0.5)), 1 - t);
+    // follow the skull from the root, then fall and flare
+    const yy = st.top + y;
+    const d = (yy > 0 ? Math.sqrt(Math.max(R * R - yy * yy, (R * 0.45) ** 2)) : R) + st.gap + st.flare * Math.max(0, st.top * 0.3 - yy);
+    // and wrap around the head across its width, so a strand hugs it instead of standing off it
+    const ang = x / d;
+    pos.setXYZ(i, Math.sin(ang) * (d + z), yy, Math.cos(ang) * (d + z));
+  }
+  geom.clearGroups();
+  geom.rotateY(st.phi);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function paintStrand(c: CanvasRenderingContext2D) {
+  const grd = c.createLinearGradient(0, 0, 0, 256);
+  grd.addColorStop(0, ESME.hair);
+  grd.addColorStop(0.55, "#33241C");
+  grd.addColorStop(0.82, "#5E3E2C");
+  grd.addColorStop(1, ESME.hairEnd);
+  c.fillStyle = grd;
+  c.fillRect(0, 0, 64, 256);
+  // fine strand lines, waving down the ribbon
+  const r = rng(29);
+  for (let i = 0; i < 9; i++) {
+    const x0 = 6 + r() * 46;
+    c.strokeStyle = r() > 0.4 ? "rgba(150,110,84,0.32)" : "rgba(10,6,4,0.35)";
+    c.lineWidth = 0.8 + r() * 1.2;
+    c.beginPath();
+    c.moveTo(x0, 0);
+    c.bezierCurveTo(x0 + 6, 80, x0 - 6, 170, x0 + 2, 256);
+    c.stroke();
+  }
+  mottle(c, 64, 256, r, 0.06);
+  fibre(c, 64, 256, r, 1.4);
+  // the cut-edge column
+  c.fillStyle = "#3A2A20";
+  c.fillRect(60, 0, 4, 256);
+}
+
+/** Back and sides in two staggered layers, then a lock either side of the face. */
+const STRANDS: Strand[] = (() => {
   const H = P.headR;
-  const cap = useMemo(() => {
-    const t = canvasTex("hair-cap", 512, 256, paintCap);
-    return lambert("hair-cap", { map: t, key: "hair-cap", alpha: true, side: THREE.DoubleSide });
+  const out: Strand[] = [];
+  const a = 8;
+  for (let i = 0; i < a; i++) {
+    const u = i / (a - 1);
+    const phi = Math.PI * (0.5 + u * 1.0);
+    const side = Math.abs(Math.sin(phi));
+    out.push({ phi, top: H * (0.7 + 0.04 * Math.sin(i * 2.3)), len: H * (1.98 + 0.1 * Math.sin(i * 1.7)), w: 0.068, wave: 0.011, wph: i * 1.1, gap: 0.003, flare: 0.06 + 0.12 * side });
+  }
+  const b = 5;
+  for (let i = 0; i < b; i++) {
+    const u = i / (b - 1);
+    const phi = Math.PI * (0.66 + u * 0.68);
+    const side = Math.abs(Math.sin(phi));
+    out.push({ phi, top: H * (0.4 + 0.05 * Math.sin(i * 1.9)), len: H * (1.66 + 0.1 * Math.cos(i * 2.1)), w: 0.06, wave: -0.011, wph: i * 0.9 + 1, gap: 0.011, flare: 0.08 + 0.12 * side });
+  }
+  // the face-framing locks: from the temple, past the jaw, to the collarbone
+  for (const s of [1, -1]) {
+    out.push({ phi: s * Math.PI * 0.35, top: H * 0.55, len: H * 1.82, w: 0.05, wave: s * 0.009, wph: 0.4, gap: 0.006, flare: 0.04 });
+    out.push({ phi: s * Math.PI * 0.43, top: H * 0.45, len: H * 1.72, w: 0.05, wave: -s * 0.009, wph: 1.6, gap: 0.004, flare: 0.07 });
+  }
+  return out;
+})();
+
+function Hair() {
+  const { cap, capInk, strands } = useMemo(() => {
+    const t = canvasTex("hair-cap", 512, 256, (c) => paintCap(c, false));
+    const mask = canvasTex("hair-cap-mask", 512, 256, (c) => paintCap(c, true));
+    const st = canvasTex("hair-strand", 64, 256, paintStrand);
+    return {
+      cap: lambert("hair-cap", { map: t, key: "hair-cap", alpha: true, side: THREE.DoubleSide }),
+      capInk: inkMaterial(mask),
+      strands: lambert("hair-strand", { map: st, key: "hair-strand" }),
+    };
   }, []);
+  const capGeo = g("hair-cap", () => { const s = new THREE.SphereGeometry(CAP_R, 24, 16, 0, Math.PI * 2, 0, CAP); s.scale(0.97, 1.02, 0.98); return s; });
+  const strandGeo = g("hair-strands", () => mergeGeometries(STRANDS.map(strandGeometry))!);
   return (
     <group>
-      <mesh geometry={g("hair-cap", () => { const s = new THREE.SphereGeometry(H * 1.06, 20, 14, 0, Math.PI * 2, 0, CAP); s.scale(0.97, 1, 0.97); return s; })} material={cap} castShadow />
-      {/* the length: a curtain down the back to the shoulders, lighter at the ends */}
-      <mesh geometry={g("hair-fall", () => { const c = new THREE.CylinderGeometry(H * 1.0, H * 1.12, H * 1.25, 12, 1, true, Math.PI * 0.55, Math.PI * 0.9); c.translate(0, -H * 0.42, 0); c.scale(1, 1, 0.9); return c; })} material={lambert(ESME.hair, { side: THREE.DoubleSide })} castShadow />
-      <mesh geometry={g("hair-ends", () => { const c = new THREE.CylinderGeometry(H * 1.12, H * 1.15, H * 0.32, 12, 1, true, Math.PI * 0.55, Math.PI * 0.9); c.translate(0, -H * 1.2, 0); c.scale(1, 1, 0.9); return c; })} material={lambert(ESME.hairEnd, { side: THREE.DoubleSide })} castShadow />
-      {/* a lock either side, from the temple past the jaw to the collarbone, framing the face */}
-      {[1, -1].map((s) => (
-        <group key={s} position={[s * H * 0.86, -H * 0.05, H * 0.3]} rotation={[0.1, 0, s * 0.1]}>
-          <mesh geometry={g("lock", () => { const b = new THREE.BoxGeometry(0.03, H * 1.05, 0.026); b.translate(0, -H * 0.52, 0); return b; })} material={m.hair} castShadow />
-          <mesh geometry={g("lock-end", () => { const b = new THREE.BoxGeometry(0.032, H * 0.34, 0.026); b.translate(0, -H * 1.2, 0); return b; })} material={m.hairEnd} castShadow />
-        </group>
-      ))}
+      <mesh geometry={capGeo} material={cap} castShadow />
+      <mesh geometry={hullOf(capGeo, true)} material={capInk} />
+      <Part geometry={strandGeo} material={strands} />
     </group>
   );
 }

@@ -147,7 +147,17 @@ export function ChapterHero({ hero, kicker, title }: { hero: Hero; kicker: strin
   const zoom = useContext(ZoomContext);
   const s = sizeOf(hero.media);
   // a landscape cover (a recording, a render) gets the wider share of the row, so it reads at a useful size
-  const wide = !!s && s[0] / s[1] > 1.25;
+  const wide = !hero.frame && !!s && s[0] / s[1] > 1.25;
+  const facts = hero.facts && (
+    <dl className="chapter-hero-facts" data-below={hero.factsBelow || undefined}>
+      {hero.facts.map((f) => (
+        <div key={f.label}>
+          <dt>{f.label}</dt>
+          <dd>{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
   return (
     <header className="chapter-hero" data-wide={wide || undefined}>
       <div className="chapter-hero-text">
@@ -158,25 +168,18 @@ export function ChapterHero({ hero, kicker, title }: { hero: Hero; kicker: strin
         <p className="panel-kicker">{kicker}</p>
         <h2 className="chapter-hero-title">{title}</h2>
         {hero.line && <p className="chapter-hero-line">{hero.line}</p>}
-        {hero.facts && (
-          <dl className="chapter-hero-facts">
-            {hero.facts.map((f) => (
-              <div key={f.label}>
-                <dt>{f.label}</dt>
-                <dd>{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        {!hero.factsBelow && facts}
       </div>
       <button
         className="chapter-hero-media"
+        data-frame={hero.frame}
         onClick={() => zoom(hero.media)}
         aria-label={`Enlarge: ${hero.media.alt}`}
-        style={{ "--ar": s ? s[0] / s[1] : 4 / 3 } as CSSProperties}
+        style={{ "--ar": s ? s[0] / s[1] : 4 / 3, "--pos": hero.pos ?? "50% 50%" } as CSSProperties}
       >
         <MediaView m={hero.media} eager />
       </button>
+      {hero.factsBelow && facts}
     </header>
   );
 }

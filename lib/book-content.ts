@@ -115,6 +115,12 @@ export type Hero = {
   /** One sentence under the title. */
   line?: string;
   facts?: { label: string; value: string }[];
+  /** "cover": the shared cover frame (one size and position for every still cover, cropped to fit, never stretched),
+   *  with `pos` as the object-position that keeps the subject in view. Left out, the cover keeps its own shape. */
+  frame?: "cover";
+  pos?: string;
+  /** Facts under the cover instead of beside the title (the video covers, which need the room). */
+  factsBelow?: boolean;
 };
 
 export type CompareSide = { label: string; title: string; text: string; media?: Media };
@@ -294,11 +300,14 @@ const nioStory: Milestone[] = NIO_CASE.sections.map((sec) => ({
 
 const nioHero: Hero = {
   media: NIO_CASE.hero,
+  frame: "cover",
+  pos: "50% 40%",
   line: NIO_CASE.lead,
   facts: NIO_CASE.facts,
 };
 
 const eoeHero: Hero = {
+  frame: "cover",
   media: { src: "/images/eoe/page-hero-v3.jpg", alt: "End of an Era: the estate-settlement workflow on a laptop and a phone" },
   line: "A legal-tech platform that guides executors through settling a loved one's estate: one workflow for executors who start with records, or with nothing.",
   facts: [

@@ -18,6 +18,7 @@ import type { Hero, Milestone } from "./book-content";
 const L = "/images/leucadia";
 
 export const magazineHero: Hero = {
+  frame: "cover",
   media: { src: `${L}/page-hero.jpg`, alt: "The redesigned Leucadia Magazine website" },
   logo: { src: `${L}/logo.png`, alt: "Leucadia Magazine", h: 30, ink: true },
   line: "A redesign of the Leucadia Magazine website for readers browsing local stories, and for businesses that want to be featured.",
@@ -171,6 +172,7 @@ export const magazineStory: Milestone[] = [
 const V = "/images/vegan";
 
 export const veganHero: Hero = {
+  frame: "cover",
   media: { src: `${V}/page-hero-v3.jpg`, alt: "The staff dashboard and welcome screen on two phones" },
   logo: { src: `${V}/logo.png`, alt: "Vegan Kitchen", h: 52 },
   line: "An ordering app for a San Diego vegan burger restaurant, with a dashboard for the staff behind the counter, refined over two rounds of usability testing.",
@@ -340,6 +342,8 @@ export const veganStory: Milestone[] = [
 const O = "/images/loreal";
 
 export const lorealHero: Hero = {
+  frame: "cover",
+  pos: "50% 55%",
   media: { src: `${O}/card-box-v5.jpg`, alt: "A black-and-white render of the UniSkin Duo box with both bottles" },
   logo: { src: `${O}/logo.png`, alt: "L'Oréal", h: 22, ink: true },
   line: "UniSkin Duo: a foundation and cleansing-oil set that makes complexion products simpler for first-time male users.",
@@ -517,6 +521,7 @@ export const lorealStory: Milestone[] = [
 const T = "/images/leucadia-tequila";
 
 export const tequilaHero: Hero = {
+  frame: "cover",
   media: { src: `${T}/page-hero.jpg`, alt: "A Leucadia 1875 bottle on the website's hero" },
   logo: { src: `${T}/logo.png`, alt: "Leucadia 1875", h: 34, ink: true },
   line: "A luxury brand website for Leucadia 1875, an organic tequila with three expressions, designed for desktop and mobile.",
@@ -630,7 +635,10 @@ export const tequilaStory: Milestone[] = [
 const P = "/images/trip-planning";
 
 export const tripHero: Hero = {
-  media: { src: `${P}/card-poster-animo.jpg`, video: "/videos/trip_planner_animo_totem.mp4", alt: "The AI trip planner on a car's display and a phone" },
+  // the classic homepage's card (components/portfolio/mosaic-home.tsx): the planner on a blue-lit car's centre screen
+  media: { src: `${P}/card-interior.jpg`, alt: "The AI trip planner's in-car interface on the centre screen of a blue-lit car at night" },
+  frame: "cover",
+  pos: "72% 50%",
   line: "A concept for an AI trip planner that builds multi-stop trips from what drivers want to do, across phone and car.",
   facts: [
     { label: "Type", value: "Personal project · concept · automotive UX" },
@@ -705,6 +713,7 @@ export const tripStory: Milestone[] = [
 // The live site only (bubbledive-sage.vercel.app) and the card video. No research or outcomes are claimed.
 
 export const oceanHero: Hero = {
+  factsBelow: true,
   media: { src: "/images/ocean-dive/card-poster.jpg", video: "/videos/ocean_dive_card.mp4", alt: "Ocean Dive gameplay: a right answer takes the submarine deeper" },
   line: "The Coastal Knowledge Dive: groups race to answer ocean questions, and every right answer takes their submarine deeper.",
   facts: [
@@ -777,6 +786,7 @@ export const oceanStory: Milestone[] = [
 const M = "/images/mahjong/writeup";
 
 export const mahjongHero: Hero = {
+  factsBelow: true,
   media: { src: "/images/mahjong/card-poster.jpg", video: "/videos/mahjong_together_card.mp4", alt: "Mahjong Together: watch a game or play together online" },
   line: "How might we help newcomers move from interested outsiders to confident participants in Mahjong communities?",
   facts: [

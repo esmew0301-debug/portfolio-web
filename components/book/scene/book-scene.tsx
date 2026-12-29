@@ -947,7 +947,7 @@ function Book({
     const aspect = size.width / size.height;
     const portrait = aspect < 0.9;
     // share of the screen the reading panel covers (matches .book-panel widths in book.css)
-    const panelFrac = size.width >= 1100 ? Math.min(960, size.width * 0.56) / size.width : Math.min(560, size.width * 0.5) / size.width;
+    const panelFrac = size.width >= 1100 ? Math.min(1040, size.width * 0.6) / size.width : Math.min(560, size.width * 0.5) / size.width;
     const k = cam.current;
     const want = { target: new THREE.Vector3(), dist: 0, pitch: 0, yaw: 0 };
     if (!c.opened && phase === "closed") {

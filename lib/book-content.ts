@@ -6,7 +6,26 @@
 import { experience, person, tripPlanningLiveDemo } from "@/lib/content";
 import { NIO_CASE } from "@/lib/nio-case";
 import { eoeStory } from "@/lib/eoe-case";
-import { lorealStory, magazineStory, mahjongStory, oceanStory, tequilaStory, tripStory, veganStory } from "@/lib/book-stories";
+import {
+  lorealHero,
+  lorealStory,
+  magazineHero,
+  magazineStory,
+  mahjongHero,
+  mahjongStory,
+  oceanHero,
+  oceanStory,
+  tequilaHero,
+  tequilaStory,
+  tripHero,
+  tripStory,
+  veganHero,
+  veganStory,
+} from "@/lib/book-stories";
+
+// The book lists NIO by the role this case is about; the classic site (lib/content.ts, frozen) keeps its own wording.
+const bookExperience = experience.map((x) => (x.org.startsWith("NIO") ? { ...x, role: "Brand Management Intern" } : x));
+
 
 export const bookOwner = {
   name: "Esme Wang",
@@ -25,11 +44,12 @@ export type Media = {
   video?: string;
   /** Seconds into the video where its poster frame sits: playback starts there, so the poster never jumps. */
   start?: number;
-  /** Show only this part of the picture (fractions of its width and height, and its pixel size), for a recording with
-   * empty margins baked in. The full recording still opens in the large viewer. */
-  crop?: { x: number; y: number; w: number; h: number; pw: number; ph: number };
+  /** How it is laid out (see MediaGroup in components/book/panel.tsx); worked out from its size when left out. */
+  shape?: "phone" | "page" | "web" | "photo" | "doc";
   /** A short tag over the caption (for example "Planner" or "Mobile website"). */
   tag?: string;
+  /** Decorative support (a palette, a swatch): shown small, never larger than the product evidence beside it. */
+  small?: boolean;
 };
 
 export type Block =
@@ -88,6 +108,15 @@ export type Block =
   /** Contact: a short invitation and one card per way to get in touch. */
   | { kind: "contact"; text: string; items: { kind: "email" | "linkedin" | "github"; label: string; value: string; href: string }[] };
 
+/** A chapter's opening screen: the project's logo, title and facts beside its own cover picture or recording. */
+export type Hero = {
+  media: Media;
+  logo?: { src: string; alt: string; h?: number; /** a white logo, printed in ink on the paper */ ink?: boolean };
+  /** One sentence under the title. */
+  line?: string;
+  facts?: { label: string; value: string }[];
+};
+
 export type CompareSide = { label: string; title: string; text: string; media?: Media };
 
 /** One stop on a project journey: the PM case study, told milestone by milestone. */
@@ -105,12 +134,12 @@ export type Milestone = {
 
 /** The order every case study follows. */
 export const CASE_ORDER = [
-  { title: "The problem", text: "The business or user problem, and who had it." },
-  { title: "My decisions", text: "What I decided, or helped decide, and my part in it." },
-  { title: "Why", text: "The reasoning and the trade-offs behind each decision." },
-  { title: "Execution", text: "How the work got done, and who I worked with." },
-  { title: "Results", text: "What was delivered, and what is still open." },
-  { title: "Design evidence", text: "The screens and artefacts that show the work." },
+  { title: "Problem", text: "The business or user problem, and who had it." },
+  { title: "Insights", text: "What I identified: the research, the constraints, what the problem really was." },
+  { title: "Decisions", text: "What I decided, or helped decide, and why, with the trade-offs." },
+  { title: "Execution", text: "How the work was coordinated and done, and who I worked with." },
+  { title: "Outcomes", text: "What changed and what was delivered, and what is still open." },
+  { title: "Design evidence", text: "The screens and artefacts that show the work, after the story." },
 ];
 
 /** `label` is the short name on the map marker when the title is longer (Contact → "Let's Connect!"). */
@@ -137,6 +166,8 @@ export type BookPage = {
   panels: Panel[];
   /** The full case study, milestone by milestone, read as one scrolling panel. */
   story?: Milestone[];
+  /** The case study's opening screen. */
+  hero?: Hero;
   /** Project pages that don't have their own scene yet show this summary. */
   summary?: {
     /** The case study's headline, when it isn't the chapter title. */
@@ -211,7 +242,7 @@ const hubPanels: Panel[] = [
     blocks: [
       {
         kind: "list",
-        items: experience.map((x) => ({ title: x.org, text: x.role, meta: x.when })),
+        items: bookExperience.map((x) => ({ title: x.org, text: x.role, meta: x.when })),
       },
       {
         kind: "links",
@@ -240,33 +271,42 @@ const hubPanels: Panel[] = [
 
 /* --------------------------------------------------------------- NIO ----------------------------------------------- */
 
-// The NIO case study (lib/nio-case.ts, shared with app/work/nio), as one scrolling panel: the overview opens with the
-// facts, the summary and the blurred platform screen, so the first screen says what NIO, ABOVE and my role were.
+// The NIO case study (lib/nio-case.ts), as one scrolling panel in the shared order: problem, insights, decisions,
+// execution, outcomes. The chapter's opening (title, facts, the car) is its hero.
 const nioStory: Milestone[] = NIO_CASE.sections.map((sec) => ({
   id: sec.id,
   nav: sec.nav,
-  bare: sec.id === "overview",
   kicker: sec.kicker,
   title: sec.title,
   blocks: [
-    ...(sec.id === "overview"
-      ? ([
-          { kind: "facts", items: NIO_CASE.facts },
-          { kind: "lead", text: NIO_CASE.lead },
-          { kind: "media", items: [{ ...NIO_CASE.hero, wide: true }] },
-        ] satisfies Block[])
-      : []),
     ...(sec.lead ? [{ kind: "lead" as const, text: sec.lead }] : []),
     ...(sec.text ?? []).map((text) => ({ kind: "text" as const, text })),
     ...(sec.listHeading ? [{ kind: "subhead" as const, text: sec.listHeading }] : []),
     ...(sec.list ? [{ kind: "list" as const, items: sec.list }] : []),
     ...(sec.aside ? [{ kind: "bullets" as const, heading: sec.aside.heading, items: sec.aside.items }] : []),
     ...(sec.story ? [{ kind: "pm" as const, ...sec.story }] : []),
-    ...(sec.media ? [{ kind: "media" as const, items: sec.media }] : []),
+    ...(sec.more ?? []).map((st) => ({ kind: "pm" as const, ...st })),
+    ...(sec.media ? [{ kind: "media" as const, items: sec.media.map((m) => ({ ...m, shape: "photo" as const })) }] : []),
     ...(sec.note ? [{ kind: "text" as const, text: sec.note }] : []),
     ...(sec.todo ?? []).map((text) => ({ kind: "todo" as const, text })),
   ],
 }));
+
+const nioHero: Hero = {
+  media: NIO_CASE.hero,
+  line: NIO_CASE.lead,
+  facts: NIO_CASE.facts,
+};
+
+const eoeHero: Hero = {
+  media: { src: "/images/eoe/page-hero-v3.jpg", alt: "End of an Era: the estate-settlement workflow on a laptop and a phone" },
+  line: "A legal-tech platform that guides executors through settling a loved one's estate: one workflow for executors who start with records, or with nothing.",
+  facts: [
+    { label: "Role", value: "Product Development Intern, core member of the design team" },
+    { label: "When", value: "Feb – May 2026" },
+    { label: "Worked with", value: "The engineers and the business owner" },
+  ],
+};
 
 /* --------------------------------------------------------------- the book ------------------------------------------ */
 
@@ -298,12 +338,13 @@ export const bookPages: BookPage[] = [
       category: "Brand Management Intern",
       description: "Helped coordinate the rollout of ABOVE, an online brand evaluation platform connecting headquarters with NIO's stores in China.",
     },
+    hero: nioHero,
     story: nioStory,
     summary: {
       title: NIO_CASE.title,
       role: `${NIO_CASE.company} · ${NIO_CASE.role} · ${NIO_CASE.when}`,
       text: NIO_CASE.lead,
-      links: [{ label: "Standalone case study", href: "/work/nio" }],
+      links: [],
     },
   },
   {
@@ -318,9 +359,10 @@ export const bookPages: BookPage[] = [
       category: "Product Development Intern",
       description: "Turned six steps of estate settlement into one workflow that works whether an executor starts with records or with nothing.",
     },
+    hero: eoeHero,
     story: eoeStory,
     summary: {
-      title: "End of an Era: One Estate-Settlement Workflow for Executors Who Start With Records, or With Nothing",
+      title: "End of an Era",
       role: "End of an Era · Product Development Intern · Feb – May 2026",
       text: "A legal-tech platform that guides executors through settling a loved one's estate.",
       links: [{ label: "Classic case study", href: "/work/end-of-an-era" }],
@@ -338,6 +380,7 @@ export const bookPages: BookPage[] = [
       category: "Visual & web design · Posse.io",
       description: "Designed a luxury website on my own, for desktop and mobile, presenting an organic tequila's three expressions.",
     },
+    hero: tequilaHero,
     story: tequilaStory,
     summary: {
       role: "Posse.io",
@@ -357,6 +400,7 @@ export const bookPages: BookPage[] = [
       category: "Product Manager Intern · Posse.io",
       description: "Redesigned the site around four clear sections for readers, and a guided three-step path for local businesses to be featured.",
     },
+    hero: magazineHero,
     story: magazineStory,
     summary: {
       role: "Product Manager Intern · Posse.io",
@@ -379,6 +423,7 @@ export const bookPages: BookPage[] = [
       category: "Concept · Automotive UX",
       description: "An AI trip planner that turns what drivers want to do into a multi-stop route, on the car's screen and a phone.",
     },
+    hero: tripHero,
     story: tripStory,
     summary: {
       text: "A concept for an AI trip planner that builds multi-stop trips from what drivers want to do, across phone and car.",
@@ -397,6 +442,7 @@ export const bookPages: BookPage[] = [
       category: "UI/UX · Usability testing",
       description: "An ordering app for a San Diego vegan restaurant and its staff, refined over two rounds of usability testing.",
     },
+    hero: veganHero,
     story: veganStory,
     summary: {
       role: "UI/UX · usability testing",
@@ -416,6 +462,7 @@ export const bookPages: BookPage[] = [
       category: "Team of three · Product strategy",
       description: "A foundation and cleansing-oil set that makes complexion products simpler for first-time male users.",
     },
+    hero: lorealHero,
     story: lorealStory,
     summary: {
       role: "Team of three",
@@ -438,6 +485,7 @@ export const bookPages: BookPage[] = [
       category: "Web game · Pixel art",
       description: "Groups race to answer ocean questions, and every right answer takes their submarine deeper.",
     },
+    hero: oceanHero,
     story: oceanStory,
     summary: {
       text: "A pixel-art ocean quiz game where players choose to be the Host or a Player.",
@@ -456,6 +504,7 @@ export const bookPages: BookPage[] = [
       category: "Team of four · Research & prototyping",
       description: "Researched, prototyped and tested a gradual pathway that helps Mahjong newcomers learn, watch, ask and play.",
     },
+    hero: mahjongHero,
     story: mahjongStory,
     summary: {
       role: "Team of four",

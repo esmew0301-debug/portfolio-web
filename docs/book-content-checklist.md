@@ -43,28 +43,30 @@ Everything those sources already answer is now in the book (`lib/book-content.ts
 
 ## End of an Era
 
-Rewritten 2026-12-29 as one scrolling PM case study (`lib/eoe-case.ts`): Overview → Problem → Planners vs. Non-Planners
-→ Decisions → Rationale → Execution (steps 10–15, each problem → decision → two screens) → Results → Design →
-Full Gallery (all 55 screens, grouped by step, tagged Planner / Non-Planner). The 3D journey was retired; the chapter
-opens like every other one. Role and responsibilities are Esme's own account (2026-12-29): core member of the product
-and design team; requirements with the founder and engineers; weekly progress meetings and reporting; business →
-product requirements; mind maps and user flows; Planner and Non-Planner journeys; execution; interface design support.
-Gallery captions describe only what each screen visibly shows. "Non-Planner" is used in prose; the design files say
-"No Planner".
+Restructured 2026-12-29 (second pass) from the classic page, which is the source of truth: Problem & Context → Mind Map
+& User Flows (the classic `mindmap.webp`) → the Planner experience → the Non-Planner experience → Decisions behind the
+two → Working with the engineers and the owner → Execution & Outcomes → a Gallery of the remaining screens. Each screen
+appears once: 8 are shown in the sections, the gallery holds the other 47 plus the two component sheets. Role: Product
+Development Intern, core member of the design team, working with the engineers and the business owner ("owner", not
+"founder"). Responsibilities are Esme's own account: gathering and clarifying requirements with the engineers and the
+owner; coordinating with engineering; weekly progress and task reports to the owner; mind maps; user flows; defining and
+documenting the Planner and Non-Planner experiences; translating requirements into structured workflows. The chapter
+title is now just "End of an Era".
 
 Still missing:
-- [ ] Context: what triggered this part of the product (launch plan, user feedback, roadmap).
-- [ ] Evidence behind the Planner / Non-Planner split (interviews, founder input, support questions).
-- [ ] Decisions: which were yours and which were made with the founder or team; alternatives and trade-offs.
-- [ ] Execution: one example of something that changed after a weekly review.
-- [ ] Design: who owned the design system and component set.
-- [ ] Outcome: what shipped or the feedback received. No numbers unless they're real.
-- [ ] Outcome: what you learned, and what you'd do next.
+- [ ] **User-flow diagrams**: none are in the repo. An export of one or two (e.g. step 11, Planner and Non-Planner).
+- [ ] Context: what triggered this part of the product (launch plan, user feedback, the owner's roadmap).
+- [ ] Evidence behind the Planner / Non-Planner split (interviews, owner input, support questions).
+- [ ] Decisions: which were yours and which were made with the owner or team; alternatives and trade-offs.
+- [ ] Collaboration: one example of something that changed after a weekly review.
+- [ ] Outcome: what shipped or the feedback received (no numbers unless they're real); what you learned.
 
 ## NIO (under NDA)
 
-Rewritten 2026-12-29 as a product-management and brand-operations case study (`lib/nio-case.ts`, used by the book
-chapter and `/work/nio`). One scrolling panel with a section jump bar; the 3D journey was retired. Esme's own account of
+Rewritten 2026-12-29 as a product-management and brand-operations case study (`lib/nio-case.ts`, book only: `/work/nio`
+is the frozen classic page again). Order: Problem → Insights → Decisions → Execution → Outcomes. The cover is the
+black-and-white car (`/images/nio/page-hero.jpg`); the blurred NDA image was removed with no substitute, and no
+platform screen is shown. One scrolling panel with a section jump bar; the 3D journey was retired. Esme's own account of
 the internship is the source: role, the questionnaire-and-Excel process before ABOVE, the three evaluator groups and
 role-specific questionnaires, the launch-eve issue, overseas assessments (Germany, Hungary, Singapore) and the secondary
 design support. Kept from the earlier page: Jun – Sep 2026, the brand/engineering coordination, testing with 14 brand
@@ -81,17 +83,20 @@ Still missing (draft-only notes in the chapter):
 - [ ] Optional: one example of a role-specific questionnaire adjustment (within the NDA).
 - [ ] Whether the launch went ahead on the planned date; any feedback from the first assessment round.
 - [ ] The outcome you can share (adoption, feedback, what changed for the brand team), and what you learned.
+- [ ] **A new cover or section image** to replace the removed NDA screen, if you want one (Esme to provide).
 
 ## Magazine Website (Leucadia Magazine)
 
 - [ ] Interviews: who was interviewed (readers, businesses or both), how many, and one thing they said.
 - [ ] Usability testing: what it found and what changed because of it.
 - [ ] Decisions: alternatives considered for the submission path, and any trade-off.
+- [ ] Outcome: anything after hand-off (client feedback, launch status).
 
 ## Vegan Kitchen
 
 - [ ] Your own part in the group: which screens, sessions or changes you led.
 - [ ] When (term / year).
+- [ ] Was version 2 tested again? The classic page doesn't say.
 
 ## L'Oréal Brandstorm 2025
 
@@ -102,6 +107,7 @@ Still missing (draft-only notes in the chapter):
 
 - [ ] When. The Posse.io internship ran Apr – Jun 2026, but the page doesn't date this project.
 - [ ] Which luxury sites you compared, and what you took from them.
+- [ ] What happened to the design after hand-off (built, launched, feedback).
 
 ## AI Trip Planning
 
@@ -146,6 +152,34 @@ These were converted to webp from `reference/` and from screenshots of the live 
 - Every frame fits its picture: the paper border is drawn on the image or video itself, so there is no letterboxing.
 - Phone screens (Tequila) sit in swipeable rows at one shared height, tagged "Mobile website".
 - Dense documents (L'Oréal product outline and competitor analysis) show one page at a time at the sheet's full width.
-- The Tequila laptop recording is framed to the laptop (the recording's own black margins are cropped by the frame,
-  not by editing the file); the full recording opens in the large viewer.
-- End of an Era: 2 screens per step in the case study; all 55 in the Full Product Gallery.
+- (Superseded by the second revision below: the Tequila laptop recording is no longer used, and End of an Era shows
+  each screen once.)
+
+## Second revision (2026-12-29): covers, order and image rules
+
+**Classic site frozen.** Every classic file was restored from commit 1102967 (`lib/content.ts`, `app/experiment`, and
+the six case-study pages); the only change kept is each page's back link, `/#work` → `/classic#work`, because the classic
+homepage now lives at `/classic`. `tools/classic_freeze_check.sh` diffs them against 1102967 and fails on anything else.
+`components/portfolio/no-widows.tsx` (shared by both sites through `app/layout.tsx`) keeps its earlier performance rewrite.
+The book never edits classic content: where it needs different wording (NIO's role in the experience list), it overrides
+it in `lib/book-content.ts`.
+
+**Covers.** Every chapter opens on its classic cover, in the book's typography: logo (if any), kicker, a short title,
+one line and the key facts on the left; the cover on the right, unframed. NIO: the b/w car. End of an Era:
+`page-hero-v3.jpg`. Tequila: `page-hero.jpg`. Magazine: `page-hero.jpg`. AI Trip Planning: the classic card's video.
+Vegan Kitchen: `page-hero-v3.jpg`. L'Oréal: the b/w box render `card-box-v5.jpg`. Ocean Dive and Mahjong Together:
+their card videos. White logos (Tequila, L'Oréal, Magazine) are shown in ink so they read on paper.
+
+**Order.** Every story: Problem → Insights → Decisions → Execution → Outcomes, then design evidence. A section nav sits
+under the opening and wraps rather than scrolls.
+
+**Image rules** (`components/book/panel.tsx`, `MediaGroup`; sizes from `lib/media-sizes.json`, written by
+`tools/media_sizes.py`, which must be re-run after any media change):
+- Phones: one width (170 px) everywhere; a row of phones shares one frame shape; long rows scroll sideways.
+- Full-page captures: one width (250 px), scrollable inside the frame.
+- Website screens, recordings and documents: the sheet's width (two side by side share it), natural height.
+- Photos, renders and sketches: one row height, all the same shape within a row, and a row always fits the sheet.
+- Decorative support (the Magazine palette) is marked `small` and never outsizes the product evidence.
+- Removed duplicates: Magazine `new-home` / `new-preview` (once each now), Mahjong `t-observe` / `t-discuss` (outcome only),
+  L'Oréal `sketch-structure` (dropped), the Tequila laptop recording (it repeated scene 1; the three scene recordings
+  now run full width, one per expression).

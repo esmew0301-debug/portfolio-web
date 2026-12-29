@@ -11,7 +11,7 @@ import { startTransition, useCallback, useEffect, useMemo, useRef, useState } fr
 import { bookOwner, bookPages, type BookPage, type Panel } from "@/lib/book-content";
 import type { Phase } from "./scene/book-scene";
 import { FONTS, warmCanvasFonts } from "./scene/paper";
-import { DraftContext, Lightbox, PanelBody, ZoomContext } from "./panel";
+import { ChapterHero, DraftContext, Lightbox, PanelBody, ZoomContext } from "./panel";
 import { ribbonBurst } from "./ribbons";
 import { panelExit, trackPanel } from "./panel-exit";
 import type { Media } from "@/lib/book-content";
@@ -587,10 +587,16 @@ export function BookExperience({ serif }: { serif: string }) {
             >
               ×
             </button>
-            <p className="panel-kicker">{panel.kicker}</p>
-            <h2 className="panel-title">{panel.title}</h2>
             <DraftContext.Provider value={draft}>
               <ZoomContext.Provider value={setZoomed}>
+                {current.hero && panel.id === "summary" ? (
+                  <ChapterHero hero={current.hero} kicker={tagLine(current.subtitle)} title={panel.title} />
+                ) : (
+                  <>
+                    <p className="panel-kicker">{panel.kicker}</p>
+                    <h2 className="panel-title">{panel.title}</h2>
+                  </>
+                )}
                 {current.summary && !current.panels.length ? <DraftSummary page={current} /> : <PanelBody blocks={panel.blocks} />}
               </ZoomContext.Provider>
             </DraftContext.Provider>

@@ -1,0 +1,562 @@
+{
+"/images/book/esme-portrait.jpg": [
+1080,
+1440
+],
+"/images/book/leucadia/new-archive.webp": [
+900,
+2526
+],
+"/images/book/leucadia/new-confirm.webp": [
+900,
+1640
+],
+"/images/book/leucadia/new-home.webp": [
+900,
+3646
+],
+"/images/book/leucadia/new-preview.webp": [
+900,
+2652
+],
+"/images/book/leucadia/new-submit.webp": [
+900,
+2804
+],
+"/images/book/loreal/cover.webp": [
+1600,
+1032
+],
+"/images/eoe/business-noplanner-1.webp": [
+1427,
+1352
+],
+"/images/eoe/business-noplanner-2.webp": [
+1452,
+2065
+],
+"/images/eoe/components-buttons.webp": [
+974,
+1334
+],
+"/images/eoe/components-cards.webp": [
+842,
+1308
+],
+"/images/eoe/find-noplanner-1.webp": [
+1409,
+1711
+],
+"/images/eoe/find-noplanner-2.webp": [
+1408,
+1021
+],
+"/images/eoe/find-noplanner-3.webp": [
+1408,
+1024
+],
+"/images/eoe/find-noplanner-4.webp": [
+1408,
+1064
+],
+"/images/eoe/find-noplanner-5.webp": [
+1408,
+1146
+],
+"/images/eoe/find-planner-1.webp": [
+1409,
+1711
+],
+"/images/eoe/find-planner-2.webp": [
+1408,
+1082
+],
+"/images/eoe/find-planner-3.webp": [
+1408,
+1024
+],
+"/images/eoe/find-planner-4.webp": [
+1408,
+1255
+],
+"/images/eoe/liab-noplanner-1.webp": [
+1414,
+1731
+],
+"/images/eoe/liab-noplanner-10.webp": [
+1408,
+1021
+],
+"/images/eoe/liab-noplanner-2.webp": [
+1415,
+1018
+],
+"/images/eoe/liab-noplanner-3.webp": [
+1408,
+1024
+],
+"/images/eoe/liab-noplanner-4.webp": [
+1415,
+1099
+],
+"/images/eoe/liab-noplanner-5.webp": [
+1410,
+1238
+],
+"/images/eoe/liab-noplanner-6.webp": [
+1417,
+2062
+],
+"/images/eoe/liab-noplanner-7.webp": [
+1411,
+2292
+],
+"/images/eoe/liab-noplanner-8.webp": [
+1410,
+1386
+],
+"/images/eoe/liab-noplanner-9.webp": [
+1402,
+1055
+],
+"/images/eoe/liab-planner-1.webp": [
+1414,
+1730
+],
+"/images/eoe/liab-planner-2.webp": [
+1415,
+1099
+],
+"/images/eoe/liab-planner-3.webp": [
+1408,
+1024
+],
+"/images/eoe/liab-planner-4.webp": [
+1417,
+2062
+],
+"/images/eoe/liab-planner-5.webp": [
+1410,
+1238
+],
+"/images/eoe/liab-planner-6.webp": [
+1411,
+2292
+],
+"/images/eoe/liab-planner-7.webp": [
+1410,
+1386
+],
+"/images/eoe/liab-planner-8.webp": [
+1402,
+1047
+],
+"/images/eoe/liab-planner-9.webp": [
+1408,
+1026
+],
+"/images/eoe/mindmap.webp": [
+2404,
+1386
+],
+"/images/eoe/page-hero-v3.jpg": [
+1086,
+1448
+],
+"/images/eoe/personal-noplanner-1.webp": [
+1405,
+1021
+],
+"/images/eoe/personal-noplanner-2.webp": [
+1100,
+1764
+],
+"/images/eoe/personal-noplanner-3.webp": [
+1408,
+1021
+],
+"/images/eoe/realestate-noplanner-1.webp": [
+1408,
+1021
+],
+"/images/eoe/realestate-noplanner-2.webp": [
+1494,
+1928
+],
+"/images/eoe/realestate-noplanner-3.webp": [
+1408,
+1021
+],
+"/images/eoe/realestate-noplanner-4.webp": [
+1494,
+1942
+],
+"/images/eoe/realestate-noplanner-5.webp": [
+1408,
+1021
+],
+"/images/eoe/realestate-planner-1.webp": [
+1408,
+1021
+],
+"/images/eoe/tia-noplanner-1.webp": [
+1400,
+1006
+],
+"/images/eoe/tia-noplanner-2.webp": [
+1493,
+1695
+],
+"/images/eoe/tia-noplanner-3.webp": [
+1492,
+2036
+],
+"/images/eoe/tia-noplanner-4.webp": [
+1405,
+1021
+],
+"/images/eoe/tia-noplanner-5.webp": [
+1494,
+1857
+],
+"/images/eoe/tia-noplanner-6.webp": [
+1492,
+2744
+],
+"/images/eoe/tia-noplanner-7.webp": [
+1408,
+1021
+],
+"/images/eoe/tia-planner-1.webp": [
+1408,
+1021
+],
+"/images/eoe/tia-planner-2.webp": [
+1494,
+1736
+],
+"/images/eoe/tia-planner-3.webp": [
+1493,
+1793
+],
+"/images/eoe/tia-planner-4.webp": [
+1493,
+1757
+],
+"/images/eoe/tia-planner-5.webp": [
+1493,
+1757
+],
+"/images/eoe/tia-planner-6.webp": [
+1493,
+1757
+],
+"/images/eoe/tia-planner-7.webp": [
+1408,
+1021
+],
+"/images/eoe/tia-planner-8.webp": [
+1415,
+2721
+],
+"/images/eoe/tia-planner-9.webp": [
+1408,
+1021
+],
+"/images/experiment/photo-10.jpg": [
+1600,
+1200
+],
+"/images/leucadia-tequila/logo.png": [
+360,
+286
+],
+"/images/leucadia-tequila/m29.webp": [
+1170,
+2529
+],
+"/images/leucadia-tequila/m30.webp": [
+1170,
+2532
+],
+"/images/leucadia-tequila/m31.webp": [
+1170,
+2529
+],
+"/images/leucadia-tequila/m32.webp": [
+1170,
+2532
+],
+"/images/leucadia-tequila/m33.webp": [
+1170,
+2529
+],
+"/images/leucadia-tequila/m34.webp": [
+1170,
+2529
+],
+"/images/leucadia-tequila/m35.webp": [
+1170,
+2529
+],
+"/images/leucadia-tequila/m36.webp": [
+1170,
+2529
+],
+"/images/leucadia-tequila/m37.webp": [
+1170,
+2529
+],
+"/images/leucadia-tequila/page-hero.jpg": [
+1091,
+1442
+],
+"/images/leucadia/logo.png": [
+900,
+216
+],
+"/images/leucadia/new-contact.webp": [
+1428,
+2582
+],
+"/images/leucadia/old-contact.webp": [
+1800,
+1174
+],
+"/images/leucadia/old-technology.webp": [
+1800,
+1177
+],
+"/images/leucadia/page-hero.jpg": [
+1122,
+1402
+],
+"/images/leucadia/palette.webp": [
+1200,
+1036
+],
+"/images/leucadia/sketch.jpg": [
+920,
+1086
+],
+"/images/leucadia/walkthrough-poster.jpg": [
+1728,
+1080
+],
+"/images/loreal/brands.webp": [
+1800,
+1560
+],
+"/images/loreal/card-box-v5.jpg": [
+1448,
+1086
+],
+"/images/loreal/competitors-estee.webp": [
+1800,
+1994
+],
+"/images/loreal/competitors-others.webp": [
+1800,
+3232
+],
+"/images/loreal/final-layout-b.webp": [
+815,
+885
+],
+"/images/loreal/final-layout-come.webp": [
+825,
+885
+],
+"/images/loreal/logo.png": [
+934,
+169
+],
+"/images/loreal/modeling-screen.webp": [
+1417,
+737
+],
+"/images/loreal/outline-portrait.webp": [
+1443,
+1094
+],
+"/images/loreal/render-angle.webp": [
+1410,
+1423
+],
+"/images/loreal/sketches.webp": [
+1380,
+1360
+],
+"/images/loreal/team.jpg": [
+2000,
+1500
+],
+"/images/mahjong/card-poster.jpg": [
+1440,
+756
+],
+"/images/mahjong/writeup/concept.webp": [
+1544,
+660
+],
+"/images/mahjong/writeup/eval-session.webp": [
+1350,
+1800
+],
+"/images/mahjong/writeup/t-discuss.webp": [
+640,
+564
+],
+"/images/mahjong/writeup/t-learn.webp": [
+720,
+455
+],
+"/images/mahjong/writeup/t-observe.webp": [
+720,
+493
+],
+"/images/mahjong/writeup/t-participate.webp": [
+640,
+474
+],
+"/images/mahjong/writeup/v1-coach.webp": [
+1020,
+1726
+],
+"/images/mahjong/writeup/v1-phone.webp": [
+1087,
+1447
+],
+"/images/mahjong/writeup/v1-setup.webp": [
+1670,
+941
+],
+"/images/mahjong/writeup/wireframes.webp": [
+1800,
+809
+],
+"/images/nio/page-hero.jpg": [
+1206,
+1802
+],
+"/images/ocean-dive/card-poster.jpg": [
+1440,
+756
+],
+"/images/ocean-dive/home.webp": [
+1440,
+900
+],
+"/images/ocean-dive/how-to-play.webp": [
+1440,
+900
+],
+"/images/trip-planning/card-poster-animo.jpg": [
+1440,
+1080
+],
+"/images/trip-planning/live-five-stops.webp": [
+1800,
+1014
+],
+"/images/trip-planning/wireframes-car.webp": [
+2000,
+1304
+],
+"/images/trip-planning/wireframes-phone.webp": [
+2000,
+1134
+],
+"/images/vegan/f01.webp": [
+780,
+1695
+],
+"/images/vegan/f04.webp": [
+780,
+1695
+],
+"/images/vegan/f08.webp": [
+780,
+1695
+],
+"/images/vegan/f13.webp": [
+780,
+1695
+],
+"/images/vegan/f14.webp": [
+780,
+1695
+],
+"/images/vegan/f15.webp": [
+780,
+1695
+],
+"/images/vegan/f17.webp": [
+780,
+1695
+],
+"/images/vegan/f18.webp": [
+780,
+1695
+],
+"/images/vegan/f19.webp": [
+780,
+1695
+],
+"/images/vegan/f23.webp": [
+780,
+1695
+],
+"/images/vegan/f24.webp": [
+780,
+1695
+],
+"/images/vegan/f28.webp": [
+780,
+1695
+],
+"/images/vegan/f29.webp": [
+780,
+1695
+],
+"/images/vegan/interviewee-1-v2.jpg": [
+749,
+1000
+],
+"/images/vegan/interviewee-2-v3.jpg": [
+767,
+1000
+],
+"/images/vegan/interviewee-3.jpg": [
+600,
+640
+],
+"/images/vegan/interviewee-4.jpg": [
+600,
+640
+],
+"/images/vegan/logo.png": [
+256,
+256
+],
+"/images/vegan/page-hero-v3.jpg": [
+1122,
+1402
+],
+"/videos/magazine_walkthrough.mp4": [
+1728,
+1080
+],
+"/videos/mahjong_together_card.mp4": [
+1440,
+756
+],
+"/videos/ocean_dive_card.mp4": [
+1440,
+756
+],
+"/videos/trip_planner_animo_totem.mp4": [
+1440,
+1080
+]
+}

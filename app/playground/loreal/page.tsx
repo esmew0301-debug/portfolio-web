@@ -165,7 +165,7 @@ export default function LorealProject() {
           <div className="relative aspect-[4/3] bg-black md:aspect-auto">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`${I}/card-box-v5.jpg`} alt="The UniSkin Duo gift box with the foundation and cleansing oil, on black" className="absolute inset-0 h-full w-full object-cover" />
-            <BackLink href="/?open#loreal" className="absolute left-4 top-4 rounded-[6px] bg-white/10 px-2.5 py-1.5 text-[11px] text-white/80 backdrop-blur-sm transition-colors hover:text-white">
+            <BackLink href="/classic#work" className="absolute left-4 top-4 rounded-[6px] bg-white/10 px-2.5 py-1.5 text-[11px] text-white/80 backdrop-blur-sm transition-colors hover:text-white">
               <span>←</span> Work
             </BackLink>
           </div>

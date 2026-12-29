@@ -1,7 +1,12 @@
-// End of an Era as one scrolling PM case study (the book's chapter panel). Sources: app/work/end-of-an-era/page.tsx
-// (scope, steps 10–15, the four key features), the facts already confirmed for the book (role, dates, team, 20+ tasks,
-// about one-third of the product), Esme's own account of her responsibilities, and what each screen in
-// public/images/eoe visibly shows. Nothing here is a metric or an outcome that the materials don't state; gaps are todos.
+// End of an Era as one scrolling PM case study (the book's chapter panel). Source of truth: the classic page
+// app/work/end-of-an-era/page.tsx (scope, mind map, steps 10–15, the four key features), plus the facts already
+// confirmed for the book (role, dates, 20+ tasks, about one-third of the product), Esme's own account of her
+// responsibilities, and what each screen in public/images/eoe visibly shows. Nothing here is a metric or an outcome the
+// materials don't state; gaps are todos.
+//
+// Order: problem and context → mind map and user flows → the Planner experience → the Non-Planner experience → the
+// decisions behind the two → working with the engineers and the owner → execution and outcomes → every remaining
+// screen in a final gallery. Each screen appears once: the gallery leaves out the ones shown above it.
 
 import type { Media, Milestone } from "@/lib/book-content";
 
@@ -111,297 +116,233 @@ const GALLERY: { n: string; title: string; items: Media[] }[] = [
 
 export const EOE_SCREEN_COUNT = GALLERY.reduce((n, g) => n + g.items.length, 0);
 
+/** The screens the sections show; the gallery holds the rest. */
+const USED = new Set([
+  "business-noplanner-1",
+  "realestate-planner-1",
+  "tia-planner-1",
+  "find-noplanner-1",
+  "tia-noplanner-1",
+  "tia-planner-3",
+  "liab-planner-2",
+  "personal-noplanner-3",
+]);
+const pick = (name: string) => GALLERY.flatMap((g) => g.items).find((m) => m.src === `${E}/${name}.webp`)!;
+
 export const eoeStory: Milestone[] = [
-  {
-    id: "overview",
-    nav: "Overview",
-    bare: true,
-    kicker: "Project Overview",
-    title: "End of an Era",
-    blocks: [
-      {
-        kind: "facts",
-        items: [
-          { label: "Product", value: "End of an Era · legal-tech platform for settling an estate · San Diego" },
-          { label: "Role", value: "Product Development Intern · core member of the product and design team" },
-          { label: "When", value: "Feb – May 2026" },
-          { label: "My scope", value: "Six steps (10–15) of Secure & Inventory Assets, for Planner and Non-Planner estates" },
-        ],
-      },
-      {
-        kind: "lead",
-        text: "When someone dies, the executor has to inventory everything they owned and owed, often under legal deadlines and with no legal or financial background. Some executors inherit organised records; others start with nothing. I helped define how one product could guide both.",
-      },
-      { kind: "media", items: [{ src: `${E}/cover.jpg`, alt: "End of an Era on screen: the Secure & Inventory Assets stage", wide: true }] },
-      {
-        kind: "bullets",
-        heading: "What I did",
-        items: [
-          "Coordinated requirements with the founder and the engineers.",
-          "Ran weekly progress meetings and reported progress.",
-          "Translated business requirements into product requirements.",
-          "Mapped the domain in mind maps and user flows.",
-          "Planned the product experience and defined the Planner and Non-Planner journeys.",
-          "Coordinated execution, and supported the interface design.",
-        ],
-      },
-    ],
-  },
   {
     id: "problem",
     nav: "Problem",
-    kicker: "The Business Problem",
+    kicker: "Problem & Context",
     title: "Settling an Estate Without a Map",
     blocks: [
       {
         kind: "text",
-        text: "Executors must inventory assets, settle debts and file taxes, often within legal deadlines and with no legal or financial background. The platform turns that into a guided workflow of 20+ interconnected tasks, many of which depend on a document or a decision from another.",
+        text: "When someone dies, the executor has to inventory everything they owned and owed, settle debts and file taxes, often within legal deadlines and with no legal or financial background. The platform turns that into a guided workflow of 20+ interconnected tasks, many of which depend on a document or a decision from another.",
       },
       {
         kind: "list",
         items: [
           { title: "Who it’s for", text: "Executors settling a loved one’s estate, usually doing it for the first time." },
-          { title: "What they face", text: "20+ interconnected tasks under legal deadlines: find the documents, record every account, debt, property and belonging, and track each one to settlement." },
-          { title: "My part of it", text: "Secure & Inventory Assets, steps 10 to 15, about one-third of the product: finding the documents, then recording accounts, debts, property, belongings and business interests." },
-          { title: "The complication", text: "Executors arrive from two very different starting points, and the same steps have to work for both." },
+          { title: "My part of it", text: "Requirements and workflows for Secure & Inventory Assets, steps 10 to 15, about one-third of the product: finding the documents, then recording accounts, debts, property, belongings and business interests." },
+          { title: "The complication", text: "Executors arrive from two very different starting points, Planner (the deceased planned ahead) and Non-Planner (starting from zero), and the same steps have to work for both." },
         ],
+      },
+      { kind: "media", items: [pick("business-noplanner-1")] },
+      { kind: "todo", text: "What triggered this part of the product (a launch plan, user feedback, the owner’s roadmap), if you can say." },
+    ],
+  },
+  {
+    id: "mapping",
+    nav: "Mind Map",
+    kicker: "Mind Map & User Flows",
+    title: "Mapping the Stage Before Designing",
+    blocks: [
+      {
+        kind: "text",
+        text: "Estate settlement was new to me, so before defining requirements I mapped the Secure & Inventory stage: six asset categories, the documents to locate, and what each account must record. From the map, I drew the user flows for both starting points, task by task.",
       },
       {
         kind: "media",
         items: [
           {
-            src: `${E}/sitemap.webp`,
-            alt: "Map of the Secure & Inventory stage: six asset categories, the legal documents to locate, and the fields each account must record",
-            caption: "The stage I mapped before writing requirements: six categories, the documents to find, and what every account must record",
-            wide: true,
+            src: `${E}/mindmap.webp`,
+            alt: "Mind map of the Secure & Inventory stage: six asset categories, the legal documents to locate, and the fields each account must record",
+            caption: "The mind map: six categories, the documents to find, and what every account must record. Enlarge to read it.",
           },
         ],
       },
-      { kind: "todo", text: "What triggered this part of the product (a launch plan, user feedback, the founder’s roadmap), if you can say." },
+      { kind: "todo", text: "The user-flow diagrams themselves aren’t in the repo. Add an export of one or two (for example the Planner and Non-Planner flow for step 11) if you can share them." },
     ],
   },
   {
-    id: "users",
-    nav: "Planners vs. Non-Planners",
-    kicker: "Two Starting Points",
-    title: "Planners and Non-Planners",
+    id: "planner",
+    nav: "Planner",
+    kicker: "The Planner Experience",
+    title: "Verify What’s Already There",
     blocks: [
       {
         kind: "text",
-        text: "Mapping the tasks made one thing clear: executors don’t differ in what they have to do, but in how much already exists when they start.",
+        text: "The deceased planned ahead: documents, accounts, debts and property were already recorded in the platform’s planning phase. The executor’s job is to check that each record is still right on the date of death, update what changed, and add anything new, without re-entering it.",
       },
+      {
+        kind: "list",
+        items: [
+          { title: "Records arrive tagged", text: "Imported accounts, properties and vehicles carry a status and the actions still needed." },
+          { title: "Documents carry over", text: "Planning files arrive attached and labelled; a newer file sits beside them instead of replacing them." },
+          { title: "Review, not Start", text: "In the overview, finished steps say “files from planning” and offer Review/Edit." },
+        ],
+      },
+      { kind: "media", items: [pick("tia-planner-1"), pick("realestate-planner-1")] },
+    ],
+  },
+  {
+    id: "nonplanner",
+    nav: "Non-Planner",
+    kicker: "The Non-Planner Experience",
+    title: "Know What to Look For",
+    blocks: [
+      {
+        kind: "text",
+        text: "Nothing was prepared. The executor first has to discover what exists (which documents, which accounts, which debts) and record it, without knowing what to look for.",
+      },
+      {
+        kind: "list",
+        items: [
+          { title: "A checklist to work through", text: "Eight document tasks, each with its own upload and Mark as Complete, starting at 0 of 8." },
+          { title: "Empty states that guide", text: "Category cards (accounts, investments, retirement…) say where to start, with one clear next action." },
+          { title: "Start, with an estimate", text: "In the overview, each step offers Start, with an estimated time." },
+        ],
+      },
+      { kind: "media", items: [pick("find-noplanner-1"), pick("tia-noplanner-1")] },
+    ],
+  },
+  {
+    id: "decisions",
+    nav: "Decisions",
+    kicker: "Decisions",
+    title: "One Flow, Two Starting States",
+    blocks: [
       {
         kind: "compare",
         columns: [
-          {
-            label: P,
-            title: "The deceased planned ahead",
-            text: "Their documents, accounts, debts and property were already recorded in the platform’s planning phase. The executor’s job is to check that the records are still right on the date of death, update what changed, and add anything new.",
-            media: { src: `${E}/find-planner-1.webp`, alt: "Planner: the document checklist with planning files already attached", caption: "Files arrive already attached" },
-          },
-          {
-            label: N,
-            title: "Starting from nothing",
-            text: "Nothing was prepared. The executor first has to discover what exists (which documents, which accounts, which debts) and record it, without knowing what to look for.",
-            media: { src: `${E}/find-noplanner-1.webp`, alt: "Non-Planner: the Find All Real Accounts checklist at 0 of 8", caption: "Starts at 0 of 8" },
-          },
+          { label: P, title: "The deceased planned ahead", text: "Trust and verify what’s there." },
+          { label: N, title: "Starting from nothing", text: "Find out what exists, then record it." },
         ],
         rows: [
           { label: "Needs most", a: "To trust and verify what’s there, without re-entering it", b: "To know what to look for, and what to do next" },
           { label: "Main risk", a: "A record that was right at planning time, but wrong on the date of death", b: "Missing an account, a debt or a document entirely" },
-          { label: "Documents", a: "Pre-uploaded during planning, marked as such; newer files sit beside them", b: "Eight document tasks to work through, each with its own upload" },
-          { label: "Accounts", a: "Imported with the actions still needed; the date-of-death balance is confirmed, then locked", b: "Empty, with category cards (accounts, investments, retirement…) to start from" },
-          { label: "Debts", a: "The credit report arrives attached", b: "Pull Credit Reports starts with nothing uploaded" },
-          { label: "Overview", a: "Finished steps say “files from planning” and offer Review/Edit", b: "Each step offers Start, with an estimated time" },
+          { label: "Documents", a: "Pre-uploaded during planning, marked as such", b: "Eight document tasks, each with its own upload" },
+          { label: "Overview", a: "Review/Edit, “files from planning”", b: "Start, with an estimated time" },
         ],
         shared: "Shared by both: the same steps 10–15 in the same order, the same task dependencies, the same fields for each record, and one design system.",
       },
       {
         kind: "pm",
         problem: "One set of steps had to serve an executor with organised records and one with nothing, without slowing down the first or abandoning the second.",
-        approach: "Keep one flow and change only each step’s starting state: Planner steps open on imported records to verify; Non-Planner steps open on an empty state that says what to look for, with one clear next action.",
-        why: "Both groups face the same tasks, documents and legal dependencies. Only what already exists differs, so that is the only thing that should differ in the product.",
+        approach: "Keep one flow and change only each step’s starting state: Planner steps open on imported records to verify; Non-Planner steps open on an empty state that says what to look for.",
+        why: "Both groups face the same tasks, documents and legal dependencies. Only what already exists differs, so that is the only thing that should differ in the product. An account entered by hand and one imported from planning have the same fields, so later stages treat them alike.",
         execution: [
           "Traced every task in steps 10–15 through both starting points.",
           "Defined both journeys step by step: what each one sees first, what it must do, and when the step counts as complete.",
           "Specified the shared fields once, so a record means the same thing whichever way it got there.",
         ],
-        result: "Every step from 10 to 15 was designed in both versions, side by side, within one product.",
-      },
-      { kind: "todo", text: "The evidence behind the two-group split (user interviews, founder input, support questions), if you have it." },
-    ],
-  },
-  {
-    id: "decisions",
-    nav: "Decisions",
-    kicker: "My Decisions",
-    title: "Four Decisions That Shaped the Steps",
-    blocks: [
-      {
-        kind: "decision",
-        title: "One flow, two starting states",
-        decision: "Planner and Non-Planner estates go through the same steps in the same order; only the starting state of each step differs.",
-        why: "Every task, and what it depends on, is defined once and holds for both. Nobody is forced to start over, and nobody is left without a next step.",
-        media: [{ src: `${E}/realestate-planner-1.webp`, alt: "Planner: properties and vehicles imported from planning, with status tags", caption: "Planner records arrive tagged, ready to confirm" }],
+        result: "Every step from 10 to 15 was defined in both versions, side by side, within one product.",
       },
       {
         kind: "decision",
         title: "Balances that lock",
         decision: "A confirmed date-of-death balance locks. Changing it takes an explicit update and a fresh confirmation.",
         why: "The date-of-death value is what later valuation and settlement rely on, so it shouldn’t change by accident.",
-        media: [{ src: `${E}/tia-planner-3.webp`, alt: "Add Account with a confirmed, locked date-of-death balance", caption: "A confirmed balance locks" }],
+        media: [pick("tia-planner-3")],
       },
       {
         kind: "decision",
         title: "Make the gaps visible",
-        decision: "Planning documents carry over attached, and each step counts its documents (for example 2/7 uploaded), so what’s missing is visible.",
+        decision: "Planning documents carry over attached, and each step counts its documents, so what’s missing is visible.",
         why: "A missing credit report or loan statement is easy to overlook, and it holds up the later steps that depend on it.",
-        media: [{ src: `${E}/liab-planner-2.webp`, alt: "Planner: credit report pre-uploaded from planning", caption: "The credit report arrives attached" }],
+        media: [pick("liab-planner-2")],
       },
       {
         kind: "decision",
         title: "Every belonging, tracked to distribution",
         decision: "Each item records its value, intended recipient, appraisal need and distribution status.",
         why: "Recipients are captured up front and appraisal needs are flagged early, instead of surfacing at distribution.",
-        media: [{ src: `${E}/personal-noplanner-3.webp`, alt: "Belongings catalogued with appraisal and distribution status", caption: "Appraisal and distribution status on every item" }],
+        media: [pick("personal-noplanner-3")],
       },
-      { kind: "todo", text: "Which of these decisions were yours, and which were made with the founder or the team. Alternatives considered and trade-offs for each decision." },
+      { kind: "todo", text: "Which of these decisions were yours, and which were made with the owner or the team; alternatives considered. The evidence behind the two-group split (interviews, owner input), if any." },
     ],
   },
   {
-    id: "rationale",
-    nav: "Rationale",
-    kicker: "Strategic Rationale",
-    title: "Why One Flow, Not Two",
+    id: "collaboration",
+    nav: "Collaboration",
+    kicker: "Working With the Engineers and the Owner",
+    title: "Requirements In, Structured Workflows Out",
     blocks: [
+      {
+        kind: "text",
+        text: "I was a core member of the design team, working between the engineers and the business owner.",
+      },
       {
         kind: "list",
         items: [
-          { title: "The work is the same", text: "Whatever the starting point, the executor has to find the same documents and record the same accounts, debts and property before the estate can move on." },
-          { title: "Dependencies don’t fork", text: "A document a later task needs, or a balance a valuation relies on, works the same way in both scenarios, because both share the steps." },
-          { title: "One definition per record", text: "An account entered by a Non-Planner and one imported from planning have the same fields and statuses, so later stages can treat them alike." },
+          { title: "Requirements", text: "Gathered and clarified requirements with the engineers and the owner, and translated them into structured workflows for each step." },
+          { title: "Engineering", text: "Coordinated with the engineers on what each step needed and how its tasks depend on each other." },
+          { title: "Weekly reporting", text: "Reported progress and tasks to the owner every week." },
+          { title: "Documentation", text: "Mind maps, user flows, and the Planner and Non-Planner experiences, defined and documented step by step." },
         ],
       },
+      { kind: "todo", text: "One example of something that changed after a weekly review with the owner or the engineers." },
     ],
   },
   {
     id: "execution",
-    nav: "Execution",
-    kicker: "Execution",
-    title: "From Requirements to Six Designed Steps",
+    nav: "Outcomes",
+    kicker: "Execution & Outcomes",
+    title: "Six Steps, Two Journeys",
     blocks: [
       {
         kind: "list",
         items: [
-          { title: "Requirements", text: "Coordinated requirements with the founder and the engineers, and translated the business requirements into product requirements for each step." },
-          { title: "Mapping", text: "Mind maps of the stage and user flows for both journeys, before any screen was designed." },
-          { title: "Weekly rhythm", text: "Ran weekly progress meetings and reported progress; prototypes were reviewed with the founder, the engineers and the other interns, and feedback went into the next version." },
-          { title: "Design support", text: "Supported the interface design, within one design system and component set." },
+          { title: "Step 10 · Find All Real Accounts", text: "Eight document tasks. Non-Planner starts empty; Planner files arrive already attached." },
+          { title: "Step 11 · Track Important Accounts", text: "Accounts and income. A confirmed date-of-death balance stays locked." },
+          { title: "Step 12 · Identify Liabilities & Creditors", text: "Credit reports, loans and bills. Planner debts import automatically." },
+          { title: "Step 13 · Inventory Real Estate & Vehicles", text: "Properties and vehicles, each tagged with its settlement status." },
+          { title: "Step 14 · Personal & Digital Property", text: "Value, recipient, appraisal and distribution status on each item." },
+          { title: "Step 15 · Business Interests & Appraisals", text: "Which assets need a professional valuation, tracked to a confirmed value." },
         ],
       },
-      { kind: "subhead", text: "Step by step" },
-      {
-        kind: "stepcase",
-        n: "Step 10",
-        title: "Find All Real Accounts",
-        problem: "Before anything can be recorded, the executor has to find the legal documents: the will, trust documents, power of attorney, healthcare directives, deeds and titles, vital records.",
-        decision: "Eight document tasks, each with its own upload and Mark as Complete. Non-Planner starts at 0 of 8; Planner files arrive already attached and labelled as uploaded during planning.",
-        how: ["A progress bar counts tasks done and documents uploaded.", "A newer file sits next to a planning file instead of replacing it.", "Contact the Attorney and Check Other Sources cover where else to look."],
-        media: [shot("find-noplanner-1", N, "Starts at 0 of 8 tasks"), shot("find-planner-4", P, "Planning and new files side by side")],
-      },
-      {
-        kind: "stepcase",
-        n: "Step 11",
-        title: "Track Important Accounts",
-        problem: "Accounts and income have to be recorded with their value on the date of death, and that value must not drift once it’s confirmed.",
-        decision: "Accounts and income sources share one form; a confirmed date-of-death balance locks and needs a re-confirm to change.",
-        how: ["Non-Planner: empty, with categories to start from.", "Planner: accounts imported with the actions still needed.", "Income sources track frequency, whether they were active, and the action required."],
-        media: [shot("tia-noplanner-1", N, "No accounts or income yet"), shot("tia-planner-1", P, "Accounts imported from planning")],
-      },
-      {
-        kind: "stepcase",
-        n: "Step 12",
-        title: "Identify Liabilities & Creditors",
-        problem: "Debts are easy to miss, and an unknown debt can hold up the whole settlement.",
-        decision: "Eight debt tasks, starting from the credit report. Planner reports arrive attached; documents are counted so the gaps show.",
-        how: ["Mortgages and vehicle loans are recorded against the property or vehicle they belong to.", "Medical bills carry their own status (pending, self-pay)."],
-        media: [shot("liab-noplanner-2", N, "Pull Credit Reports, nothing uploaded"), shot("liab-planner-2", P, "Credit report pre-uploaded")],
-      },
-      {
-        kind: "stepcase",
-        n: "Step 13",
-        title: "Inventory Real Estate & Vehicles",
-        problem: "Each property and vehicle has to be valued and made ready to transfer, and its status has to be clear at a glance.",
-        decision: "Every property and vehicle carries status tags (title, loan, insurance, transfer readiness) on its card.",
-        media: [shot("realestate-noplanner-1", N, "Empty: no properties or vehicles"), shot("realestate-planner-1", P, "Imported with status tags")],
-      },
-      {
-        kind: "stepcase",
-        n: "Step 14",
-        title: "Personal & Digital Property",
-        problem: "Belongings and digital assets are easy to lose track of, and who receives them is often decided late.",
-        decision: "Each item records value, intended recipient, appraisal need and distribution status.",
-        media: [shot("personal-noplanner-1", N, "Belongings and digital assets, empty"), shot("personal-noplanner-3", N, "Catalogued, with status")],
-      },
-      {
-        kind: "stepcase",
-        n: "Step 15",
-        title: "Business Interests & Appraisals",
-        problem: "Some assets need a professional valuation before they can be settled or distributed.",
-        decision: "One view of which assets need an appraisal, tracked to a confirmed value.",
-        media: [shot("business-noplanner-1", N, "Steps 10–15 in the stage overview"), shot("business-noplanner-2", N, "Appraisal tracking")],
-      },
-      { kind: "todo", text: "One example of something that changed after a weekly review." },
-    ],
-  },
-  {
-    id: "results",
-    nav: "Results",
-    kicker: "Results",
-    title: "What We Delivered",
-    blocks: [
+      { kind: "subhead", text: "What was delivered" },
       {
         kind: "list",
         items: [
-          { title: "Six steps, two journeys", text: "Steps 10–15 of Secure & Inventory Assets, each defined and designed for both Planner and Non-Planner estates." },
-          { title: "Requirements and flows", text: "Product requirements, task dependencies and user flows for the stage." },
-          { title: "A shared system", text: "A design system and component set the steps are built from." },
-          { title: `${EOE_SCREEN_COUNT} designed screens`, text: "Every step, in both journeys, collected in the gallery below." },
+          { title: "Requirements and flows", text: "Product requirements, task dependencies and user flows for steps 10–15." },
+          { title: "Both journeys", text: "Every step defined and designed for Planner and Non-Planner estates." },
+          { title: `${EOE_SCREEN_COUNT} designed screens`, text: "Built from one design system and component set; the ones not shown above are in the gallery below." },
         ],
       },
-      { kind: "todo", text: "What shipped and any feedback received. No numbers unless you have them." },
-      { kind: "todo", text: "What you learned, and what you’d do next." },
+      { kind: "todo", text: "What shipped and any feedback received (no numbers unless you have them); what you learned." },
     ],
   },
   {
-    id: "design",
-    nav: "Design",
-    kicker: "Supporting Design Evidence",
-    title: "The Components Behind the Steps",
+    id: "gallery",
+    nav: "Gallery",
+    kicker: "Gallery",
+    title: "The Remaining Screens",
     blocks: [
+      { kind: "text", text: "The other screens for steps 10–15, by step, and the components they share. Each is tagged Planner or Non-Planner." },
+      ...GALLERY.map((g) => ({ ...g, items: g.items.filter((m) => !USED.has(m.src.slice(E.length + 1, -5))) }))
+        .filter((g) => g.items.length)
+        .map((g) => ({ kind: "gallery" as const, device: "desktop" as const, title: `${g.n} · ${g.title}`, items: g.items })),
       {
-        kind: "text",
-        text: "The steps share one set of components: category cards, the document checklist in its four states, buttons, step tags, checkboxes and radio buttons.",
-      },
-      {
-        kind: "media",
+        kind: "gallery",
+        device: "desktop",
+        title: "Components",
         items: [
           { src: `${E}/components-cards.webp`, alt: "Category cards and the document checklist bubble in its four states", caption: "Cards and the checklist bubble" },
           { src: `${E}/components-buttons.webp`, alt: "Buttons in their states, step tags, checkboxes and radio buttons", caption: "Buttons, tags and controls" },
         ],
       },
-      { kind: "todo", text: "Who owned the design system and component set." },
-    ],
-  },
-  {
-    id: "gallery",
-    nav: "Full Gallery",
-    kicker: "Full Product Gallery",
-    title: `Every Screen, Step by Step`,
-    blocks: [
-      { kind: "text", text: "All the screens for steps 10–15, grouped by step. Swipe or use the arrows; each screen is tagged Planner or Non-Planner." },
-      ...GALLERY.map((g) => ({ kind: "gallery" as const, device: "desktop" as const, title: `${g.n} · ${g.title}`, items: g.items })),
-      { kind: "links", items: [{ label: "Classic case study", href: "/work/end-of-an-era" }] },
     ],
   },
 ];

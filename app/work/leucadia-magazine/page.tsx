@@ -25,7 +25,7 @@ export default function LeucadiaMagazine() {
           <div className="relative aspect-[4/3] md:aspect-auto">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`${M}/page-hero.jpg`} alt="The redesigned Leucadia Magazine homepage on a laptop resting on dark rock" className="absolute inset-0 h-full w-full object-cover" />
-            <BackLink href="/?open#magazine-website" className="absolute left-4 top-4 rounded-[6px] bg-black/30 px-2.5 py-1.5 text-[11px] text-white/80 backdrop-blur-sm transition-colors hover:text-white">
+            <BackLink href="/classic#work" className="absolute left-4 top-4 rounded-[6px] bg-black/30 px-2.5 py-1.5 text-[11px] text-white/80 backdrop-blur-sm transition-colors hover:text-white">
               <span>←</span> Work
             </BackLink>
           </div>

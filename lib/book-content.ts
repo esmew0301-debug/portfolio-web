@@ -554,14 +554,14 @@ export const bookPages: BookPage[] = [
   {
     id: "nio",
     chip: "NIO",
-    title: "NIO · Internal Brand Platforms",
+    title: "NIO · ABOVE Brand Evaluation",
     subtitle: "Internship · Chinese smart EV company · Shanghai",
     scene: "nio-preview",
     accent: "#A8322D",
     panels: [],
     cover: {
       category: "Brand Management Intern",
-      description: "Helped coordinate the rollout of ABOVE, a company-wide brand evaluation platform connecting headquarters with stores across China.",
+      description: "Helped coordinate the rollout of ABOVE, an online brand evaluation platform connecting headquarters with NIO's stores in China.",
     },
     story: nioStory,
     sectionNav: true,

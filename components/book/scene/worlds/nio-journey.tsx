@@ -1454,7 +1454,7 @@ function PagodaArchive() {
         at={[x - 1.2, z + 2.2]}
         spec={signSpec(
           "nio-ia",
-          ["Brand Protocol", "information architecture"],
+          ["Brand Proto", "design support"],
           {
             w: 2.0,
             h: 0.6,

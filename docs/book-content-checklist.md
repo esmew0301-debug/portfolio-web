@@ -65,11 +65,15 @@ role-specific questionnaires, the launch-eve issue, overseas assessments (German
 design support. Kept from the earlier page: Jun – Sep 2026, the brand/engineering coordination, testing with 14 brand
 experts, questionnaires, photo reviews and score consolidation.
 
-Spelling: **ABOVE**, all caps (confirmed 2026-12-29). The design-support platform is written **Brand Protocol**, as on
-the earlier page (Esme's brief said "Brand Proto"): confirm the name.
+Spelling: **ABOVE**, all caps (confirmed 2026-12-29). **Brand Proto** is the existing third-party brand asset platform
+NIO used (confirmed 2026-12-29; not "Brand Protocol"). Scope (confirmed 2026-12-29): ABOVE was designed for NIO's
+existing stores in China; overseas markets (e.g. Germany, Hungary, Singapore) were assessed separately by
+questionnaire, which Esme coordinated: distribution, collection, analysis and progress reporting. Evaluator groups:
+store/regional managers, brand experts, senior leadership; role-specific questionnaire adjustments within one
+consistent evaluation framework (no specific requirements given: none are written).
 
 Still missing (draft-only notes in the chapter):
-- [ ] What each evaluator group needed from its questionnaire, and one requirement that differed (within the NDA).
+- [ ] Optional: one example of a role-specific questionnaire adjustment (within the NDA).
 - [ ] Whether the launch went ahead on the planned date; any feedback from the first assessment round.
 - [ ] The outcome you can share (adoption, feedback, what changed for the brand team), and what you learned.
 

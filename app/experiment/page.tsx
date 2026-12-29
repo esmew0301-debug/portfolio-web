@@ -132,12 +132,11 @@ const ENTRIES: JourneyEntry[] = [
     when: "Jun 2026 – Sep 2026",
     text: (
       <>
-        At NIO I analyzed{" "}
-        <Key src={`${P}/nio-badge.jpg`} alt="My NIO employee badge on the laptop keyboard">internal platform requirements</Key> and user
-        needs for the brand management platform,{" "}
-        <Key src={`${P}/photo-9.jpg`} alt="Working session at the team table">audited its content</Key> to find information gaps, and{" "}
-        <Key src={`${P}/photo-10.jpg`} alt="Onboarding presentation in the NIO office">worked with the brand and design teams</Key>{" "}
-        to turn business and user needs into clearer flows and interface concepts.
+        At NIO I helped roll out ABOVE, NIO&apos;s online brand evaluation platform for its stores in China:{" "}
+        <Key src={`${P}/nio-badge.jpg`} alt="My NIO employee badge on the laptop keyboard">aligning requirements across evaluator groups</Key>,{" "}
+        <Key src={`${P}/photo-9.jpg`} alt="Working session at the team table">coordinating testing before launch</Key>, and{" "}
+        <Key src={`${P}/photo-10.jpg`} alt="Onboarding presentation in the NIO office">coordinating the overseas assessments</Key>, run
+        separately by questionnaire.
       </>
     ),
   },

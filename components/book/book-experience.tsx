@@ -430,7 +430,7 @@ export function BookExperience({ serif }: { serif: string }) {
             <a href="/files/Sihan-Wang-Resume.pdf" className="paper-btn paper-btn-sm hide-sm" download>
               Resume
             </a>
-            <Link href="/" className="paper-btn paper-btn-sm">
+            <Link href="/classic" className="paper-btn paper-btn-sm">
               Classic site
             </Link>
           </nav>
@@ -699,7 +699,7 @@ function Fallback() {
           ))}
       </ol>
       <p>
-        <Link href="/">Classic site</Link>
+        <Link href="/classic">Classic site</Link>
       </p>
     </main>
   );

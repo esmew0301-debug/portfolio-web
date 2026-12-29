@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   // Temporary (307) so browsers don't cache it forever if the project page ever comes back.
   async redirects() {
     return [
+      // The book used to live at /book; it is the homepage now. Query (?open, ?draft) passes through, and browsers
+      // keep the #page fragment across the redirect.
+      { source: "/book", destination: "/", permanent: false },
       {
         source: "/work/ai-trip-planning/:path*",
         destination: "https://ai-trip-planning-eta.vercel.app/",

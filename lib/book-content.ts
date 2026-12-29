@@ -1,6 +1,6 @@
-// Content for the papercraft book (/book). Every fact here is taken from the existing case-study pages, lib/content.ts
+// Content for the papercraft book (the homepage, /). Every fact here is taken from the existing case-study pages, lib/content.ts
 // and the project facts Esme confirmed. Where the materials don't document something the PM narrative asks for, the
-// block is a `todo`: shown only in draft mode (/book?draft) and listed in docs/book-content-checklist.md. Never replace
+// block is a `todo`: shown only in draft mode (/?draft) and listed in docs/book-content-checklist.md. Never replace
 // a todo with invented research, metrics or quotes.
 
 import { experience, person, tripPlanningLiveDemo } from "@/lib/content";

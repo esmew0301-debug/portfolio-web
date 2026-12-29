@@ -2,7 +2,7 @@
 
 // Renders a panel's content blocks as paper: photographs and recordings taped to the sheet (click to enlarge),
 // decisions as folded cards, steps as an index. Missing material is never invented and never shown to visitors:
-// `todo` blocks and empty fields only appear in draft mode (/book?draft), for the owner's review.
+// `todo` blocks and empty fields only appear in draft mode (/?draft), for the owner's review.
 
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { Block, Media } from "@/lib/book-content";

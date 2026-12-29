@@ -38,16 +38,22 @@ export const NIO_CASE = {
   company: "NIO",
   role: "Brand Management Intern",
   when: "Jun – Sep 2026",
-  title: "ABOVE: Building a Scalable Brand Evaluation System Across NIO's Retail Network",
+  title: "Scaling Brand Evaluation Across NIO's Retail Network",
   facts: [
-    { label: "Company", value: "NIO · Chinese smart EV company, Shanghai" },
+    { label: "Company", value: "NIO · Shanghai" },
     { label: "Role", value: "Brand Management Intern" },
-    { label: "When", value: "Jun – Sep 2026" },
-    { label: "My scope", value: "ABOVE (stores in China): stakeholder alignment · configuration · testing · launch readiness. Overseas: assessment coordination" },
+    { label: "Period", value: "Jun – Sep 2026" },
+    { label: "My scope", value: "Platform migration, stakeholder coordination, evaluation workflow, and overseas market assessments" },
   ],
   lead:
-    "NIO runs three car brands through a retail network in China and abroad. ABOVE is NIO's internal online platform for quarterly brand evaluations of its existing stores in China. I helped move those evaluations off questionnaires and spreadsheets onto ABOVE, and separately coordinated the questionnaire-based assessments for overseas markets.",
+    "NIO operates three automotive brands across China and international markets. I helped transition its retail brand evaluation process from questionnaires and spreadsheets to ABOVE, an internal platform, while coordinating overseas assessments.",
   hero: { src: "/images/nio/page-hero.jpg", alt: "A black NIO ET5 from above, its red light bar across the rear" } as NioMedia,
+  /** Esme's own photograph (2026-12-30): her desk, laptop, phone and NIO badge at the Shanghai office. */
+  workspace: {
+    src: "/images/nio/workspace.jpg",
+    alt: "My desk at NIO in Shanghai: my work laptop, phone, a drink and my NIO employee badge",
+    caption: "My internship workspace · Shanghai",
+  } as NioMedia,
   sections: [
     {
       id: "problem",

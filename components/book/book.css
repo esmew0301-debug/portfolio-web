@@ -453,18 +453,39 @@ html.has-custom-cursor:has(.book-root) a {
   font-size: 14px;
   line-height: 1.4;
 }
-.chapter-hero-media {
-  display: block;
+.chapter-hero-figure {
+  justify-self: end;
   /* the picture's own shape; a tall one is held to the screen's height and narrows, never cropped */
   width: min(100%, calc(min(560px, 68vh) * var(--ar)));
+  margin: 0;
+}
+/* the shared cover frame: every still cover is the same size, shape and place (4:5, right-aligned) */
+.chapter-hero-figure[data-frame="cover"] {
+  width: min(100%, calc(min(560px, 68vh) * 0.8));
+}
+.chapter-hero-media {
+  position: relative;
+  display: block;
+  width: 100%;
   aspect-ratio: var(--ar);
-  justify-self: end;
   padding: 0;
   border: 0;
   border-radius: 4px;
   overflow: hidden;
   background: #1d1a17;
   cursor: zoom-in;
+}
+[data-frame="cover"] > .chapter-hero-media {
+  aspect-ratio: 4 / 5;
+}
+.chapter-hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.chapter-hero-slide[data-on="true"] {
+  opacity: 1;
 }
 .chapter-hero-media :is(img, video) {
   display: block;
@@ -473,10 +494,27 @@ html.has-custom-cursor:has(.book-root) a {
   object-fit: cover;
   object-position: var(--pos);
 }
-/* the shared cover frame: every still cover is the same size, shape and place (4:5, right-aligned) */
-.chapter-hero-media[data-frame="cover"] {
-  width: min(100%, calc(min(560px, 68vh) * 0.8));
-  aspect-ratio: 4 / 5;
+/* more than one picture: arrows either side of the caption, under the frame */
+.chapter-hero-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--ink-2);
+}
+.chapter-hero-pager button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
 }
 /* the video covers' facts sit under the cover, across the whole row */
 .chapter-hero-facts[data-below] {

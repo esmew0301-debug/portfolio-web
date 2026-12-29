@@ -121,6 +121,8 @@ export type Hero = {
   pos?: string;
   /** Facts under the cover instead of beside the title (the video covers, which need the room). */
   factsBelow?: boolean;
+  /** Further pictures after the cover, in the same frame, one at a time (NIO: Esme's workspace photograph). */
+  more?: Media[];
 };
 
 export type CompareSide = { label: string; title: string; text: string; media?: Media };
@@ -300,6 +302,7 @@ const nioStory: Milestone[] = NIO_CASE.sections.map((sec) => ({
 
 const nioHero: Hero = {
   media: NIO_CASE.hero,
+  more: [NIO_CASE.workspace],
   frame: "cover",
   pos: "50% 40%",
   line: NIO_CASE.lead,

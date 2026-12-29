@@ -145,6 +145,9 @@ export function MediaGroup({ items }: { items: Media[] }) {
 /** The chapter's opening: logo, title and the facts on the left; the project's own cover on the right, unframed. */
 export function ChapterHero({ hero, kicker, title }: { hero: Hero; kicker: string; title: string }) {
   const zoom = useContext(ZoomContext);
+  const slides = [hero.media, ...(hero.more ?? [])];
+  const [at, setAt] = useState(0);
+  const step = (d: number) => setAt((a) => (a + d + slides.length) % slides.length);
   const s = sizeOf(hero.media);
   // a landscape cover (a recording, a render) gets the wider share of the row, so it reads at a useful size
   const wide = !hero.frame && !!s && s[0] / s[1] > 1.25;
@@ -170,15 +173,26 @@ export function ChapterHero({ hero, kicker, title }: { hero: Hero; kicker: strin
         {hero.line && <p className="chapter-hero-line">{hero.line}</p>}
         {!hero.factsBelow && facts}
       </div>
-      <button
-        className="chapter-hero-media"
-        data-frame={hero.frame}
-        onClick={() => zoom(hero.media)}
-        aria-label={`Enlarge: ${hero.media.alt}`}
-        style={{ "--ar": s ? s[0] / s[1] : 4 / 3, "--pos": hero.pos ?? "50% 50%" } as CSSProperties}
-      >
-        <MediaView m={hero.media} eager />
-      </button>
+      <figure className="chapter-hero-figure" data-frame={hero.frame} style={{ "--ar": s ? s[0] / s[1] : 4 / 3, "--pos": hero.pos ?? "50% 50%" } as CSSProperties}>
+        <button className="chapter-hero-media" onClick={() => zoom(slides[at])} aria-label={`Enlarge: ${slides[at].alt}`}>
+          {slides.map((m, k) => (
+            <span key={m.src} className="chapter-hero-slide" data-on={k === at} aria-hidden={k !== at}>
+              <MediaView m={m} eager={k === 0} />
+            </span>
+          ))}
+        </button>
+        {slides.length > 1 && (
+          <figcaption className="chapter-hero-pager">
+            <button onClick={() => step(-1)} aria-label="Previous picture">
+              ‹
+            </button>
+            <span>{slides[at].caption ?? `${at + 1} / ${slides.length}`}</span>
+            <button onClick={() => step(1)} aria-label="Next picture">
+              ›
+            </button>
+          </figcaption>
+        )}
+      </figure>
       {hero.factsBelow && facts}
     </header>
   );

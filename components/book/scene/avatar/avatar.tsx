@@ -22,7 +22,7 @@
 //   Her left side is +x. Raising the left arm sideways is rz > 0; the right arm, rz < 0.
 
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { fibre, mottle, rng } from "../paper";
@@ -88,14 +88,14 @@ const OUTFITS: Record<Outfit, OutfitSpec> = {
 /* ------------------------------------------------------------------ shared geometry, prints and materials ----------- */
 
 const geo = new Map<string, THREE.BufferGeometry>();
-function g(key: string, make: () => THREE.BufferGeometry) {
+export function g(key: string, make: () => THREE.BufferGeometry) {
   let x = geo.get(key);
   if (!x) geo.set(key, (x = make()));
   return x;
 }
 
 const tex = new Map<string, THREE.CanvasTexture>();
-function canvasTex(key: string, w: number, h: number, paint: (c: CanvasRenderingContext2D) => void, repeat = false) {
+export function canvasTex(key: string, w: number, h: number, paint: (c: CanvasRenderingContext2D) => void, repeat = false) {
   let t = tex.get(key);
   if (!t && typeof document !== "undefined") {
     const cv = document.createElement("canvas");
@@ -133,7 +133,7 @@ const paperTex = (color: string) =>
 const mats = new Map<string, THREE.Material>();
 type MatOpts = { map?: THREE.Texture; key?: string; alpha?: boolean; side?: THREE.Side; smooth?: boolean; lift?: number };
 /** A matte paper material. Without a `map` the colour is printed on the paper stock. `lift` brightens it evenly. */
-function lambert(color: string, opts: MatOpts = {}) {
+export function lambert(color: string, opts: MatOpts = {}) {
   const key = `${opts.key ?? color}|${opts.side ?? 0}|${opts.alpha ? 1 : 0}|${opts.smooth ? 1 : 0}|${opts.lift ?? 0}`;
   let m = mats.get(key);
   if (!m) {
@@ -165,6 +165,7 @@ function inkMaterial(alphaMap?: THREE.Texture) {
       sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = vec3(position) + normalize(normal) * ${INK_W.toFixed(5)};`);
     };
     b.customProgramCacheKey = () => "avatar-ink";
+    b.userData.ink = !alphaMap;
     mats.set(key, (m = b));
   }
   return m;
@@ -197,7 +198,7 @@ type PartProps = {
   shadow?: boolean;
 };
 /** A paper piece with its cut-paper line. */
-function Part({ geometry, material, name, position, rotation, ink = true, shadow = true }: PartProps) {
+export function Part({ geometry, material, name, position, rotation, ink = true, shadow = true }: PartProps) {
   return (
     <group position={position} rotation={rotation}>
       <mesh name={name} geometry={geometry} material={material} castShadow={shadow} />
@@ -207,12 +208,124 @@ function Part({ geometry, material, name, position, rotation, ink = true, shadow
 }
 
 /** A tapered limb segment hanging down from its joint (length `len`), seven-sided like a rolled paper tube. */
-const limb = (rTop: number, rBot: number, len: number, sides = 7) =>
+export const limb = (rTop: number, rBot: number, len: number, sides = 7) =>
   g(`limb|${rTop}|${rBot}|${len}|${sides}`, () => {
     const c = new THREE.CylinderGeometry(rTop, rBot, len, sides, 1);
     c.translate(0, -len / 2, 0);
     return c;
   });
+
+/* ------------------------------------------------------------------ welding rigid pieces ---------------------------- */
+
+const BONE = /^(root$|j-|cat-)/;
+const KEEP = ["position", "normal", "uv"];
+
+/** A paper material that also draws the cut-paper line, for a welded mesh whose `inkv` = 1 vertices are its hull. */
+const inked = new Map<string, THREE.Material>();
+function inkedVariant(host: THREE.Material) {
+  let m = inked.get(host.uuid);
+  if (!m) {
+    const v = host.clone();
+    v.side = THREE.DoubleSide;
+    const inkColor = { value: new THREE.Color(ESME.ink) };
+    v.onBeforeCompile = (sh) => {
+      sh.uniforms.inkColor = inkColor;
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute float inkv;\nvarying float vInk;")
+        .replace("#include <begin_vertex>", `vec3 transformed = vec3(position) + normalize(normal) * inkv * ${INK_W.toFixed(5)};\nvInk = inkv;`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying float vInk;\nuniform vec3 inkColor;")
+        // the line is the hull seen from inside; the paper, its own front faces
+        .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vInk > 0.5) { if (gl_FrontFacing) discard; } else if (!gl_FrontFacing) discard;")
+        .replace("#include <tonemapping_fragment>", "if (vInk > 0.5) gl_FragColor = vec4(inkColor, 1.0);\n#include <tonemapping_fragment>");
+    };
+    v.customProgramCacheKey = () => "avatar-inked";
+    inked.set(host.uuid, (m = v));
+  }
+  return m;
+}
+
+/** Pieces baked into their joint's space, as one geometry; `ink` marks them as line (hull) vertices. */
+function bake(parts: THREE.Mesh[], inv: THREE.Matrix4, ink: number | null): THREE.BufferGeometry[] {
+  const rel = new THREE.Matrix4();
+  return parts.map((m) => {
+    const src = m.geometry;
+    const c = src.index ? src.toNonIndexed() : src.clone();
+    for (const n of Object.keys(c.attributes)) if (!KEEP.includes(n)) c.deleteAttribute(n);
+    if (ink !== null) {
+      const n = c.getAttribute("position").count;
+      if (!c.getAttribute("uv")) c.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+      c.setAttribute("inkv", new THREE.BufferAttribute(new Float32Array(n).fill(ink), 1));
+    }
+    c.clearGroups();
+    rel.multiplyMatrices(inv, m.matrixWorld);
+    c.applyMatrix4(rel);
+    return c;
+  });
+}
+const sig = (gm: THREE.BufferGeometry) => Object.keys(gm.attributes).filter((n) => KEEP.includes(n) || n === "inkv").sort().join();
+
+/**
+ * Draw calls: a figure is built from many small paper pieces (and each has its line), but only its joints move. Once
+ * mounted, the pieces riding on each joint are welded: those sharing a material become one mesh, and the joint's lines
+ * are drawn by its largest paper mesh in the same pass, so a joint costs about one draw per material. The original
+ * pieces stay in the tree, hidden. Named meshes (the head, whose print swaps to blink) and anything under a `noMerge`
+ * group (a prop held in the hand, which may move on its own) are left alone. Returns the new geometries, to dispose.
+ */
+export function weldRigid(top: THREE.Object3D): THREE.BufferGeometry[] {
+  top.updateMatrixWorld(true);
+  type Grp = { mat: THREE.Material; shadow: boolean; parts: THREE.Mesh[] };
+  const bones = new Map<THREE.Object3D, Map<string, Grp>>();
+  top.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || mesh.name || Array.isArray(mesh.material) || !mesh.visible) return;
+    let bone: THREE.Object3D | null = null;
+    for (let a = mesh.parent; a; a = a.parent) {
+      if (a.userData.noMerge) return;
+      if (a === top || BONE.test(a.name)) {
+        bone = a;
+        break;
+      }
+    }
+    if (!bone) return;
+    const mat = mesh.material as THREE.Material;
+    const key = `${mat.uuid}|${mesh.castShadow ? 1 : 0}`;
+    let per = bones.get(bone);
+    if (!per) bones.set(bone, (per = new Map()));
+    let grp = per.get(key);
+    if (!grp) per.set(key, (grp = { mat, shadow: mesh.castShadow, parts: [] }));
+    grp.parts.push(mesh);
+  });
+  const made: THREE.BufferGeometry[] = [];
+  const inv = new THREE.Matrix4();
+  const place = (bone: THREE.Object3D, geos: THREE.BufferGeometry[], mat: THREE.Material, shadow: boolean, hide: THREE.Mesh[]) => {
+    const merged = geos.length && geos.every((x) => sig(x) === sig(geos[0])) ? mergeGeometries(geos) : null;
+    geos.forEach((x) => x.dispose());
+    if (!merged) return;
+    const w = new THREE.Mesh(merged, mat);
+    w.castShadow = shadow;
+    bone.add(w);
+    for (const m of hide) m.visible = false;
+    made.push(merged);
+  };
+  for (const [bone, per] of bones) {
+    inv.copy(bone.matrixWorld).invert();
+    const all = [...per.values()];
+    const ink = all.find((x) => x.mat.userData.ink);
+    // the host for the lines: the joint's biggest plain paper (opaque, one-sided, lit)
+    const hosts = all.filter((x) => x !== ink && (x.mat as THREE.MeshLambertMaterial).isMeshLambertMaterial && x.mat.side === THREE.FrontSide && !x.mat.alphaTest);
+    const host = ink && hosts.sort((a, b) => b.parts.length - a.parts.length)[0];
+    for (const grp of all) {
+      if (grp === ink && host) continue;
+      if (grp === host && ink) {
+        place(bone, [...bake(grp.parts, inv, 0), ...bake(ink.parts, inv, 1)], inkedVariant(grp.mat), grp.shadow, [...grp.parts, ...ink.parts]);
+      } else if (grp.parts.length > 1) {
+        place(bone, bake(grp.parts, inv, null), grp.mat, grp.shadow, grp.parts);
+      }
+    }
+  }
+  return made;
+}
 
 /* ------------------------------------------------------------------ the face print ----------------------------------- */
 
@@ -225,11 +338,17 @@ const fx = (phi: number) => FX + phi * R2P;
 /** The features are drawn this much larger than life-size for the book's distance. */
 const F = 1.13;
 
-function paintFace(c: CanvasRenderingContext2D, blink: boolean) {
+/**
+ * The face print at full size. `b` > 1 draws the features bolder (wider liner, darker and larger eyes, a fuller smile)
+ * for the texture's smaller mip levels, which are what the GPU samples when she is small on screen; `paper` adds the
+ * mottle and fibre (only worth it at the larger levels).
+ */
+function paintFace(c: CanvasRenderingContext2D, blink: boolean, b = 1, paper = true) {
+  const bw = 1 + (b - 1) * 0.45; // across: eyes must not meet in the middle
   c.fillStyle = ESME.skin;
   c.fillRect(0, 0, 1024, 512);
   const r = rng(91);
-  mottle(c, 1024, 512, r, 0.035);
+  if (paper) mottle(c, 1024, 512, r, 0.035);
   // a little extra light on the lower face, so the chin and jaw stay fresh under the key light
   const low = c.createRadialGradient(fx(0), fy(1.98), 10, fx(0), fy(1.98), 150);
   low.addColorStop(0, "rgba(255,244,232,0.55)");
@@ -251,7 +370,7 @@ function paintFace(c: CanvasRenderingContext2D, blink: boolean) {
   // brows: thin, softly arched
   c.strokeStyle = ESME.brow;
   c.lineCap = "round";
-  c.lineWidth = 4.4;
+  c.lineWidth = 4.4 * b;
   for (const s of [-1, 1]) {
     c.beginPath();
     c.moveTo(fx(s * 0.11), fy(1.39));
@@ -264,31 +383,31 @@ function paintFace(c: CanvasRenderingContext2D, blink: boolean) {
     const cy = fy(1.6);
     if (blink) {
       c.strokeStyle = ESME.eye;
-      c.lineWidth = 4.4;
+      c.lineWidth = 4.4 * b;
       c.beginPath();
-      c.moveTo(cx - 20 * F, cy);
-      c.quadraticCurveTo(cx, cy + 9 * F, cx + 20 * F, cy);
+      c.moveTo(cx - 20 * F * bw, cy);
+      c.quadraticCurveTo(cx, cy + 9 * F * b, cx + 20 * F * bw, cy);
       c.stroke();
     } else {
       c.fillStyle = "#FFFDF9";
       c.beginPath();
-      c.ellipse(cx, cy, 21 * F, 13 * F, 0, 0, Math.PI * 2);
+      c.ellipse(cx, cy, 21 * F * bw, 13 * F * b, 0, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = ESME.eye;
       c.beginPath();
-      c.ellipse(cx + s * 1, cy + 1, 12 * F, 13 * F, 0, 0, Math.PI * 2);
+      c.ellipse(cx + s * 1, cy + 1, 12 * F * b, 13 * F * b, 0, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = "#FFFFFF";
       c.beginPath();
-      c.arc(cx - 3.5, cy - 4.5, 3.6, 0, Math.PI * 2);
+      c.arc(cx - 3.5 * b, cy - 4.5 * b, 3.6 * Math.min(b, 1.4), 0, Math.PI * 2);
       c.fill();
       // upper lid line and wing
       c.strokeStyle = ESME.eye;
-      c.lineWidth = 4.8;
+      c.lineWidth = 4.8 * b;
       c.beginPath();
-      c.moveTo(cx - s * 22 * F, cy + 1);
-      c.quadraticCurveTo(cx, cy - 17 * F, cx + s * 22 * F, cy - 3);
-      c.lineTo(cx + s * 31 * F, cy - 10);
+      c.moveTo(cx - s * 22 * F * bw, cy + 1);
+      c.quadraticCurveTo(cx, cy - 17 * F * b, cx + s * 22 * F * bw, cy - 3);
+      c.lineTo(cx + s * 31 * F * bw, cy - 10 * b);
       c.stroke();
     }
   }
@@ -300,20 +419,49 @@ function paintFace(c: CanvasRenderingContext2D, blink: boolean) {
   c.quadraticCurveTo(fx(0), fy(1.895), fx(0.035), fy(1.86));
   c.stroke();
   // a closed, warm smile in soft pink
-  const mw = 0.15 * F;
+  const mw = 0.15 * F * (1 + (b - 1) * 0.3);
   c.fillStyle = ESME.lip;
   c.beginPath();
   c.moveTo(fx(-mw), fy(1.995));
   c.quadraticCurveTo(fx(0), fy(1.995), fx(mw), fy(1.995));
-  c.quadraticCurveTo(fx(0), fy(2.17), fx(-mw), fy(1.995));
+  c.quadraticCurveTo(fx(0), fy(1.995 + 0.175 * Math.min(b, 1.6)), fx(-mw), fy(1.995));
   c.fill();
   c.strokeStyle = ESME.lipLine;
-  c.lineWidth = 2.6;
+  c.lineWidth = 2.6 * b;
   c.beginPath();
   c.moveTo(fx(-mw - 0.02), fy(1.975));
   c.quadraticCurveTo(fx(0), fy(2.08), fx(mw + 0.02), fy(1.975));
   c.stroke();
-  fibre(c, 1024, 512, r, 0.7);
+  if (paper) fibre(c, 1024, 512, r, 0.7);
+}
+
+/**
+ * The face texture with its own mip chain: each smaller level is painted, not averaged, with the features drawn bolder
+ * as the level shrinks, so the eyes and smile still read when she stands small in a world.
+ */
+function faceTexture(blink: boolean) {
+  const key = `face-${blink ? "shut" : "open"}`;
+  let t = tex.get(key);
+  if (!t && typeof document !== "undefined") {
+    const levels: HTMLCanvasElement[] = [];
+    for (let L = 0, w = 1024, h = 512; w >= 1; L++, w >>= 1, h = Math.max(1, h >> 1)) {
+      const cv = document.createElement("canvas");
+      cv.width = w;
+      cv.height = h;
+      const c = cv.getContext("2d")!;
+      c.scale(w / 1024, h / 512);
+      paintFace(c, blink, L < 2 ? 1 : Math.min(2.0, 1 + (L - 1) * 0.36), L < 2);
+      levels.push(cv);
+    }
+    t = new THREE.CanvasTexture(levels[0]);
+    t.mipmaps = levels;
+    t.generateMipmaps = false;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    tex.set(key, t);
+  }
+  return t;
 }
 
 /** The torso print: the layer all round, the top showing through where the layer is open at the front. */
@@ -414,9 +562,11 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
   // the joints, found by name once the rig is mounted (refs can't be read while rendering)
   const found = useRef<{ joints: Partial<Record<Joint, THREE.Object3D>>; root?: THREE.Object3D; head?: THREE.Mesh } | null>(null);
   const set = (k: Joint) => `j-${k}`;
+  const welded = useRef<THREE.BufferGeometry[]>([]);
+  useEffect(() => () => welded.current.forEach((x) => x.dispose()), []);
 
-  const faceOpen = useMemo(() => canvasTex("face-open", 1024, 512, (c) => paintFace(c, false)), []);
-  const faceShut = useMemo(() => canvasTex("face-shut", 1024, 512, (c) => paintFace(c, true)), []);
+  const faceOpen = useMemo(() => faceTexture(false), []);
+  const faceShut = useMemo(() => faceTexture(true), []);
   const torsoMap = useMemo(() => canvasTex(`torso-${outfit}`, 512, 256, (c) => paintTorso(c, o, outfit === "casual")), [o, outfit]);
   const m = useMemo(
     () => ({
@@ -443,6 +593,7 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
       const joints: Partial<Record<Joint, THREE.Object3D>> = {};
       for (const k of JOINTS) joints[k] = rig.current.getObjectByName(`j-${k}`);
       found.current = { joints, root: rig.current.getObjectByName("root"), head: rig.current.getObjectByName("head") as THREE.Mesh };
+      welded.current = weldRigid(rig.current);
     }
     const { joints, root, head } = found.current;
     const t = state.clock.elapsedTime + phase;
@@ -468,13 +619,13 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
     return (
       <group name={set(L ? "shL" : "shR")} position={[side * P.shoulderX, P.chest - 0.012, 0]}>
         {/* shoulder cap and upper sleeve */}
-        <Part geometry={g("shoulder", () => new THREE.IcosahedronGeometry(0.034, 0))} material={m.sleeve} />
+        <Part geometry={g("shoulder", () => new THREE.IcosahedronGeometry(0.034, 0))} material={m.sleeve} shadow={false} />
         <Part geometry={limb(0.031, 0.026, P.upperArm)} material={m.sleeve} />
         <group name={set(L ? "elL" : "elR")} position={[0, -P.upperArm, 0]}>
-          <Part geometry={limb(0.026, 0.021, P.foreArm)} material={m.sleeve} />
+          <Part geometry={limb(0.026, 0.021, P.foreArm)} material={m.sleeve} shadow={false} />
           <group name={set(L ? "haL" : "haR")} position={[0, -P.foreArm, 0]}>
-            <Part geometry={g("hand", () => { const h = new THREE.IcosahedronGeometry(0.023, 1); h.scale(0.78, 1.15, 0.58); h.translate(0, -0.021, 0); return h; })} material={m.skin} />
-            <group position={[0, -0.03, 0.01]}>{L ? left : right}</group>
+            <Part geometry={g("hand", () => { const h = new THREE.IcosahedronGeometry(0.023, 1); h.scale(0.78, 1.15, 0.58); h.translate(0, -0.021, 0); return h; })} material={m.skin} shadow={false} />
+            <group position={[0, -0.03, 0.01]} userData={{ noMerge: true }}>{L ? left : right}</group>
           </group>
         </group>
       </group>
@@ -489,7 +640,7 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
         <group name={set(L ? "knL" : "knR")} position={[0, -P.thigh, 0]}>
           <Part geometry={limb(0.033, 0.025, P.shin - P.ankle)} material={m.legs} />
           <group name={set(L ? "anL" : "anR")} position={[0, -(P.shin - P.ankle), 0]}>
-            <Part geometry={g("ankle", () => { const c = new THREE.CylinderGeometry(0.017, 0.019, 0.016, 7); c.translate(0, -0.006, 0.004); return c; })} material={m.skin} />
+            <Part geometry={g("ankle", () => { const c = new THREE.CylinderGeometry(0.017, 0.019, 0.016, 7); c.translate(0, -0.006, 0.004); return c; })} material={m.skin} shadow={false} />
             {/* a slim shoe, narrowing to the toe */}
             <Part geometry={g("foot", () => { const f = new THREE.CylinderGeometry(0.016, 0.024, 0.09, 7, 1); f.rotateX(Math.PI / 2); f.scale(1.05, 0.95, 1); f.translate(0, -P.ankle + 0.023, 0.024); return f; })} material={m.shoe} />
           </group>
@@ -504,7 +655,7 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
         <group name={set("pelvis")} position={[0, P.hipY, 0]}>
           {/* hips: white jeans, black belt */}
           <Part geometry={g("hips", () => { const c = new THREE.CylinderGeometry(0.082, 0.09, 0.08, 8); c.translate(0, -0.032, 0); c.scale(1, 1, 0.72); return c; })} material={m.legs} />
-          <Part geometry={g("belt", () => { const c = new THREE.CylinderGeometry(0.084, 0.084, 0.016, 8); c.translate(0, 0.012, 0); c.scale(1, 1, 0.74); return c; })} material={m.belt} />
+          <Part geometry={g("belt", () => { const c = new THREE.CylinderGeometry(0.084, 0.084, 0.016, 8); c.translate(0, 0.012, 0); c.scale(1, 1, 0.74); return c; })} material={m.belt} shadow={false} />
           {leg(1)}
           {leg(-1)}
           <group name={set("spine")} position={[0, 0.02, 0]}>
@@ -522,14 +673,14 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
               {arm(-1)}
               <group name={set("neck")} position={[0, P.chest, 0]}>
                 <Part geometry={g("neck", () => { const c = new THREE.CylinderGeometry(0.025, 0.029, P.neck + 0.02, 7); c.translate(0, P.neck / 2, 0); return c; })} material={m.skin} shadow={false} />
-                {outfit === "casual" && <Part geometry={g("pendant", () => new THREE.OctahedronGeometry(0.006, 0))} material={m.gold} position={[0, -0.045, 0.06]} ink={false} />}
+                {outfit === "casual" && <Part geometry={g("pendant", () => new THREE.OctahedronGeometry(0.006, 0))} material={m.gold} position={[0, -0.045, 0.06]} ink={false} shadow={false} />}
                 <group name={set("head")} position={[0, P.neck + H * 0.92, 0]}>
                   <Part name="head" geometry={g("head", () => { const s = new THREE.SphereGeometry(H, 24, 18); s.scale(0.94, 1.0, 0.92); return s; })} material={m.faceOpen} />
                   {/* ears, with small gold earrings */}
                   {[1, -1].map((s) => (
                     <group key={s} position={[s * H * 0.88, -0.03, -0.01]}>
-                      <Part geometry={g("ear", () => { const e = new THREE.IcosahedronGeometry(0.015, 1); e.scale(0.45, 1, 0.75); return e; })} material={m.skin} ink={false} />
-                      <Part geometry={g("earring", () => new THREE.IcosahedronGeometry(0.0055, 0))} material={m.gold} position={[s * 0.004, -0.016, 0.004]} ink={false} />
+                      <Part geometry={g("ear", () => { const e = new THREE.IcosahedronGeometry(0.015, 1); e.scale(0.45, 1, 0.75); return e; })} material={m.skin} ink={false} shadow={false} />
+                      <Part geometry={g("earring", () => new THREE.IcosahedronGeometry(0.0055, 0))} material={m.gold} position={[s * 0.004, -0.016, 0.004]} ink={false} shadow={false} />
                     </group>
                   ))}
                   <Hair />

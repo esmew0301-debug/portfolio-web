@@ -7,11 +7,12 @@
 // produce and copper pans swaying on the wall rail, all under warm lamps.
 
 import { BoxFold, Card, Cross, Hotspot, Pop, type CardSpec } from "../pieces";
-import { shade, type Painter, type Pt } from "../paper";
+import { shade, type Pt } from "../paper";
 import { Sway, makeGround, type Ground } from "../kit";
 import { Bar } from "../journey/bicycle";
 import { OpenSign, type CoverView } from "./previews";
-import { Bob, Rock, Slab, box, ellipse, fillPoly, strokeLine, inkRect } from "./craft";
+import { EsmeCooking } from "../avatar/roles";
+import { Bob, Slab, box, ellipse, fillPoly, strokeLine, inkRect } from "./craft";
 
 const K = {
   paper: "#F2E8D5",
@@ -98,106 +99,6 @@ function vegSpec(kind: Veg, sc = 1): CardSpec {
 
 /* ------------------------------------------------------------------ the chef (focal) -------------------------------- */
 
-function toque(): CardSpec {
-  // a tall pleated chef's hat with a puffed crown
-  const crown = ellipse(0.42, 0.3, 0, 0.62, 20).filter(([, y]) => y >= 0.42);
-  return {
-    k: "vegan-mouse-toque",
-    outline: [[-0.3, 0], [0.3, 0], [0.3, 0.42], ...crown.sort((a, b) => b[0] - a[0]), [-0.3, 0.42]],
-    base: K.white,
-    px: 256,
-    print: (p) => {
-      p.rect(-0.3, 0, 0.6, 0.14, "#EFE9DE", 0.02, { lift: 0.4 });
-      for (const x of [-0.18, -0.06, 0.06, 0.18]) p.line([[x, 0.15], [x * 1.25, 0.6]], "#E3DACB", 0.012);
-      p.layer(ellipse(0.16, 0.12, -0.18, 0.66, 12), "#FFFFFF", { lift: 0.3 });
-      p.layer(ellipse(0.17, 0.13, 0.16, 0.7, 12), "#FFFFFF", { lift: 0.3 });
-    },
-  };
-}
-
-function head(): CardSpec {
-  return {
-    k: "vegan-mouse-head",
-    outline: ellipse(0.46, 0.4, 0, 0.4, 28),
-    base: K.mouse,
-    px: 384,
-    print: (p: Painter) => {
-      p.layer(ellipse(0.26, 0.18, 0, 0.22, 18), K.mouseLight, { lift: 0.3 });
-      // eyes: big and shiny
-      for (const x of [-0.16, 0.16]) {
-        p.circle(x, 0.44, 0.075, "#2B2321");
-        p.circle(x + 0.025, 0.47, 0.025, "#FFFFFF");
-        p.circle(x - 0.02, 0.42, 0.01, "#FFFFFF");
-      }
-      // pink nose, smile and blush
-      p.layer(ellipse(0.06, 0.045, 0, 0.3, 12), "#E58585", { lift: 0.5 });
-      p.line([[-0.06, 0.2], [-0.03, 0.18], [0, 0.2], [0.03, 0.18], [0.06, 0.2]], "#6B4A44", 0.012);
-      for (const x of [-0.3, 0.3]) p.ink(ellipse(0.06, 0.035, x, 0.3, 10), "#F2A7A0", 0.75);
-      // whiskers
-      for (const sg of [-1, 1]) for (const dy of [-0.02, 0.03]) p.line([[sg * 0.12, 0.28 + dy], [sg * 0.42, 0.3 + dy * 2.2]], "#5A504C", 0.008, 0.8);
-    },
-  };
-}
-
-function ear(side: 1 | -1): CardSpec {
-  return {
-    k: `vegan-mouse-ear-${side}`,
-    outline: ellipse(0.26, 0.25, 0, 0.25, 22),
-    base: K.mouse,
-    px: 192,
-    print: (p) => p.layer(ellipse(0.17, 0.16, side * 0.01, 0.24, 18), K.pink, { lift: 0.3 }),
-  };
-}
-
-function body(): CardSpec {
-  // pear-shaped: narrow shoulders, round tummy
-  const pts: Pt[] = [];
-  for (let i = 0; i <= 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const y = 0.5 + Math.sin(a) * 0.5;
-    const w = 0.4 * (1 - 0.35 * ((y - 0.1) / 0.9) ** 2) + 0.04;
-    pts.push([Math.cos(a) * w, Math.max(0.06, y)]);
-  }
-  return {
-    k: "vegan-mouse-body",
-    outline: pts,
-    base: K.mouse,
-    px: 384,
-    print: (p) => {
-      // a striped apron and a sage neckerchief
-      p.layer([[-0.26, 0.1], [0.26, 0.1], [0.22, 0.66], [-0.22, 0.66]], K.white, { lift: 0.4 });
-      for (let x = -0.2; x <= 0.2; x += 0.08) p.line([[x, 0.12], [x * 0.9, 0.64]], "#C9D5BE", 0.016);
-      p.layer([[-0.1, 0.24], [0.1, 0.24], [0.1, 0.36], [-0.1, 0.36]], "#EDE4D2", { lift: 0.3 });
-      p.layer([[-0.28, 0.82], [0.28, 0.82], [0.12, 0.7], [0, 0.6], [-0.12, 0.7]], K.sage, { lift: 0.5 });
-      p.circle(0, 0.74, 0.05, K.sageDark);
-    },
-  };
-}
-
-const tail: CardSpec = {
-  k: "vegan-mouse-tail",
-  outline: [[0, 0.12], [0.3, 0.06], [0.58, 0.18], [0.7, 0.46], [0.62, 0.62], [0.58, 0.58], [0.64, 0.46], [0.54, 0.24], [0.3, 0.14], [0.02, 0.2]],
-  base: K.pink,
-  px: 128,
-};
-
-const foot = (k: string): CardSpec => ({ k, outline: ellipse(0.14, 0.07, 0, 0.07, 14), base: K.pink, px: 96 });
-
-/** The stirring arm, from the shoulder, with a wooden spoon. */
-const arm: CardSpec = {
-  k: "vegan-mouse-arm",
-  outline: [[-0.06, -0.04], [0.06, 0.04], [0.5, -0.08], [0.56, -0.02], [0.62, -0.12], [0.5, -0.2], [0.44, -0.16]],
-  base: K.mouse,
-  px: 192,
-  print: (p) => p.circle(0.54, -0.12, 0.07, K.pink),
-};
-const spoon: CardSpec = {
-  k: "vegan-mouse-spoon",
-  outline: [[-0.02, 0], [0.02, 0], [0.02, -0.62], [0.06, -0.7], [0.04, -0.8], [-0.04, -0.8], [-0.06, -0.7], [-0.02, -0.62]],
-  base: "#C89562",
-  px: 128,
-};
-
 /** Steam: three soft puffs rising and swelling over the pot. */
 function Steam({ x, y }: { x: number; y: number }) {
   return (
@@ -246,31 +147,9 @@ function Chef() {
         </group>
         {/* a step stool, so the chef reaches the pot */}
         <BoxFold k="vegan-stool" w={0.8} d={0.6} h={0.6} wall={K.wood} roof={shade(K.wood, 0.1)} facade={(p) => p.rect(-0.3, 0.1, 0.6, 0.06, K.woodDark)} seed={32} />
-        {/* the chef, standing on the stool, rocking gently as they stir */}
-        <group position={[0, 0.6, -0.2]}>
-          <Rock amp={0.035} speed={1.6} axis="z">
-            <Card {...tail} position={[0.1, 0.02, -0.12]} />
-            <Card {...foot("vegan-mouse-foot")} position={[-0.17, 0, 0.12]} />
-            <Card {...foot("vegan-mouse-foot")} position={[0.17, 0, 0.12]} />
-            <Card {...body()} position={[0, 0.04, 0]} />
-            <Card {...ear(-1)} position={[-0.36, 1.32, -0.04]} />
-            <Card {...ear(1)} position={[0.36, 1.32, -0.04]} />
-            <Card {...head()} position={[0, 0.86, 0.05]} />
-            <Card {...toque()} position={[0, 1.5, 0.02]} />
-            {/* the stirring arm turns at the shoulder; the spoon dips into the pot */}
-            <group position={[0.2, 0.72, 0.1]} rotation={[0, 0, 0.55]}>
-              <Rock amp={0.2} speed={2.4} axis="z">
-                <Card {...arm} />
-                <group position={[0.53, -0.12, 0.02]}>
-                  <Rock amp={0.25} speed={2.4} phase={1.2} axis="z">
-                    <Card {...spoon} position={[0, 0.25, 0]} />
-                  </Rock>
-                </group>
-              </Rock>
-            </group>
-            {/* the other arm, on the hip */}
-            <Card k="vegan-mouse-arm-l" outline={[[-0.18, 0.66], [-0.36, 0.5], [-0.3, 0.42], [-0.2, 0.5]]} base={K.mouseDark} px={96} position={[0, 0.04, 0.06]} />
-          </Rock>
+        {/* the chef: Esme in whites, apron and toque, up on the stool, stirring the soup */}
+        <group position={[0.25, 0.6, 0]}>
+          <EsmeCooking height={1.29} pot={[0.6, 0.76, 0.12]} r={0.1} />
         </group>
         </group>
       </Pop>

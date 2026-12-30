@@ -4,7 +4,28 @@
 // a todo with invented research, metrics or quotes.
 
 import { experience, person, tripPlanningLiveDemo } from "@/lib/content";
-import { lorealStory, magazineStory, mahjongStory, oceanStory, tequilaStory, tripStory, veganStory } from "@/lib/book-stories";
+import { NIO_CASE } from "@/lib/nio-case";
+import { eoeStory } from "@/lib/eoe-case";
+import {
+  lorealHero,
+  lorealStory,
+  magazineHero,
+  magazineStory,
+  mahjongHero,
+  mahjongStory,
+  oceanHero,
+  oceanStory,
+  tequilaHero,
+  tequilaStory,
+  tripHero,
+  tripStory,
+  veganHero,
+  veganStory,
+} from "@/lib/book-stories";
+
+// The book lists NIO by the role this case is about; the classic site (lib/content.ts, frozen) keeps its own wording.
+const bookExperience = experience.map((x) => (x.org.startsWith("NIO") ? { ...x, role: "Brand Management Intern" } : x));
+
 
 export const bookOwner = {
   name: "Esme Wang",
@@ -23,6 +44,12 @@ export type Media = {
   video?: string;
   /** Seconds into the video where its poster frame sits: playback starts there, so the poster never jumps. */
   start?: number;
+  /** How it is laid out (see MediaGroup in components/book/panel.tsx); worked out from its size when left out. */
+  shape?: "phone" | "page" | "web" | "photo" | "doc";
+  /** A short tag over the caption (for example "Planner" or "Mobile website"). */
+  tag?: string;
+  /** Decorative support (a palette, a swatch): shown small, never larger than the product evidence beside it. */
+  small?: boolean;
 };
 
 export type Block =
@@ -51,8 +78,22 @@ export type Block =
   | { kind: "media"; items: Media[] }
   | { kind: "list"; items: { title: string; text?: string; meta?: string }[] }
   | { kind: "todo"; text: string }
-  /** A milestone heading, used when a whole case study is read as one panel (projects without a world yet). */
-  | { kind: "section"; kicker: string; title: string }
+  /** A milestone heading, used when a whole case study is read as one panel. `id` makes it a jump target; a `bare`
+   * heading is only that target (the panel's own title already heads the section). */
+  | { kind: "section"; kicker: string; title: string; id?: string; bare?: boolean }
+  /** A small heading inside a section. */
+  | { kind: "subhead"; text: string }
+  /** A colour palette as its own block: a heading, then the swatches side by side with their hex codes. */
+  | { kind: "palette"; heading: string; colors: { hex: string; name?: string }[] }
+  /** Plain sentences under an optional heading. */
+  | { kind: "bullets"; heading?: string; items: string[] }
+  /** One piece of work told as a product story: the problem, my approach and why, what I did, what it delivered. */
+  | { kind: "pm"; problem: string; approach: string; why: string; execution: string[]; result: string }
+  /** A swipeable row of screens, each in a frame that fits it. `mobile`: phone screens, several to a view, all the
+   * same height. `desktop`: one screen to a view. `doc`: one document page to a view, at the sheet's full width. */
+  | { kind: "gallery"; device: "mobile" | "desktop" | "doc"; title?: string; note?: string; items: Media[] }
+  /** One workflow step told PM-first: the problem, the decision and why, how it works, then 1–2 screens as evidence. */
+  | { kind: "stepcase"; n: string; title: string; problem: string; decision: string; why?: string; how?: string[]; media: Media[] }
   /** Final-product cards. Missing fields are left out of the public page (listed in the content checklist), never invented. */
   | { kind: "feature"; items: { feature: string; problem?: string; decision?: string; solution?: string; value?: string; media?: Media }[] }
   | { kind: "links"; items: { label: string; href: string; external?: boolean }[] }
@@ -69,20 +110,48 @@ export type Block =
   /** Contact: a short invitation and one card per way to get in touch. */
   | { kind: "contact"; text: string; items: { kind: "email" | "linkedin" | "github"; label: string; value: string; href: string }[] };
 
+/** A chapter's opening screen: the project's logo, title and facts beside its own cover picture or recording. */
+export type Hero = {
+  media: Media;
+  logo?: { src: string; alt: string; h?: number; /** a white logo, printed in ink on the paper */ ink?: boolean };
+  /** One sentence under the title. */
+  line?: string;
+  facts?: { label: string; value: string }[];
+  /** "cover": the shared cover frame (one size and position for every still cover, cropped to fit, never stretched),
+   *  with `pos` as the object-position that keeps the subject in view. Left out, the cover keeps its own shape. */
+  frame?: "cover";
+  pos?: string;
+  /** Facts under the cover instead of beside the title (the video covers, which need the room). */
+  factsBelow?: boolean;
+  /** Further pictures after the cover, in the same frame, one at a time (NIO: Esme's workspace photograph). */
+  more?: Media[];
+  /** Shows the cover smaller than its column allows (e.g. 0.78), centred in it; its shape is unchanged. */
+  scale?: number;
+};
+
 export type CompareSide = { label: string; title: string; text: string; media?: Media };
 
 /** One stop on a project journey: the PM case study, told milestone by milestone. */
-export type Milestone = { id: string; kicker: string; title: string; blocks: Block[] };
+export type Milestone = {
+  id: string;
+  kicker: string;
+  title: string;
+  blocks: Block[];
+  /** Short name for a section jump bar. */
+  nav?: string;
+  /** No visible heading when read as one panel: the panel's own title heads it (a case study's opening section). */
+  bare?: boolean;
+};
 
-/** The seven milestones every project journey follows (a project may skip one it has no material for). */
-export const MILESTONE_KINDS = [
-  { kicker: "Project Overview", text: "Role, scope, challenge and what was delivered, at a glance." },
-  { kicker: "Background & Context", text: "The product, the workflow and the situation before the work." },
-  { kicker: "Research & Discovery", text: "What I did to learn the domain and the people in it." },
-  { kicker: "Insights & Problem Definition", text: "What the problem really was, and for whom." },
-  { kicker: "Product Strategy & Decisions", text: "Each decision, why, and what it was weighed against." },
-  { kicker: "Execution & Collaboration", text: "Requirements, flows, and who did what." },
-  { kicker: "Final Product & Outcome", text: "What shipped, the problem each feature solves, and what I learned." },
+
+/** The order every case study follows. */
+export const CASE_ORDER = [
+  { title: "Problem", text: "The business or user problem, and who had it." },
+  { title: "Insights", text: "What I identified: the research, the constraints, what the problem really was." },
+  { title: "Decisions", text: "What I decided, or helped decide, and why, with the trade-offs." },
+  { title: "Execution", text: "How the work was coordinated and done, and who I worked with." },
+  { title: "Outcomes", text: "What changed and what was delivered, and what is still open." },
+  { title: "Design evidence", text: "The screens and artefacts that show the work, after the story." },
 ];
 
 /** `label` is the short name on the map marker when the title is longer (Contact → "Let's Connect!"). */
@@ -94,7 +163,7 @@ export type BookPage = {
   chip: string;
   title: string;
   subtitle: string;
-  scene: "hub" | "eoe" | "eoe-journey" | "nio-journey" | "nio-preview" | "eoe-preview" | "trip-cover" | "vegan-cover" | "loreal-cover" | "tequila-cover" | "magazine-cover" | "ocean-cover" | "mahjong-cover";
+  scene: "hub" | "eoe" | "eoe-journey" | "nio-preview" | "eoe-preview" | "trip-cover" | "vegan-cover" | "loreal-cover" | "tequila-cover" | "magazine-cover" | "ocean-cover" | "mahjong-cover";
   /** The chapter cover a visitor lands on first: a category and one line, shown with the title. */
   cover?: { category: string; description: string };
   /** Journey pages are reached from their project page and don't get a chip of their own. */
@@ -107,10 +176,14 @@ export type BookPage = {
   accent: string;
   /** Hub: the area panels. */
   panels: Panel[];
-  /** The full case study, milestone by milestone, for a project whose world isn't built yet: read as one panel. */
+  /** The full case study, milestone by milestone, read as one scrolling panel. */
   story?: Milestone[];
+  /** The case study's opening screen. */
+  hero?: Hero;
   /** Project pages that don't have their own scene yet show this summary. */
   summary?: {
+    /** The case study's headline, when it isn't the chapter title. */
+    title?: string;
     role?: string;
     when?: string;
     text: string;
@@ -122,7 +195,6 @@ export type BookPage = {
   };
 };
 
-const E = "/images/eoe";
 
 /* ------------------------------------------------------------------ hub ---------------------------------------------- */
 
@@ -170,9 +242,9 @@ const hubPanels: Panel[] = [
     blocks: [
       {
         kind: "text",
-        text: "Every project is a journey along one road with the same seven stops, so you can compare how I worked across very different products. The problem and the decisions come before the screens.",
+        text: "Every project is told the same way, so you can compare how I worked across very different products: the problem and my decisions come first, the screens last.",
       },
-      { kind: "list", items: MILESTONE_KINDS.map((m) => ({ title: m.kicker, text: m.text })) },
+      { kind: "list", items: CASE_ORDER },
     ],
   },
   {
@@ -182,7 +254,7 @@ const hubPanels: Panel[] = [
     blocks: [
       {
         kind: "list",
-        items: experience.map((x) => ({ title: x.org, text: x.role, meta: x.when })),
+        items: bookExperience.map((x) => ({ title: x.org, text: x.role, meta: x.when })),
       },
       {
         kind: "links",
@@ -209,390 +281,55 @@ const hubPanels: Panel[] = [
   },
 ];
 
-/* --------------------------------------------------------- End of an Era (first journey) --------------------------- */
-// Everything below comes from app/work/end-of-an-era/page.tsx. Gaps are todos.
+/* --------------------------------------------------------------- NIO ----------------------------------------------- */
 
-const eoeJourney: Milestone[] = [
-  {
-    id: "overview",
-    kicker: "Project Overview",
-    title: "End of an Era",
-    blocks: [
-      { kind: "lead", text: "How do you design one estate-settlement platform that works for two users with completely different levels of preparation?" },
-      {
-        kind: "cards",
-        items: [
-          { label: "Role & Timeline", title: "Product Development Intern", text: "February – May 2026, on End of an Era: a legal-tech platform that guides executors through settling a loved one's estate." },
-          { label: "User Challenge", title: "Two very different starting points", text: "Executors face legal deadlines without legal or financial training, and start with different levels of preparation: some with records left behind, some with nothing." },
-          { label: "Product Scope", title: "About one-third of the product", text: "20+ interconnected estate-settlement tasks and scenarios, many depending on documents or decisions from another." },
-          { label: "My Responsibilities", title: "Requirements, dependencies, workflows", text: "For six steps of Secure & Inventory Assets: the requirements, how the tasks depend on each other, and the workflow through them." },
-          { label: "Key Product Decision", title: "Two starting points, one unified workflow", text: "Planner estates review, verify and update existing records. No Planner estates are guided from zero, with a clear next action for every task." },
-          { label: "What We Delivered", title: "Steps 10–15, for both scenarios", text: "Six workflow steps, each designed for the Planner and the No Planner scenario, plus a design system and component set." },
-        ],
-      },
-      {
-        kind: "text",
-        text: "I mapped the tasks and how they depend on each other, wrote the product requirements, and designed the workflows, then reviewed prototypes every week with the founder, the engineering team and the other interns and iterated on their feedback.",
-      },
-      { kind: "todo", text: "Outcome: add what shipped or the feedback received. No numbers unless you have them." },
-      { kind: "todo", text: "Confirm which of the key decisions were yours and which were made with the team." },
-    ],
-  },
-  {
-    id: "context",
-    kicker: "Background & Context",
-    title: "Where It Started",
-    blocks: [
-      {
-        kind: "text",
-        text: "Executors must inventory assets, settle debts and file taxes, often within legal deadlines and with no legal or financial background.",
-      },
-      {
-        kind: "media",
-        items: [{ src: `${E}/page-hero-v3.jpg`, alt: "End of an Era on a laptop: the Inventory Real Estate & Vehicles step", wide: true }],
-      },
-      {
-        kind: "list",
-        items: [
-          { title: "Who it's for", text: "Executors settling a loved one's estate, often with no legal or financial background." },
-          { title: "What they face", text: "20+ interconnected tasks, many depending on documents or decisions from another, under legal deadlines." },
-          { title: "Who I worked with", text: "The founder, the engineering team and the other product interns." },
-        ],
-      },
-      { kind: "todo", text: "Add what the product looked like before your work and what triggered this part of it." },
-    ],
-  },
-  {
-    id: "discovery",
-    kicker: "Research & Discovery",
-    title: "Mapping an Unfamiliar Domain",
-    blocks: [
-      {
-        kind: "text",
-        text: "Estate settlement was new to me, so before defining requirements I mapped the domain: 20+ interconnected tasks and the scenarios they have to handle. For the Secure & Inventory stage that meant six asset categories, the documents to locate, and what each account must record.",
-      },
-      {
-        kind: "media",
-        items: [
-          {
-            src: `${E}/mindmap.webp`,
-            alt: "Mind map of the Secure & Inventory stage: six asset categories, the legal documents to locate, and the fields each account must record",
-            caption: "Mind map of the Secure & Inventory stage",
-            wide: true,
-          },
-        ],
-      },
-      {
-        kind: "list",
-        items: [
-          { title: "Tasks", text: "20+ estate-settlement tasks, mapped with their dependencies: which task needs which document or decision first." },
-          { title: "Scenarios", text: "Each task traced through both starting points: estates planned ahead, and estates starting from nothing." },
-          { title: "Fields", text: "What each account, debt and belonging has to record to be settled." },
-        ],
-      },
-    ],
-  },
-  {
-    id: "insights",
-    kicker: "Insights & Problem Definition",
-    title: "Two Starting Points",
-    blocks: [
-      {
-        kind: "text",
-        text: "Mapping the tasks made one thing clear: executors arrive from two very different starting points. In a Planner estate the deceased planned ahead, so records already exist. In a No Planner estate the executor starts from zero.",
-      },
-      {
-        kind: "list",
-        items: [
-          { title: "Planner estates", text: "Records already exist, so the executor should review, verify and update them, never start from scratch." },
-          { title: "No Planner estates", text: "Nothing exists yet, so every task needs one clear next action." },
-          { title: "Both", text: "The same tasks, the same documents and the same dependencies between them. What differs is how much already exists." },
-        ],
-      },
-      {
-        kind: "text",
-        text: "So the product question was not which user to design for, but how one set of steps could serve both: never forcing a prepared executor to start over, and never leaving an unprepared one without a next step.",
-      },
-      { kind: "todo", text: "Add the evidence behind this problem definition (user feedback, support tickets, stakeholder input) if you have it." },
-    ],
-  },
-  {
-    id: "decisions",
-    kicker: "Product Strategy & Decisions",
-    title: "One Flow, Two Starting Experiences",
-    blocks: [
-      {
-        kind: "text",
-        text: "The key decision: two different starting experiences within one shared product flow. Planner and No Planner estates go through the same steps, in the same order, with the same task dependencies. Only the starting state of each step differs.",
-      },
-      {
-        kind: "compare",
-        columns: [
-          {
-            label: "Planner",
-            title: "Review, verify, update",
-            text: "The deceased planned ahead. Records arrive from planning, so the executor confirms or updates them instead of re-entering them.",
-            media: { src: `${E}/find-planner-1.webp`, alt: "Planner: the document checklist with planning files already attached", caption: "Files arrive already attached" },
-          },
-          {
-            label: "No Planner",
-            title: "Guided from zero",
-            text: "Nothing was prepared. Every task starts empty and shows one clear next action.",
-            media: { src: `${E}/find-noplanner-1.webp`, alt: "No Planner: Find All Real Accounts checklist, 0 of 8 tasks", caption: "Starts at 0 of 8" },
-          },
-        ],
-        rows: [
-          { label: "Documents", a: "Planning files arrive already attached", b: "Eight document tasks, starting at 0 of 8" },
-          { label: "Accounts", a: "Imported from planning; the date-of-death balance is confirmed and locked", b: "No accounts or income yet: the next action is Add Account" },
-          { label: "Liabilities", a: "Debts import automatically; the credit report is pre-uploaded", b: "Pull Credit Reports, starting with nothing uploaded" },
-          { label: "Property", a: "Properties and vehicles imported with status tags", b: "Empty: the next action is Add Primary Residence" },
-        ],
-        shared: "Shared by both: the same steps 10–15, the same task dependencies, and one design system and component set.",
-      },
-      {
-        kind: "list",
-        items: [
-          { title: "The problem behind it", text: "Executors start with different levels of preparation, but face the same 20+ interconnected tasks under the same legal deadlines." },
-          { title: "Why one flow, not two", text: "The tasks and their dependencies are the same whatever the starting point. One flow means each step, and what it depends on, is defined once and holds for both scenarios." },
-          { title: "Task dependencies", text: "Because both scenarios share the steps, a dependency (a document a later task needs, a balance a valuation relies on) works the same way in both." },
-          { title: "Existing records vs. zero", text: "Planner records arrive tagged, ready to confirm or update. No Planner tasks start empty, each with its next action." },
-          { title: "What changed in the product", text: "Every step from 10 to 15 was designed in both versions, side by side, so one product carries both starting experiences." },
-        ],
-      },
-      { kind: "section", kicker: "Supporting decisions", title: "What each step needed" },
-      {
-        kind: "decision",
-        title: "Balances that lock",
-        decision: "A confirmed date-of-death balance locks; changing it takes a re-confirm.",
-        why: "So a valuation can't change by accident.",
-        media: [{ src: `${E}/tia-planner-3.webp`, alt: "Add Account with a confirmed date-of-death balance", caption: "A confirmed balance locks" }],
-      },
-      {
-        kind: "decision",
-        title: "Debts carried over",
-        decision: "Credit reports from planning arrive attached; missing documents are counted.",
-        why: "So the gaps are visible.",
-        media: [{ src: `${E}/liab-planner-2.webp`, alt: "Planner: credit report pre-uploaded from planning", caption: "The report is attached" }],
-      },
-      {
-        kind: "decision",
-        title: "Every belonging, tracked",
-        decision: "Value, recipient, appraisal and distribution status on each item.",
-        why: "Recipients are captured up front and appraisal needs are flagged early.",
-        media: [{ src: `${E}/personal-noplanner-3.webp`, alt: "Belongings catalogued with appraisal and distribution status", caption: "Appraisal status on every item" }],
-      },
-      { kind: "todo", text: "For each decision, add the alternatives you considered and the trade-off or constraint behind the choice." },
-    ],
-  },
-  {
-    id: "execution",
-    kicker: "Execution & Collaboration",
-    title: "Turning Decisions Into Products",
-    blocks: [
-      { kind: "text", text: "Requirements, task dependencies and workflows for six steps, each shown for both the Planner and No Planner scenarios." },
-      {
-        kind: "list",
-        items: [
-          { title: "Weekly prototype reviews", text: "With the founder, the engineering team and the other interns." },
-          { title: "Iteration", text: "Feedback from each review went into the next version of the requirements and flows." },
-          { title: "Handoff", text: "Every step defined for both scenarios, with a design system and component set." },
-        ],
-      },
-      {
-        kind: "steps",
-        items: [
-          { n: "10", title: "Find All Real Accounts", text: "Eight document tasks. No Planner starts empty; Planner files arrive already attached.", media: { src: `${E}/find-planner-1.webp`, alt: "Checklist with planning files attached" } },
-          { n: "11", title: "Track Important Accounts", text: "Accounts and income. A confirmed date-of-death balance stays locked.", media: { src: `${E}/tia-planner-1.webp`, alt: "Accounts imported from planning" } },
-          { n: "12", title: "Identify Liabilities & Creditors", text: "Credit reports, loans and bills. Planner debts import automatically.", media: { src: `${E}/liab-planner-5.webp`, alt: "Properties and loans listed" } },
-          { n: "13", title: "Inventory Real Estate & Vehicles", text: "Properties and vehicles, each tagged with its settlement status.", media: { src: `${E}/realestate-noplanner-5.webp`, alt: "Property and vehicle recorded" } },
-          { n: "14", title: "Personal & Digital Property", text: "Belongings with value, recipient, appraisal and distribution status.", media: { src: `${E}/personal-noplanner-1.webp`, alt: "Belongings and digital assets" } },
-          { n: "15", title: "Business Interests & Appraisals", text: "Which assets need a valuation, tracked to a confirmed value.", media: { src: `${E}/business-noplanner-2.webp`, alt: "Appraisal tracking" } },
-        ],
-      },
-      {
-        kind: "media",
-        items: [
-          { src: `${E}/components-cards.webp`, alt: "Category cards and the document checklist bubble in its four states", caption: "Components: cards" },
-          { src: `${E}/components-buttons.webp`, alt: "Buttons in their states, step tags, checkboxes and radio buttons", caption: "Components: buttons" },
-        ],
-      },
-      {
-        kind: "facts",
-        items: [
-          { label: "I owned", value: "Requirements, dependencies and workflows for steps 10–15" },
-          { label: "Worked with", value: "Founder · engineering team · product interns" },
-        ],
-      },
-      { kind: "todo", text: "Who owned the design system and component set, and one example of a change that came out of a weekly review." },
-    ],
-  },
-  {
-    id: "outcome",
-    kicker: "Final Product & Outcome",
-    title: "What We Built",
-    blocks: [
-      {
-        kind: "text",
-        text: "Six steps of Secure & Inventory Assets, designed for both scenarios, with a design system and component set.",
-      },
-      {
-        kind: "feature",
-        items: [
-          {
-            feature: "Two tracks, one flow",
-            problem: "Executors start either from existing records (Planner) or from zero (No Planner).",
-            decision: "Keep both scenarios in the same steps.",
-            solution: "Planner records arrive tagged to confirm or update; every No Planner task has one next action.",
-            media: { src: `${E}/realestate-planner-1.webp`, alt: "Planner estate: properties and vehicles imported from planning" },
-          },
-          {
-            feature: "Balances that lock",
-            problem: "A date-of-death valuation could change by accident.",
-            decision: "Lock a confirmed balance; changing it takes a re-confirm.",
-            solution: "Confirmed date-of-death balances stay locked in Track Important Accounts.",
-            media: { src: `${E}/tia-planner-3.webp`, alt: "Add Account with a confirmed date-of-death balance" },
-          },
-          {
-            feature: "Debts carried over",
-            problem: "Missing documents are easy to overlook.",
-            decision: "Carry credit reports over from planning and count what's missing.",
-            solution: "Reports arrive attached; missing documents are counted, so the gaps are visible.",
-            media: { src: `${E}/liab-planner-2.webp`, alt: "Planner: credit report pre-uploaded from planning" },
-          },
-          {
-            feature: "Every belonging, tracked",
-            problem: "Recipients and appraisal needs surface late.",
-            decision: "Track value, recipient, appraisal and distribution status on each item.",
-            solution: "Recipients are captured up front and appraisal needs are flagged early.",
-            media: { src: `${E}/personal-noplanner-3.webp`, alt: "Belongings catalogued with appraisal and distribution status" },
-          },
-        ],
-      },
-      { kind: "todo", text: "Value: add verified outcomes for each feature (what shipped, feedback received). No numbers unless you have them." },
-      { kind: "todo", text: "What I learned, and what I'd do next." },
-      {
-        kind: "links",
-        items: [{ label: "Full case study", href: "/work/end-of-an-era" }],
-      },
-    ],
-  },
-];
+// The NIO case study (lib/nio-case.ts), as one scrolling panel in the shared order: problem, insights, decisions,
+// execution, outcomes. The chapter's opening (title, facts, the car) is its hero.
+const nioStory: Milestone[] = NIO_CASE.sections.map((sec) => ({
+  id: sec.id,
+  nav: sec.nav,
+  kicker: sec.kicker,
+  title: sec.title,
+  blocks: [
+    ...(sec.lead ? [{ kind: "lead" as const, text: sec.lead }] : []),
+    ...(sec.text ?? []).map((text) => ({ kind: "text" as const, text })),
+    ...(sec.listHeading ? [{ kind: "subhead" as const, text: sec.listHeading }] : []),
+    ...(sec.list ? [{ kind: "list" as const, items: sec.list }] : []),
+    ...(sec.aside ? [{ kind: "bullets" as const, heading: sec.aside.heading, items: sec.aside.items }] : []),
+    ...(sec.story ? [{ kind: "pm" as const, ...sec.story }] : []),
+    ...(sec.more ?? []).map((st) => ({ kind: "pm" as const, ...st })),
+    ...(sec.media ? [{ kind: "media" as const, items: sec.media.map((m) => ({ ...m, shape: "photo" as const })) }] : []),
+    ...(sec.note ? [{ kind: "text" as const, text: sec.note }] : []),
+    ...(sec.todo ?? []).map((text) => ({ kind: "todo" as const, text })),
+  ],
+}));
 
-/** EoE spread landmark → journey milestone it opens. */
-export const EOE_SPREAD_STOPS: Record<string, number> = { start: 0, problem: 1, discovery: 2, decisions: 4, execution: 5, outcome: 6 };
+const nioHero: Hero = {
+  media: NIO_CASE.hero,
+  more: [NIO_CASE.workspace],
+  frame: "cover",
+  pos: "50% 40%",
+  line: NIO_CASE.lead,
+  facts: NIO_CASE.facts,
+};
 
-
-/* --------------------------------------------------------------- NIO journey --------------------------------------- */
-
-// From the NIO page (app/work/nio/page.tsx). The work is under NDA: what is told is what that page tells; every gap is
-// a draft-only todo, listed in docs/book-content-checklist.md.
-const nioJourney: Milestone[] = [
-  {
-    id: "overview",
-    kicker: "Project Overview",
-    title: "Two Internal Brand Platforms",
-    blocks: [
-      {
-        kind: "facts",
-        items: [
-          { label: "Role", value: "Brand Management Intern (UX Design Focus)" },
-          { label: "When", value: "Jun – Sep 2026" },
-          { label: "My scope", value: "ABOVE rollout support · testing · Brand Protocol information architecture and UX" },
-          { label: "Team", value: "Brand · Engineering · Design" },
-        ],
-      },
-      { kind: "lead", text: "Rollout, testing and information architecture for two internal NIO brand platforms." },
-      {
-        kind: "text",
-        text: "I analyzed the platforms' requirements and their users' needs, supported ABOVE's rollout through questionnaires, photo reviews and score consolidation, and worked with the brand and design teams to turn business and user needs into clearer flows and interface concepts in Figma.",
-      },
-      { kind: "media", items: [{ src: "/images/nio/page-hero.jpg", alt: "A black NIO ET5 from above, its red light bar across the rear", wide: true }] },
-      { kind: "text", text: "The work is under a non-disclosure agreement, so this journey tells what I did and how, without the screens." },
-      { kind: "todo", text: "Add the problem each platform solved for the brand teams, in your own words and within the NDA." },
-    ],
-  },
-  {
-    id: "context",
-    kicker: "Background & Context",
-    title: "ABOVE and Brand Protocol",
-    blocks: [
-      { kind: "lead", text: "ABOVE is an internal brand-compliance scoring platform, rolled out across three NIO brands. Brand Protocol is an internal brand-resource platform." },
-      { kind: "text", text: "I contributed to ABOVE's rollout in its later stages, and to Brand Protocol's information architecture and content organization." },
-      { kind: "todo", text: "Add what triggered each project and who used each platform, if you can share it." },
-    ],
-  },
-  {
-    id: "coordination",
-    kicker: "Execution & Collaboration",
-    title: "Coordinating Brand and Engineering",
-    blocks: [
-      { kind: "lead", text: "In ABOVE's later stages I coordinated the brand and engineering teams." },
-      {
-        kind: "list",
-        items: [
-          { title: "Blockers", text: "tracked between the two teams" },
-          { title: "Estimates and delivery dates", text: "tracked through to release" },
-          { title: "Score submissions", text: "tracked across sub-brands" },
-        ],
-      },
-      { kind: "text", text: "I also coordinated engineering feedback and supported product iterations and regional assessments." },
-      {
-        kind: "list",
-        items: [
-          { title: "Questionnaires", text: "supporting the brand-compliance assessments" },
-          { title: "Photo reviews", text: "checking the evidence submitted for scoring" },
-          { title: "Score consolidation", text: "pulling results together across submissions" },
-        ],
-      },
-      { kind: "todo", text: "Add one example of a blocker you cleared or a trade-off you negotiated between the teams." },
-    ],
-  },
-  {
-    id: "testing",
-    kicker: "Testing & Iteration",
-    title: "Pre-launch Testing with 14 Brand Experts",
-    blocks: [
-      { kind: "lead", text: "I led pre-launch testing with 14 brand experts, then followed each issue with engineering through fix and retest." },
-      {
-        kind: "list",
-        items: [{ title: "Invitations" }, { title: "Score submission" }, { title: "Result records" }],
-      },
-      { kind: "todo", text: "Add what the testing found (themes, not confidential detail) and what changed because of it." },
-    ],
-  },
-  {
-    id: "architecture",
-    kicker: "Information Architecture",
-    title: "Organizing Brand Protocol",
-    blocks: [
-      { kind: "lead", text: "For Brand Protocol, I organized brand images, logos and guidelines, and contributed to its UX discussions and information architecture." },
-      {
-        kind: "list",
-        items: [
-          { title: "Requirements", text: "Analyzed what the platform had to do and what its users needed." },
-          { title: "Content audit", text: "Audited existing content to find information gaps." },
-          { title: "Flows and concepts", text: "With the brand and design teams, turned business and user needs into clearer flows and interface concepts in Figma." },
-        ],
-      },
-      { kind: "list", items: [{ title: "Brand images" }, { title: "Logos" }, { title: "Guidelines" }] },
-      { kind: "todo", text: "Add one example of an information gap the audit found and how the structure addressed it (within the NDA)." },
-    ],
-  },
-  {
-    id: "outcome",
-    kicker: "Final Product & Outcome",
-    title: "Under NDA",
-    blocks: [
-      { kind: "media", items: [{ src: "/images/nio/nda-3.webp", alt: "A NIO platform screen, blurred under the non-disclosure agreement", wide: true }] },
-      { kind: "text", text: "The work is under a non-disclosure agreement. A case study will follow once it can be shared." },
-      { kind: "todo", text: "Add the outcome you can share (launch, adoption, feedback) and what you learned." },
-      { kind: "links", items: [{ label: "Project page", href: "/work/nio" }] },
-    ],
-  },
-];
+const eoeHero: Hero = {
+  frame: "cover",
+  media: { src: "/images/eoe/page-hero-v3.jpg", alt: "End of an Era: the estate-settlement workflow on a laptop and a phone" },
+  line: "A legal-tech platform that guides executors through settling a loved one's estate: one workflow for executors who start with records, or with nothing.",
+  facts: [
+    { label: "Role", value: "Product Development Intern, core member of the design team" },
+    { label: "When", value: "Feb – May 2026" },
+    { label: "Worked with", value: "The engineers and the business owner" },
+  ],
+};
 
 /* --------------------------------------------------------------- the book ------------------------------------------ */
 
+// Reading order: the four internships, then personal and student projects. The chip strip, the folio (01 / 09), the
+// "Chapter NN" card and the contents list all follow this order.
+//   subtitle: the top-left tag under the project name. What the project is: type · what it is · where, when it matters.
+//   cover:    the card on the chapter cover. The role (or category) and one sentence on what the work did.
 export const bookPages: BookPage[] = [
   {
     id: "contents",
@@ -603,127 +340,63 @@ export const bookPages: BookPage[] = [
     accent: "#BD8065",
     panels: hubPanels,
   },
+
+  /* ---- internships ---- */
   {
     id: "nio",
     chip: "NIO",
-    title: "NIO · Internal Brand Platforms",
-    subtitle: "Rollout, testing and information architecture",
+    title: "NIO · ABOVE Brand Evaluation",
+    subtitle: "Internship · Chinese smart EV company · Shanghai",
     scene: "nio-preview",
     accent: "#A8322D",
     panels: [],
     cover: {
-      category: "Internship · Brand platforms · UX",
-      description: "Rollout, testing and information architecture for two internal NIO brand platforms.",
+      category: "Brand Management Intern",
+      description: "Helped coordinate the rollout of ABOVE, an online brand evaluation platform connecting headquarters with NIO's stores in China.",
     },
-  },
-  {
-    id: "nio-journey",
-    chip: "NIO",
-    title: "NIO · Internal Brand Platforms",
-    subtitle: "Rollout, testing and information architecture",
-    scene: "nio-journey",
-    hidden: true,
-    parent: "nio",
-    accent: "#A8322D",
-    panels: [],
-    journey: nioJourney,
+    hero: nioHero,
+    story: nioStory,
+    summary: {
+      title: NIO_CASE.title,
+      role: `${NIO_CASE.company} · ${NIO_CASE.role} · ${NIO_CASE.when}`,
+      text: NIO_CASE.lead,
+      links: [],
+    },
   },
   {
     id: "end-of-an-era",
     chip: "End of an Era",
     title: "End of an Era",
-    subtitle: "A legal-tech platform · from tangled to clear",
+    subtitle: "Internship · Legal-tech platform · San Diego",
     scene: "eoe-preview",
     accent: "#E07A5F",
     panels: [],
     cover: {
-      category: "Internship · Legal-tech product",
-      description: "A platform that guides executors through settling a loved one's estate, from tangled to clear.",
+      category: "Product Development Intern",
+      description: "Turned six steps of estate settlement into one workflow that works whether an executor starts with records or with nothing.",
     },
-  },
-  {
-    id: "end-of-an-era-journey",
-    chip: "End of an Era",
-    title: "End of an Era",
-    subtitle: "A legal-tech platform · from tangled to clear",
-    scene: "eoe-journey",
-    hidden: true,
-    parent: "end-of-an-era",
-    accent: "#E07A5F",
-    panels: [],
-    journey: eoeJourney,
-  },
-  {
-    id: "trip",
-    chip: "AI Trip Planning",
-    title: "AI Trip Planning",
-    subtitle: "Multi-stop trips from what drivers want to do",
-    scene: "trip-cover",
-    accent: "#6E8A9E",
-    panels: [],
-    cover: {
-      category: "Concept · Automotive UX",
-      description: "An AI trip planner that builds multi-stop trips from what drivers want to do, across phone and car.",
-    },
-    story: tripStory,
+    hero: eoeHero,
+    story: eoeStory,
     summary: {
-      text: "A concept for an AI trip planner that builds multi-stop trips from what drivers want to do, across phone and car.",
-      links: [{ label: "View website", href: tripPlanningLiveDemo, external: true }],
-    },
-  },
-  {
-    id: "vegan",
-    chip: "Vegan Kitchen",
-    title: "Vegan Kitchen",
-    subtitle: "An ordering app, refined over two rounds of testing",
-    scene: "vegan-cover",
-    accent: "#7F9467",
-    panels: [],
-    cover: {
-      category: "Group project · Mobile app",
-      description: "An ordering app for a vegan restaurant, with a staff side, refined over two rounds of testing.",
-    },
-    story: veganStory,
-    summary: {
-      role: "UI/UX · usability testing",
-      text: "An ordering app for a vegan restaurant, with a staff side for menu and availability, refined over two rounds of testing.",
-      links: [{ label: "Full case study", href: "/playground/vegan-kitchen" }],
-    },
-  },
-  {
-    id: "loreal",
-    chip: "L'Oréal",
-    title: "L'Oréal Brandstorm 2025",
-    subtitle: "Research, strategy and packaging for a product concept",
-    scene: "loreal-cover",
-    accent: "#A9705E",
-    panels: [],
-    cover: {
-      category: "Competition · Product concept",
-      description: "A foundation and cleansing-oil set that makes complexion products simpler for first-time male users.",
-    },
-    story: lorealStory,
-    summary: {
-      role: "Team of three",
-      text: "A student product concept for L'Oréal Brandstorm 2025: research, strategy, and packaging for a men's foundation and cleansing-oil set.",
-      links: [
-        { label: "Full case study", href: "/playground/loreal" },
-        { label: "Final slides (PDF)", href: "/files/Croissant-au-San-Diego-LOreal-Project-Slide.pdf" },
-      ],
+      title: "End of an Era",
+      role: "End of an Era · Product Development Intern · Feb – May 2026",
+      text: "A legal-tech platform that guides executors through settling a loved one's estate.",
+      links: [{ label: "Classic case study", href: "/work/end-of-an-era" }],
     },
   },
   {
     id: "tequila",
     chip: "Tequila Website",
     title: "Leucadia 1875 Tequila",
-    subtitle: "A brand website for desktop and mobile",
+    subtitle: "Internship · Leucadia 1875 tequila brand website",
     scene: "tequila-cover",
     accent: "#8C7A55",
     panels: [],
     cover: {
-      category: "Posse.io · Brand website",
-      description: "A luxury website for an organic tequila with three expressions, on desktop and mobile.",
+      category: "Visual & web design · Posse.io",
+      description: "Designed a luxury website on my own, for desktop and mobile, presenting an organic tequila's three expressions.",
     },
+    hero: tequilaHero,
     story: tequilaStory,
     summary: {
       role: "Posse.io",
@@ -735,14 +408,15 @@ export const bookPages: BookPage[] = [
     id: "magazine-website",
     chip: "Magazine Website",
     title: "Leucadia Magazine",
-    subtitle: "A redesign for readers and local businesses",
+    subtitle: "Internship · Leucadia Magazine · Local magazine platform",
     scene: "magazine-cover",
     accent: "#3F6F8C",
     panels: [],
     cover: {
-      category: "Posse.io · Website redesign",
-      description: "A redesign for readers browsing local stories, with a clear path for businesses to be featured.",
+      category: "Product Manager Intern · Posse.io",
+      description: "Redesigned the site around four clear sections for readers, and a guided three-step path for local businesses to be featured.",
     },
+    hero: magazineHero,
     story: magazineStory,
     summary: {
       role: "Product Manager Intern · Posse.io",
@@ -751,18 +425,83 @@ export const bookPages: BookPage[] = [
       links: [{ label: "Full case study", href: "/work/leucadia-magazine" }],
     },
   },
+
+  /* ---- personal and student projects ---- */
+  {
+    id: "trip",
+    chip: "AI Trip Planning",
+    title: "AI Trip Planning",
+    subtitle: "Personal project · Tesla-inspired in-car trip planning",
+    scene: "trip-cover",
+    accent: "#6E8A9E",
+    panels: [],
+    cover: {
+      category: "Concept · Automotive UX",
+      description: "An AI trip planner that turns what drivers want to do into a multi-stop route, on the car's screen and a phone.",
+    },
+    hero: tripHero,
+    story: tripStory,
+    summary: {
+      text: "A concept for an AI trip planner that builds multi-stop trips from what drivers want to do, across phone and car.",
+      links: [{ label: "View website", href: tripPlanningLiveDemo, external: true }],
+    },
+  },
+  {
+    id: "vegan",
+    chip: "Vegan Kitchen",
+    title: "Vegan Kitchen",
+    subtitle: "Student project · Restaurant ordering app",
+    scene: "vegan-cover",
+    accent: "#7F9467",
+    panels: [],
+    cover: {
+      category: "UI/UX · Usability testing",
+      description: "An ordering app for a San Diego vegan restaurant and its staff, refined over two rounds of usability testing.",
+    },
+    hero: veganHero,
+    story: veganStory,
+    summary: {
+      role: "UI/UX · usability testing",
+      text: "An ordering app for a vegan restaurant, with a staff side for menu and availability, refined over two rounds of testing.",
+      links: [{ label: "Full case study", href: "/playground/vegan-kitchen" }],
+    },
+  },
+  {
+    id: "loreal",
+    chip: "L'Oréal",
+    title: "L'Oréal Brandstorm 2025",
+    subtitle: "Student competition · Men's beauty product concept",
+    scene: "loreal-cover",
+    accent: "#A9705E",
+    panels: [],
+    cover: {
+      category: "Team of three · Product strategy",
+      description: "A foundation and cleansing-oil set that makes complexion products simpler for first-time male users.",
+    },
+    hero: lorealHero,
+    story: lorealStory,
+    summary: {
+      role: "Team of three",
+      text: "A student product concept for L'Oréal Brandstorm 2025: research, strategy, and packaging for a men's foundation and cleansing-oil set.",
+      links: [
+        { label: "Full case study", href: "/playground/loreal" },
+        { label: "Final slides (PDF)", href: "/files/Croissant-au-San-Diego-LOreal-Project-Slide.pdf" },
+      ],
+    },
+  },
   {
     id: "ocean-dive",
     chip: "Ocean Dive",
     title: "Ocean Dive",
-    subtitle: "A pixel-art ocean quiz game",
+    subtitle: "Personal project · Ocean quiz game for groups",
     scene: "ocean-cover",
     accent: "#3E7FA0",
     panels: [],
     cover: {
-      category: "Interactive · Web game",
-      description: "A pixel-art group quiz game: every right answer takes your submarine deeper.",
+      category: "Web game · Pixel art",
+      description: "Groups race to answer ocean questions, and every right answer takes their submarine deeper.",
     },
+    hero: oceanHero,
     story: oceanStory,
     summary: {
       text: "A pixel-art ocean quiz game where players choose to be the Host or a Player.",
@@ -773,14 +512,15 @@ export const bookPages: BookPage[] = [
     id: "mahjong",
     chip: "Mahjong Together",
     title: "Mahjong Together",
-    subtitle: "From spectators to participants",
+    subtitle: "Student project · Mahjong learning & online play",
     scene: "mahjong-cover",
     accent: "#4F7A5A",
     panels: [],
     cover: {
-      category: "Course project · Social computing",
-      description: "From an AI Mahjong Coach to a gradual pathway for newcomers to learn, watch, ask and play.",
+      category: "Team of four · Research & prototyping",
+      description: "Researched, prototyped and tested a gradual pathway that helps Mahjong newcomers learn, watch, ask and play.",
     },
+    hero: mahjongHero,
     story: mahjongStory,
     summary: {
       role: "Team of four",

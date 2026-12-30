@@ -11,6 +11,7 @@ import { shade, type Painter, type Pt } from "../paper";
 import { Sway, makeGround, type Ground } from "../kit";
 import { Bar } from "../journey/bicycle";
 import { OpenSign, type CoverView } from "./previews";
+import { EsmeBrowsing } from "../avatar/roles";
 import { Bob, Rock, Slab, box, ellipse, fillPoly, stemmed, strokeLine, inkRect } from "./craft";
 
 const L = {
@@ -212,6 +213,9 @@ function Counter() {
 }
 
 /** The podium before the counter: a champagne drum whose top turns, presenting the complexion set. */
+/** What she looks over on the turning podium, in her own frame: a product, the tester she lifts from the edge, another. */
+const LO_SHELF: [number, number, number][] = [[-0.077, 1.05, 1.339], [0.014, 0.78, 0.538], [0.296, 1.05, 1.092]];
+
 function Podium() {
   return (
     <Hotspot id="podium">
@@ -230,6 +234,11 @@ function Podium() {
         <Bar k="lo-label-post" a={[0.75, 0.02]} b={[0.75, 0.5]} w={0.03} color={L.gold} />
         <Card k="lo-label" outline={[[0.5, 0.48], [1.0, 0.48], [1.0, 0.78], [0.5, 0.78]]} base={L.cream} px={192}
           print={(p) => { p.text("NEW", 0.75, 0.7, 0.06, L.deepRose, { weight: 800 }); p.text("complexion set", 0.75, 0.6, 0.045, L.ink, { weight: 600 }); }} />
+        {/* Esme at the podium's back corner, turned to it and the reader: she leans in, looks the products over as they
+            turn, lifts a tester from the edge and reads it */}
+        <group position={[1.0, 0, -0.6]} rotation={[0, -1.05, 0]}>
+          <EsmeBrowsing height={1.6} shelf={LO_SHELF} toward={1} />
+        </group>
       </Pop>
     </Hotspot>
   );

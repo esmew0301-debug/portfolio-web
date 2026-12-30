@@ -4,8 +4,9 @@
 // decisions as folded cards, steps as an index. Missing material is never invented and never shown to visitors:
 // `todo` blocks and empty fields only appear in draft mode (/?draft), for the owner's review.
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import type { Block, Media } from "@/lib/book-content";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import type { Block, Hero, Media } from "@/lib/book-content";
+import MEDIA_SIZES from "@/lib/media-sizes.json";
 
 /** Draft mode shows the content gaps; the public page leaves them out. */
 export const DraftContext = createContext(false);
@@ -29,7 +30,7 @@ function useReducedMotion() {
  * The real media: a looping muted recording (poster first, still for reduced motion) or the image. A recording only
  * plays while it is on screen: a case study holds several, and decoding them all at once competed with the 3D book.
  */
-export function MediaView({ m, controls = false }: { m: Media; controls?: boolean }) {
+export function MediaView({ m, controls = false, eager = false }: { m: Media; controls?: boolean; eager?: boolean }) {
   const reduced = useReducedMotion();
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
@@ -63,22 +64,287 @@ export function MediaView({ m, controls = false }: { m: Media; controls?: boolea
       />
     );
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={m.src} alt={m.alt} loading="lazy" decoding="async" />;
+  return <img src={m.src} alt={m.alt} loading={eager ? "eager" : "lazy"} decoding="async" />;
 }
 
-function Photo({ m, i }: { m: Media; i: number }) {
+/* ------------------------------------------------------------------ media sizing ---------------------------------- */
+// Every frame is sized from the picture's own pixel size (lib/media-sizes.json, written by tools/media_sizes.py), so it
+// fits the picture exactly and nothing shifts while it loads. One rule per kind of picture, the same in every chapter:
+//   phone  a phone screen: always the same width, in a row that scrolls sideways when it overflows
+//   page   a full-page website capture: a fixed-width window onto the page, scrolled inside
+//   web    a website screen or a recording: the sheet's full width (half each, two to a row)
+//   photo  a photograph, render or sketch: a row of equal height, natural widths
+//   doc    a document page: the sheet's full width
+export type Shape = "phone" | "page" | "web" | "photo" | "doc";
+const SIZES = MEDIA_SIZES as unknown as Record<string, [number, number]>;
+export function sizeOf(m: Media): [number, number] | undefined {
+  return (m.video && SIZES[m.video]) || SIZES[m.src];
+}
+export function shapeOf(m: Media): Shape {
+  if (m.shape) return m.shape;
+  if (m.video) return "web";
+  const s = sizeOf(m);
+  if (!s) return "web";
+  const r = s[1] / s[0];
+  if (r >= 1.9 && r <= 2.4) return "phone";
+  if (r > 2.4) return "page";
+  return "web";
+}
+const ratioOf = (m: Media) => {
+  const s = sizeOf(m);
+  return s ? s[0] / s[1] : 16 / 10;
+};
+
+/** One picture in its frame (drawn on the picture itself), with its caption. Click to enlarge. */
+function Photo({ m, shape, ar: forced }: { m: Media; shape: Shape; ar?: number }) {
   const zoom = useContext(ZoomContext);
+  const ar = forced ?? ratioOf(m);
   return (
-    <figure className="paper-photo" data-wide={m.wide} data-i={i}>
-      <span className="paper-tape" aria-hidden />
-      <button className="paper-photo-zoom" onClick={() => zoom(m)} aria-label={`Enlarge: ${m.alt}`}>
-        <MediaView m={m} />
+    <figure className="media-item" data-shape={shape} data-small={m.small || undefined} style={{ "--ar": ar } as CSSProperties}>
+      <button className="media-zoom" onClick={() => zoom(m)} aria-label={`Enlarge: ${m.alt}`}>
+        <span className="media-frame">
+          <MediaView m={m} />
+        </span>
         <span className="paper-photo-hint" aria-hidden>
           Enlarge ⤢
         </span>
       </button>
-      {m.caption && <figcaption>{m.caption}</figcaption>}
+      {(m.caption || m.tag) && (
+        <figcaption>
+          {m.tag && <span className="media-tag">{m.tag}</span>}
+          {m.caption}
+        </figcaption>
+      )}
     </figure>
+  );
+}
+
+/** A group of pictures laid out by kind; runs of different kinds are laid out one after another. */
+export function MediaGroup({ items }: { items: Media[] }) {
+  const runs: { shape: Shape; items: Media[] }[] = [];
+  for (const m of items) {
+    const shape = shapeOf(m);
+    const last = runs[runs.length - 1];
+    if (last && last.shape === shape) last.items.push(m);
+    else runs.push({ shape, items: [m] });
+  }
+  return (
+    <>
+      {runs.map((r, k) => (
+        <div key={k} className="media-group" data-shape={r.shape} data-n={r.items.length} style={{ "--n": r.items.length } as CSSProperties}>
+          {r.items.map((m) => (
+            // phones and photos in one row share one frame: the first item's proportions, the rest cropped to fit
+            <Photo key={m.src + (m.video ?? "")} m={m} shape={r.shape} ar={r.shape === "phone" || r.shape === "photo" ? ratioOf(r.items[0]) : undefined} />
+          ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** The chapter's opening: logo, title and the facts on the left; the project's own cover on the right, unframed. */
+export function ChapterHero({ hero, kicker, title }: { hero: Hero; kicker: string; title: string }) {
+  const zoom = useContext(ZoomContext);
+  const slides = [hero.media, ...(hero.more ?? [])];
+  const [at, setAt] = useState(0);
+  const step = (d: number) => setAt((a) => (a + d + slides.length) % slides.length);
+  const s = sizeOf(hero.media);
+  // a landscape cover (a recording, a render) gets the wider share of the row, so it reads at a useful size
+  const wide = !hero.frame && !!s && s[0] / s[1] > 1.25;
+  const facts = hero.facts && (
+    <dl className="chapter-hero-facts" data-below={hero.factsBelow || undefined}>
+      {hero.facts.map((f) => (
+        <div key={f.label}>
+          <dt>{f.label}</dt>
+          <dd>{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+  return (
+    <header className="chapter-hero" data-wide={wide || undefined}>
+      <div className="chapter-hero-text">
+        {hero.logo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="chapter-hero-logo" data-ink={hero.logo.ink} src={hero.logo.src} alt={hero.logo.alt} style={{ height: hero.logo.h ?? 28 }} />
+        )}
+        <p className="panel-kicker">{kicker}</p>
+        <h2 className="chapter-hero-title">{title}</h2>
+        {hero.line && <p className="chapter-hero-line">{hero.line}</p>}
+        {!hero.factsBelow && facts}
+      </div>
+      <figure
+        className="chapter-hero-figure"
+        data-frame={hero.frame}
+        data-scaled={hero.scale ? true : undefined}
+        style={{ "--ar": s ? s[0] / s[1] : 4 / 3, "--pos": hero.pos ?? "50% 50%", "--hero-scale": hero.scale ?? 1 } as CSSProperties}
+      >
+        <button className="chapter-hero-media" onClick={() => zoom(slides[at])} aria-label={`Enlarge: ${slides[at].alt}`}>
+          {slides.map((m, k) => (
+            <span key={m.src} className="chapter-hero-slide" data-on={k === at} aria-hidden={k !== at}>
+              <MediaView m={m} eager={k === 0} />
+            </span>
+          ))}
+        </button>
+        {slides.length > 1 && (
+          <figcaption className="chapter-hero-pager">
+            <button onClick={() => step(-1)} aria-label="Previous picture">
+              ‹
+            </button>
+            <span>{slides[at].caption ?? `${at + 1} / ${slides.length}`}</span>
+            <button onClick={() => step(1)} aria-label="Next picture">
+              ›
+            </button>
+          </figcaption>
+        )}
+      </figure>
+      {hero.factsBelow && facts}
+    </header>
+  );
+}
+
+/**
+ * A swipeable row of screens. Every frame fits its screen (no letterboxing); phone screens share one height so a row
+ * reads evenly. Arrows step one view at a time; the counter follows the scroll.
+ */
+function Gallery({ b }: { b: Extract<Block, { kind: "gallery" }> }) {
+  if (b.device === "mobile")
+    return (
+      <section className="gallery" data-device="mobile">
+        {(b.title || b.note) && (
+          <header className="gallery-head">
+            <div>
+              {b.title && <h4 className="panel-subhead">{b.title}</h4>}
+              {b.note && <p>{b.note}</p>}
+            </div>
+          </header>
+        )}
+        <MediaGroup items={b.items.map((m) => ({ ...m, shape: "phone" as const }))} />
+      </section>
+    );
+  return <Slides b={b} />;
+}
+
+/** Screens or document pages, one to a view, at the sheet's full width. */
+function Slides({ b }: { b: Extract<Block, { kind: "gallery" }> }) {
+  const zoom = useContext(ZoomContext);
+  const track = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const [ends, setEnds] = useState<[boolean, boolean]>([true, b.items.length < 2]);
+  const one = b.device !== "mobile";
+  const sync = useCallback(() => {
+    const t = track.current;
+    if (!t) return;
+    const kids = [...t.children] as HTMLElement[];
+    // the slide whose left edge is nearest the track's
+    let k = 0;
+    kids.forEach((c, j) => {
+      if (Math.abs(c.offsetLeft - kids[0].offsetLeft - t.scrollLeft) < Math.abs(kids[k].offsetLeft - kids[0].offsetLeft - t.scrollLeft)) k = j;
+    });
+    const end = t.scrollLeft + t.clientWidth >= t.scrollWidth - 2;
+    if (end && !one) k = kids.length - 1;
+    setAt(k);
+    setEnds([t.scrollLeft <= 2, end]);
+    // one screen to a view: the row is as tall as the screen in view, so a short screen leaves no gap under it
+    if (one && kids[k]) t.style.height = `${kids[k].offsetHeight + 18}px`;
+  }, [one]);
+  useEffect(() => {
+    const t = track.current;
+    if (!t) return;
+    const ro = new ResizeObserver(() => sync());
+    for (const c of t.children) ro.observe(c);
+    return () => ro.disconnect();
+  }, [sync]);
+  const step = (d: number) => {
+    const t = track.current;
+    if (!t) return;
+    const kids = [...t.children] as HTMLElement[];
+    const target = kids[Math.min(kids.length - 1, Math.max(0, at + d))];
+    if (target) t.scrollTo({ left: target.offsetLeft - kids[0].offsetLeft, behavior: "smooth" });
+  };
+  return (
+    <section className="gallery" data-device={b.device}>
+      {(b.title || b.items.length > 1) && (
+        <header className="gallery-head">
+          <div>
+            {b.title && <h4 className="panel-subhead">{b.title}</h4>}
+            {b.note && <p>{b.note}</p>}
+          </div>
+          {b.items.length > 1 && (
+            <div className="gallery-ctrl">
+              <span aria-live="polite">
+                {at + 1} / {b.items.length}
+              </span>
+              <button className="paper-btn paper-btn-sm" onClick={() => step(-1)} disabled={ends[0]} aria-label="Previous screen">
+                ‹
+              </button>
+              <button className="paper-btn paper-btn-sm" onClick={() => step(1)} disabled={ends[1]} aria-label="Next screen">
+                ›
+              </button>
+            </div>
+          )}
+        </header>
+      )}
+      <div className="gallery-track" ref={track} onScroll={sync} tabIndex={0} aria-label={b.title ?? "Screens"}>
+        {b.items.map((m) => (
+          <figure key={m.src + (m.video ?? "")} className="gallery-slide" style={{ "--ar": ratioOf(m) } as CSSProperties}>
+            <button className="gallery-frame media-zoom" onClick={() => zoom(m)} aria-label={`Enlarge: ${m.alt}`}>
+              <MediaView m={m} />
+              <span className="paper-photo-hint" aria-hidden>
+                Enlarge ⤢
+              </span>
+            </button>
+            {(m.caption || m.tag) && (
+              <figcaption>
+                {m.tag && <span className="media-tag">{m.tag}</span>}
+                {m.caption}
+              </figcaption>
+            )}
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** One workflow step: the problem and the decision first, then the screens that show it. */
+function StepCase({ b }: { b: Extract<Block, { kind: "stepcase" }> }) {
+  return (
+    <section className="stepcase">
+      <header>
+        <span className="stepcase-n">{b.n}</span>
+        <h4>{b.title}</h4>
+      </header>
+      <dl className="pm-story">
+        <div>
+          <dt>Problem</dt>
+          <dd>{b.problem}</dd>
+        </div>
+        <div data-key>
+          <dt>Decision</dt>
+          <dd>{b.decision}</dd>
+        </div>
+        {b.why && (
+          <div>
+            <dt>Why</dt>
+            <dd>{b.why}</dd>
+          </div>
+        )}
+        {b.how && (
+          <div>
+            <dt>How it works</dt>
+            <dd>
+              <ul>
+                {b.how.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )}
+      </dl>
+      <MediaGroup items={b.media} />
+    </section>
   );
 }
 
@@ -98,7 +364,7 @@ export function Lightbox({ m, onClose }: { m: Media; onClose: () => void }) {
 }
 
 function Decision({ b, i }: { b: Extract<Block, { kind: "decision" }>; i: number }) {
-  const [open, setOpen] = useState(i === 0);
+  const [open, setOpen] = useState(true);
   const draft = useContext(DraftContext);
   return (
     <section className="fold-card" data-open={open}>
@@ -133,13 +399,7 @@ function Decision({ b, i }: { b: Extract<Block, { kind: "decision" }>; i: number
               </>
             )}
           </dl>
-          {b.media && (
-            <div className="paper-photos">
-              {b.media.map((m, j) => (
-                <Photo key={m.src} m={m} i={j} />
-              ))}
-            </div>
-          )}
+          {b.media && <MediaGroup items={b.media} />}
         </div>
       )}
     </section>
@@ -247,7 +507,7 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
                       <span className="compare-label">{c.label}</span>
                       <h3>{c.title}</h3>
                       <p>{c.text}</p>
-                      {c.media && <Photo m={c.media} i={j} />}
+                      {c.media && <MediaGroup items={[c.media]} />}
                     </section>
                   ))}
                 </div>
@@ -280,18 +540,20 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
                     <div>
                       <strong>{s.title}</strong>
                       <p>{s.text}</p>
-                      {s.media && <Photo m={s.media} i={Number(s.n)} />}
+                      {s.media && <MediaGroup items={[s.media]} />}
                     </div>
                   </li>
                 ))}
               </ol>
             );
+          case "gallery":
+            return <Gallery key={i} b={b} />;
+          case "stepcase":
+            return <StepCase key={i} b={b} />;
           case "media":
             return (
-              <div key={i} className="paper-photos">
-                {b.items.map((m, j) => (
-                  <Photo key={m.src} m={m} i={j} />
-                ))}
+              <div key={i} className="media-block">
+                <MediaGroup items={b.items} />
               </div>
             );
           case "list":
@@ -309,7 +571,7 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
           case "feature":
             return (
               <div key={i} className="feature-cards">
-                {b.items.map((f, j) => (
+                {b.items.map((f) => (
                   <section key={f.feature} className="feature-card">
                     <h3>
                       <span>Feature</span>
@@ -332,17 +594,80 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
                           </div>
                         ))}
                     </dl>
-                    {f.media && <Photo m={f.media} i={j} />}
+                    {f.media && <MediaGroup items={[f.media]} />}
                   </section>
                 ))}
               </div>
             );
           case "section":
+            if (b.bare) return <span key={i} className="panel-section-anchor" id={b.id ? `section-${b.id}` : undefined} aria-hidden />;
             return (
-              <header key={i} className="panel-section">
+              <header key={i} className="panel-section" id={b.id ? `section-${b.id}` : undefined}>
                 <span>{b.kicker}</span>
                 <h3>{b.title}</h3>
               </header>
+            );
+          case "subhead":
+            return (
+              <h4 key={i} className="panel-subhead">
+                {b.text}
+              </h4>
+            );
+          case "palette":
+            return (
+              <section key={i} className="panel-palette" aria-label={b.heading}>
+                <h4 className="panel-subhead">{b.heading}</h4>
+                <div className="palette-swatches">
+                  {b.colors.map((c) => (
+                    <figure key={c.hex}>
+                      <span className="palette-chip" style={{ background: c.hex }} role="img" aria-label={c.name ? `${c.name} ${c.hex}` : c.hex} />
+                      <figcaption>{c.hex}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </section>
+            );
+          case "bullets":
+            return (
+              <section key={i} className="panel-bullets">
+                {b.heading && <h4 className="panel-subhead">{b.heading}</h4>}
+                <ul>
+                  {b.items.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </section>
+            );
+          case "pm":
+            return (
+              <dl key={i} className="pm-story">
+                <div>
+                  <dt>Business problem</dt>
+                  <dd>{b.problem}</dd>
+                </div>
+                <div data-key>
+                  <dt>My approach</dt>
+                  <dd>{b.approach}</dd>
+                </div>
+                <div>
+                  <dt>Why</dt>
+                  <dd>{b.why}</dd>
+                </div>
+                <div>
+                  <dt>Execution</dt>
+                  <dd>
+                    <ul>
+                      {b.execution.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Result</dt>
+                  <dd>{b.result}</dd>
+                </div>
+              </dl>
             );
           case "todo":
             if (!draft) return null;

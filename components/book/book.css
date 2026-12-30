@@ -359,7 +359,9 @@ html.has-custom-cursor:has(.book-root) a {
   container: sheet / inline-size;
   flex: 1;
   overflow-y: auto;
-  padding: 26px 28px 28px;
+  --sheet-pt: 26px;
+  --sheet-px: 28px;
+  padding: var(--sheet-pt) var(--sheet-px) 28px;
   background: var(--paper) var(--fibre);
   border: 1px solid var(--edge);
   border-radius: 3px;
@@ -389,6 +391,144 @@ html.has-custom-cursor:has(.book-root) a {
   text-transform: uppercase;
   color: var(--terracotta);
 }
+/* a chapter's opening: logo, title and facts on the left, the project's own cover on the right */
+.chapter-hero {
+  display: grid;
+  gap: 18px;
+  margin: 0 0 18px;
+}
+@container sheet (min-width: 560px) {
+  .chapter-hero {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    gap: 28px;
+  }
+  .chapter-hero[data-wide] {
+    grid-template-columns: minmax(230px, 4fr) minmax(0, 8fr);
+  }
+  .chapter-hero[data-wide] .chapter-hero-text {
+    align-self: center;
+  }
+}
+.chapter-hero-text {
+  min-width: 0;
+}
+.chapter-hero-logo {
+  display: block;
+  width: auto;
+  max-width: 160px;
+  margin-bottom: 14px;
+  object-fit: contain;
+}
+.chapter-hero-logo[data-ink="true"] {
+  filter: brightness(0) saturate(0) opacity(0.82);
+}
+.chapter-hero-title {
+  margin: 0 0 10px;
+  font-size: 21px;
+  line-height: 1.18;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.chapter-hero-line {
+  margin: 0 0 14px;
+  font: italic 400 15px/1.45 var(--font-book), Georgia, serif;
+  color: #3f382f;
+}
+.chapter-hero-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--edge);
+}
+.chapter-hero-facts dt {
+  font: 600 10px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.chapter-hero-facts dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.chapter-hero-figure {
+  justify-self: end;
+  /* the picture's own shape; a tall one is held to the screen's height and narrows, never cropped */
+  width: min(100%, calc(min(560px, 68vh) * var(--ar)));
+  margin: 0;
+}
+/* the shared cover frame: every still cover is the same size, shape and place (4:5, right-aligned) */
+.chapter-hero-figure[data-frame="cover"] {
+  width: min(100%, calc(min(560px, 68vh) * 0.8));
+}
+/* a cover shown smaller than its column: same shape, centred in the column */
+.chapter-hero-figure[data-scaled] {
+  justify-self: center;
+  width: calc(min(100%, calc(min(560px, 68vh) * var(--ar))) * var(--hero-scale));
+}
+.chapter-hero-media {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--ar);
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #1d1a17;
+  cursor: zoom-in;
+}
+[data-frame="cover"] > .chapter-hero-media {
+  aspect-ratio: 4 / 5;
+}
+.chapter-hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.chapter-hero-slide[data-on="true"] {
+  opacity: 1;
+}
+.chapter-hero-media :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--pos);
+}
+/* more than one picture: arrows either side of the caption, under the frame */
+.chapter-hero-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--ink-2);
+}
+.chapter-hero-pager button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+/* the video covers' facts sit under the cover, across the whole row */
+.chapter-hero-facts[data-below] {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 24px;
+  margin-top: 4px;
+}
+
 .panel-title {
   margin: 0 0 16px;
   font-size: 30px;
@@ -491,7 +631,7 @@ html.has-custom-cursor:has(.book-root) a {
 }
 .panel-list li {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 12px;
   padding: 9px 0;
   border-bottom: 1px dashed rgba(74, 54, 38, 0.3);
@@ -507,9 +647,155 @@ html.has-custom-cursor:has(.book-root) a {
 .panel-list em {
   grid-column: 2;
   grid-row: 1;
+  max-width: 24em;
   font: 500 12px/1.6 ui-sans-serif, system-ui, sans-serif;
   color: var(--ink-2);
   font-style: normal;
+}
+/* on a narrow sheet a quote or note goes under the item instead of squeezing it */
+@container sheet (max-width: 520px) {
+  .panel-sheet .panel-list em {
+    grid-column: 1;
+    grid-row: auto;
+    max-width: none;
+    margin-top: 4px;
+  }
+}
+/* A long case study's jump bar: sticks to the top of the sheet while it scrolls. */
+.section-nav {
+  position: sticky;
+  /* sticks flush with the sheet's top edge, whatever the sheet's padding */
+  top: calc(-1 * var(--sheet-pt));
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin: 0 calc(-1 * var(--sheet-px)) 14px;
+  padding: 8px var(--sheet-px);
+  background: var(--paper) var(--fibre);
+  border-bottom: 1px dashed var(--edge);
+}
+.section-nav button {
+  flex: none;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  font: 600 11px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.section-nav button:hover {
+  border-color: var(--edge);
+}
+.section-nav button[aria-current="true"] {
+  background: var(--paper-2);
+  border-color: var(--edge);
+  color: var(--terracotta);
+}
+/* jumped-to headings clear the sticky jump bar (its height, plus a little air) */
+.panel-section[id] {
+  scroll-margin-top: 84px;
+}
+.panel-subhead {
+  margin: 4px 0 -6px;
+  font: 600 11px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.panel-bullets ul,
+.pm-story ul {
+  margin: 0;
+  padding-left: 1.1em;
+  list-style: disc;
+}
+.panel-bullets li::marker,
+.pm-story li::marker {
+  color: var(--terracotta);
+}
+/* the opening section's jump target: no heading of its own, so a jump to it shows the panel from the top */
+.panel-section-anchor {
+  display: block;
+  height: 0;
+  margin-bottom: -14px;
+  scroll-margin-top: 200px;
+}
+.panel-bullets li,
+.pm-story li {
+  margin: 0 0 4px;
+}
+.panel-bullets .panel-subhead {
+  margin: 0 0 8px;
+}
+/* A palette as its own block: heading, then the colours side by side, each with its hex code below. */
+.panel-palette .panel-subhead {
+  margin: 0 0 12px;
+}
+.palette-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.palette-swatches figure {
+  margin: 0;
+  width: 132px;
+}
+.palette-chip {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+}
+.palette-swatches figcaption {
+  margin-top: 8px;
+  font: 500 12px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+/* One piece of work as a product story: label column, then the text; "My approach" is the row to read first. */
+.pm-story {
+  margin: 0;
+  border-top: 1px dashed var(--edge);
+}
+.pm-story > div {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px dashed rgba(74, 54, 38, 0.3);
+}
+.pm-story dt {
+  padding-top: 3px;
+  font: 600 10px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.pm-story dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pm-story > div[data-key] {
+  margin: 0 -10px;
+  padding: 10px;
+  background: var(--paper-2);
+  border-left: 3px solid var(--terracotta);
+}
+.pm-story > div[data-key] dt {
+  color: var(--terracotta);
+}
+.pm-story > div[data-key] dd {
+  font-weight: 600;
+  color: var(--ink);
+}
+@container sheet (max-width: 360px) {
+  .pm-story > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
 }
 .panel-steps {
   margin: 0;
@@ -650,62 +936,120 @@ html.has-custom-cursor:has(.book-root) a {
   line-height: 1.45;
 }
 
-/* photographs taped to the sheet */
-.paper-photos {
-  display: grid;
-  /* two even columns; a lone or odd last photo takes the whole row, so no row is ragged */
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 6px;
+/* ---- pictures: one sizing rule per kind (see MediaGroup in panel.tsx). The paper frame is drawn on the picture
+   itself, so it always fits; widths come from each picture's own pixel size (--ar), so nothing shifts on load. ---- */
+.panel-sheet {
+  --phone-w: 170px;
+  --page-w: 250px;
+  --page-h: 500px;
+  --photo-row-h: 250px;
+  --photo-one-h: 340px;
 }
-.paper-photos > .paper-photo:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
+.media-group {
+  display: flex;
+  gap: 18px 16px;
+  margin-top: 12px;
+  min-width: 0;
 }
-/* side-by-side screens share one frame shape, the screenshot fitted inside it, upright */
-.paper-photos > .paper-photo:not([data-wide="true"]):not(:last-child:nth-child(odd)) :is(img, video) {
-  aspect-ratio: 16 / 10;
+/* phones and full-page captures: one size each, a row that scrolls sideways when it overflows the sheet */
+.media-group:is([data-shape="phone"], [data-shape="page"], [data-shape="photo"]) {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding: 2px 2px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(84, 46, 22, 0.35) transparent;
 }
-@container sheet (max-width: 380px) {
-  .paper-photos {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.media-group:is([data-shape="phone"], [data-shape="page"], [data-shape="photo"])[data-n="1"] {
+  justify-content: center;
 }
-.paper-photo {
+.media-item {
   position: relative;
+  flex: none;
   margin: 0;
-  padding: 6px 6px 8px;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.media-zoom {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.media-frame {
+  display: block;
+  padding: 6px;
   background: #fffdf8;
   box-shadow: var(--shadow);
 }
-.paper-photo[data-wide="true"] {
-  grid-column: 1 / -1;
-}
-.paper-photo img {
+.media-frame :is(img, video) {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 340px;
-  object-fit: contain;
+  aspect-ratio: var(--ar);
+  object-fit: cover;
   background: #f1ece2;
 }
-.paper-photo figcaption {
-  margin-top: 6px;
-  font-size: 12.5px;
+.media-item[data-shape="phone"] {
+  width: var(--phone-w);
+}
+.media-item[data-shape="page"] {
+  width: var(--page-w);
+}
+.media-item[data-shape="page"] .media-frame {
+  max-height: var(--page-h);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.media-item[data-shape="photo"] {
+  /* a row of photos always fits the sheet: each is as tall as the row allows, or narrower when there are many */
+  width: min(calc(var(--photo-row-h) * var(--ar) + 12px), calc((100% - (var(--n) - 1) * 16px) / var(--n)));
+}
+.media-item[data-small] {
+  width: calc(170px * var(--ar) + 12px) !important;
+  flex: none;
+}
+.media-group[data-shape="photo"][data-n="1"] .media-item {
+  width: min(100%, calc(var(--photo-one-h) * var(--ar) + 12px));
+}
+/* website screens, recordings and document pages: the sheet's full width; two side by side share it */
+.media-group:is([data-shape="web"], [data-shape="doc"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.media-group[data-shape="web"]:not([data-n="1"]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+@container sheet (max-width: 520px) {
+  .panel-sheet .media-group[data-shape="web"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.media-item figcaption,
+.gallery-slide figcaption {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.35;
   font-style: italic;
   color: var(--ink-2);
 }
-.paper-tape {
-  position: absolute;
-  top: -7px;
-  left: 50%;
-  width: 54px;
-  height: 16px;
-  translate: -50% 0;
-  rotate: -3deg;
-  background: rgba(233, 220, 196, 0.85);
-  box-shadow: 0 1px 2px rgba(84, 46, 22, 0.18);
+.media-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px 2px;
+  font: 600 10.5px/1.4 ui-sans-serif, system-ui, sans-serif;
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fbf6ea;
+  background: var(--tag-bg, #6b5f50);
+  border-radius: 2px;
 }
-
 /* without WebGL */
 .book-fallback {
   max-width: 640px;
@@ -779,7 +1123,9 @@ html.has-custom-cursor:has(.book-root) a {
     }
   }
   .panel-sheet {
-    padding: 20px 18px 22px;
+    --sheet-pt: 20px;
+    --sheet-px: 18px;
+    padding: var(--sheet-pt) var(--sheet-px) 22px;
   }
   .panel-title {
     font-size: 24px;
@@ -1036,10 +1382,12 @@ html.has-custom-cursor:has(.book-root) a {
 }
 @media (min-width: 1100px) {
   .book-panel {
-    width: min(960px, 56vw);
+    width: min(1040px, 60vw);
   }
   .panel-sheet {
-    padding: 34px 44px 40px;
+    --sheet-pt: 34px;
+    --sheet-px: 44px;
+    padding: var(--sheet-pt) var(--sheet-px) 40px;
   }
   .panel-title {
     font-size: 34px;
@@ -1048,30 +1396,6 @@ html.has-custom-cursor:has(.book-root) a {
   .panel-sheet .panel-lead {
     max-width: 68ch;
   }
-  .paper-photos {
-    gap: 20px;
-  }
-  .paper-photo img,
-  .paper-photo video {
-    max-height: 560px;
-  }
-}
-.paper-photo-zoom {
-  position: relative;
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: zoom-in;
-}
-.paper-photo video {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 340px;
-  object-fit: contain;
-  background: #f1ece2;
 }
 .paper-photo-hint {
   position: absolute;
@@ -1086,8 +1410,8 @@ html.has-custom-cursor:has(.book-root) a {
   opacity: 0;
   transition: opacity 0.2s ease;
 }
-.paper-photo-zoom:hover .paper-photo-hint,
-.paper-photo-zoom:focus-visible .paper-photo-hint {
+.media-zoom:hover .paper-photo-hint,
+.media-zoom:focus-visible .paper-photo-hint {
   opacity: 1;
 }
 
@@ -1683,9 +2007,6 @@ html.has-custom-cursor:has(.book-root) a {
   font-size: 14.5px;
   line-height: 1.45;
 }
-.compare-side .paper-photo {
-  margin-top: auto;
-}
 .compare-rows {
   margin: 0;
   border-top: 1px dashed var(--edge);
@@ -1730,4 +2051,124 @@ html.has-custom-cursor:has(.book-root) a {
     display: inline;
     margin-right: 6px;
   }
+}
+
+/* ---- swipeable rows of screens ---- */
+.gallery {
+  margin-top: 14px;
+  min-width: 0;
+}
+.gallery-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.gallery-head .panel-subhead {
+  margin: 0;
+}
+.gallery-head p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.gallery-ctrl {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font: 600 13px/1 ui-sans-serif, system-ui, sans-serif;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.gallery-ctrl .paper-btn {
+  min-width: 34px;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+}
+.gallery-ctrl .paper-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.gallery-track {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  padding: 6px 2px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(84, 46, 22, 0.35) transparent;
+}
+.gallery-track:focus-visible {
+  outline: 2px solid var(--accent, #bd8065);
+  outline-offset: 2px;
+}
+.gallery-slide {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  scroll-snap-align: start;
+}
+.gallery-frame {
+  display: block;
+  width: 100%;
+}
+.gallery-frame :is(img, video) {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--ar);
+  padding: 6px;
+  box-sizing: border-box;
+  background: #fffdf8;
+  box-shadow: var(--shadow);
+}
+/* screens one to a view at the sheet's full width; a very tall screen (End of an Era's modal cut-outs) is held to
+   a readable height and centred, its width following its own shape */
+.gallery[data-device="desktop"] .gallery-frame :is(img, video) {
+  width: min(100%, calc(min(780px, 100vh) * var(--ar)));
+  margin-inline: auto;
+}
+.gallery:is([data-device="desktop"], [data-device="doc"]) .gallery-slide {
+  width: 100%;
+}
+.gallery:is([data-device="desktop"], [data-device="doc"]) .gallery-track {
+  align-items: flex-start;
+  overflow-y: hidden;
+  transition: height 0.3s ease;
+}
+@container sheet (max-width: 520px) {
+  .gallery-head {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---- one workflow step, problem first ---- */
+.stepcase {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--edge);
+}
+.stepcase header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.stepcase-n {
+  flex: none;
+  font: 700 12px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9b4e36;
+}
+.stepcase h4 {
+  margin: 0;
+  font: 600 20px/1.2 var(--font-book), Georgia, serif;
 }

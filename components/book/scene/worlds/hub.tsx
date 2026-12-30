@@ -6,6 +6,7 @@
 
 import { useMemo } from "react";
 import { Card, Hotspot, Pop, BoxFold } from "../pieces";
+import { EsmeWithCat } from "../avatar/stroll";
 import { shade, type Pt } from "../paper";
 import {
   Birds, Flat, MEADOW, MOSS, Pine, SAGE, Tree, bushSpec, fenceSpec, flowerSpec, folios, hillSpec, lampSpec, makeGround,
@@ -292,6 +293,9 @@ function Mailbox() {
 
 /* ------------------------------------------------------------------ the world --------------------------------------- */
 
+/** Where Esme stands: on the road just left of the gutter, between the workshop's bend and the city. */
+const ESME_AT: [number, number] = [-1.6, -1.72];
+
 const LAMPS: [number, number][] = [[-6.6, 3.3], [-2.5, 0.4], [0.7, -1.7], [4.4, 0.1], [5.9, 3.1]];
 
 export function HubWorld() {
@@ -321,6 +325,7 @@ export function HubWorld() {
       { x: L.thinking.x, z: L.thinking.z, r: 2.0 },
       { x: L.experience.x, z: L.experience.z, r: 1.2 },
       ...LAMPS.map(([x, z]) => ({ x, z, r: 0.25 })),
+      { x: ESME_AT[0] + 0.2, z: ESME_AT[1] + 0.1, r: 0.5 }, // Esme and her cat
     ];
     const ok = new Set(declutter(pts.map(([x, z], i) => ({ x, z, r: reach(i) })), solid, { gap: -0.1 }));
     return pts.map((p, i) => ({ p, i })).filter(({ i }) => ok.has(i));
@@ -347,6 +352,11 @@ export function HubWorld() {
 
       {/* the owner's sign by the path: name and role, readable at a glance */}
       <Flat at={[-1.4, 3.9]} spec={signSpec("hub-title", ["Esme Wang", "Product Manager"], { w: 2.5, h: 0.9, board: "#F3EDE1", size: 0.3 })} />
+
+      {/* Esme on the road below the big tree, waving hello, her white cat on a leash */}
+      <Pop at={ESME_AT} name="hub-esme">
+        <EsmeWithCat height={1.3} />
+      </Pop>
 
       {/* lamps along the path */}
       {LAMPS.map(([x, z], i) => (

@@ -7,6 +7,7 @@
 import { BoxFold, Card, Cross, Hotspot, Pop, type CardSpec } from "../pieces";
 import { type Pt } from "../paper";
 import { Birds, Flat, Sway, bushSpec, makeGround, paperPath, signSpec, torn, type Ground } from "../kit";
+import { EsmeCycling, EsmeScooting, Roam, scootSpeed } from "../avatar/roles";
 import { Bar } from "../journey/bicycle";
 import { BLOSSOM, CloudPine, JADE, N, PearlTower, SKY, Tiananmen, WallRun, bund, cloud, lanternSpec, peaksSpec, scholarRockSpec } from "./nio-journey";
 import { BOUGAINVILLEA, LA, LETTERS, Palm, Theater, agaveSpec, cypressSpec, hillsSpec } from "./eoe-journey";
@@ -36,7 +37,8 @@ export const NIO_COVER_VIEW: CoverView = {
   target: [0.6, 1.5, -0.6], dist: 25, pitch: 0.5, yaw: -0.05,
   portrait: { target: [3.2, 2.6, -0.6], dist: 21, pitch: 0.42, yaw: -0.08 },
 };
-export const NIO_COVER_ANCHORS: Record<string, [number, number, number]> = { open: [6.2, 1.6, 2.9] };
+// `summary`: where the camera closes in when the case study opens (the Pearl Tower), as on every other chapter.
+export const NIO_COVER_ANCHORS: Record<string, [number, number, number]> = { open: [6.2, 1.6, 2.9], summary: [4.2, 3.0, -1.6] };
 
 export function paintNioCover() {
   return makeGround(811, N.paper, (g: Ground) => {
@@ -61,6 +63,9 @@ const NIO_WALL_L: [number, number, number][] = [
 const NIO_WALL_R: [number, number, number][] = [
   [0.8, -4.0, 0.45], [2.2, -4.85, 0.9], [3.7, -4.25, 1.3], [5.3, -5.05, 1.6], [6.8, -4.35, 1.15], [8.6, -4.95, 0.8],
 ];
+
+/** Her ride: along the stone road's centre line, from the left page's edge to just short of the sign. */
+const NIO_RIDE: [number, number][] = [[-8.6, 2.63], [-6, 2.2], [-2.5, 2.55], [0.6, 2.1], [3.6, 1.7], [4.6, 1.83]];
 
 export function NioCoverWorld() {
   return (
@@ -112,6 +117,10 @@ export function NioCoverWorld() {
         <Flat key={`b${i}`} at={[x, z]} spec={i % 2 ? scholarRockSpec(i, 0.6) : bushSpec(i, JADE, 0.6)} />
       ))}
       <OpenSign at={[6.2, 2.9]} k="nio-cv-open" board={N.cream} ink={N.deep} post={N.deep} />
+      {/* Esme cycles the stone road, left to right, and folds away before the sign */}
+      <Roam path={NIO_RIDE} speed={0.85} name="nio-cv-esme">
+        <EsmeCycling height={1.15} speed={0.85} />
+      </Roam>
       <Birds count={3} seed={9} color="#5A4A42" center={[1.5, -1]} />
     </>
   );
@@ -123,7 +132,8 @@ export const LA_COVER_VIEW: CoverView = {
   target: [0.2, 1.6, -0.9], dist: 25, pitch: 0.46, yaw: 0.04,
   portrait: { target: [0.4, 0.4, 0.2], dist: 44, pitch: 0.44, yaw: 0.02 },
 };
-export const LA_COVER_ANCHORS: Record<string, [number, number, number]> = { open: [6.4, 1.6, 3.0] };
+// `summary`: the camera closes in on the theatre when the case study opens.
+export const LA_COVER_ANCHORS: Record<string, [number, number, number]> = { open: [6.4, 1.6, 3.0], summary: [4.4, 2.6, -2.4] };
 
 const STAR: Pt[] = Array.from({ length: 10 }, (_, i) => {
   const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
@@ -254,6 +264,9 @@ function BreezyPalm({ at, seed, h }: { at: [number, number]; seed: number; h: nu
   return <Palm at={at} seed={seed} h={h} breeze />;
 }
 
+/** Her ride: the boulevard's centre line, from the left page's edge to just short of the sign. */
+const LA_RIDE: [number, number][] = [[-8.2, 2.47], [-5, 2.2], [0, 2.5], [4.6, 2.18]];
+
 export function LaCoverWorld() {
   return (
     <>
@@ -272,6 +285,10 @@ export function LaCoverWorld() {
         <Flat key={`g${i}`} at={[x, z]} spec={i % 2 ? bushSpec(i, BOUGAINVILLEA, 0.75) : agaveSpec(i)} />
       ))}
       <OpenSign at={[6.4, 3.0]} k="la-cv-open" board={LA.stucco} ink={LA.ink} post="#6B5A4E" />
+      {/* Esme kicks a scooter down the boulevard, left to right */}
+      <Roam path={LA_RIDE} speed={scootSpeed(1.2)} name="la-cv-esme">
+        <EsmeScooting height={1.2} />
+      </Roam>
       <Birds count={3} seed={14} color="#5A4A42" center={[0, -2]} />
     </>
   );

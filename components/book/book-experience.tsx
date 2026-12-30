@@ -608,7 +608,7 @@ export function BookExperience({ serif }: { serif: string }) {
                       <span className="panel-projects-n">{pad(k + 1)}</span>
                       <span>
                         <strong>{p.chip}</strong>
-                        <em>{tagLine(p.subtitle)}</em>
+                        <em>{p.blurb ?? tagLine(p.subtitle)}</em>
                       </span>
                       <span aria-hidden>→</span>
                     </button>
@@ -763,7 +763,7 @@ function Fallback() {
           .filter((p) => !p.hidden)
           .map((p) => (
             <li key={p.id}>
-              <strong>{p.title}</strong> — {p.subtitle}
+              <strong>{p.title}</strong> — {p.blurb ?? p.subtitle}
               {p.summary?.links[0] && (
                 <>
                   {" "}

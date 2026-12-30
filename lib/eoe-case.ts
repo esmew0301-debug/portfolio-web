@@ -12,10 +12,10 @@ import type { Media, Milestone } from "@/lib/book-content";
 
 const E = "/images/eoe";
 const P = "Planner";
-const N = "Non-Planner";
+const N = "No Planner";
 const shot = (name: string, tag: string, caption: string): Media => ({ src: `${E}/${name}.webp`, alt: `${tag}: ${caption}`, caption, tag });
 
-/** Every screen, step by step, Planner and Non-Planner side by side where both exist. Captions say what the screen shows. */
+/** Every screen, step by step, Planner and No Planner side by side where both exist. Captions say what the screen shows. */
 const GALLERY: { n: string; title: string; items: Media[] }[] = [
   {
     n: "Overview",
@@ -28,7 +28,7 @@ const GALLERY: { n: string; title: string; items: Media[] }[] = [
   },
   {
     n: "Step 10",
-    title: "Find All Real Accounts",
+    title: "Identify financial accounts",
     items: [
       shot("find-noplanner-1", N, "The checklist: eight document tasks, 0 of 8 done"),
       shot("find-noplanner-2", N, "Find the Will & Codicils: an empty upload step"),
@@ -43,7 +43,7 @@ const GALLERY: { n: string; title: string; items: Media[] }[] = [
   },
   {
     n: "Step 11",
-    title: "Track Important Accounts",
+    title: "Record and verify account balances",
     items: [
       shot("tia-noplanner-1", N, "No accounts or income sources yet; categories to start from"),
       shot("tia-noplanner-2", N, "Add Account, with a Confirm Balance action"),
@@ -65,7 +65,7 @@ const GALLERY: { n: string; title: string; items: Media[] }[] = [
   },
   {
     n: "Step 12",
-    title: "Identify Liabilities & Creditors",
+    title: "Identify debts and creditors",
     items: [
       shot("liab-noplanner-1", N, "The debts checklist: eight tasks, 0 of 8 done"),
       shot("liab-noplanner-2", N, "Pull Credit Reports: nothing uploaded"),
@@ -88,7 +88,7 @@ const GALLERY: { n: string; title: string; items: Media[] }[] = [
   },
   {
     n: "Step 13",
-    title: "Inventory Real Estate & Vehicles",
+    title: "Inventory property and vehicles",
     items: [
       shot("realestate-noplanner-1", N, "No properties or vehicles yet; categories to start from"),
       shot("realestate-noplanner-2", N, "Add Primary Residence: ownership, mortgage, property tax, transfer readiness"),
@@ -100,7 +100,7 @@ const GALLERY: { n: string; title: string; items: Media[] }[] = [
   },
   {
     n: "Step 14",
-    title: "Personal & Digital Property",
+    title: "Inventory personal and digital assets",
     items: [
       shot("personal-noplanner-1", N, "No belongings or digital assets yet; categories to start from"),
       shot("personal-noplanner-2", N, "Add Jewelry and Watches: value, recipient, appraisal, distribution status"),
@@ -109,7 +109,7 @@ const GALLERY: { n: string; title: string; items: Media[] }[] = [
   },
   {
     n: "Step 15",
-    title: "Business Interests & Appraisals",
+    title: "Track business interests and valuations",
     items: [shot("business-noplanner-2", N, "Which assets need a professional valuation, tracked to a confirmed value")],
   },
 ];
@@ -138,14 +138,14 @@ export const eoeStory: Milestone[] = [
     blocks: [
       {
         kind: "text",
-        text: "When someone dies, the executor has to inventory everything they owned and owed, settle debts and file taxes, often within legal deadlines and with no legal or financial background. The platform turns that into a guided workflow of 20+ interconnected tasks, many of which depend on a document or a decision from another.",
+        text: "When someone dies, the executor has to inventory everything they owned and owed, pay debts, and file taxes, often on legal deadlines and without a legal or financial background. The platform breaks that into a guided workflow of 20+ connected tasks, many of which depend on a document or decision from another.",
       },
       {
         kind: "list",
         items: [
-          { title: "Who it’s for", text: "Executors settling a loved one’s estate, usually doing it for the first time." },
-          { title: "My part of it", text: "Requirements and workflows for Secure & Inventory Assets, steps 10 to 15, about one-third of the product: finding the documents, then recording accounts, debts, property, belongings and business interests." },
-          { title: "The complication", text: "Executors arrive from two very different starting points, Planner (the deceased planned ahead) and Non-Planner (starting from zero), and the same steps have to work for both." },
+          { title: "Who it’s for", text: "Executors settling a loved one’s estate, usually for the first time." },
+          { title: "My part of it", text: "Requirements and workflows for Secure & Inventory Assets, steps 10 to 15, about one-third of the product: finding documents, then recording accounts, debts, property, belongings, and business interests." },
+          { title: "The complication", text: "Executors start from two very different places: Planner (the deceased completed an estate plan) or No Planner (nothing was prepared). The same steps have to work for both." },
         ],
       },
       { kind: "media", items: [pick("business-noplanner-1")] },
@@ -160,7 +160,7 @@ export const eoeStory: Milestone[] = [
     blocks: [
       {
         kind: "text",
-        text: "Estate settlement was new to me, so before defining requirements I mapped the Secure & Inventory stage: six asset categories, the documents to locate, and what each account must record. From the map, I drew the user flows for both starting points, task by task.",
+        text: "Estate settlement was new to me, so before writing requirements I mapped the Secure & Inventory stage: six asset categories, the documents to locate, and what each account needs to record. From the map, I drew the user flows for both starting points, task by task.",
       },
       {
         kind: "media",
@@ -168,28 +168,28 @@ export const eoeStory: Milestone[] = [
           {
             src: `${E}/mindmap.webp`,
             alt: "Mind map of the Secure & Inventory stage: six asset categories, the legal documents to locate, and the fields each account must record",
-            caption: "The mind map: six categories, the documents to find, and what every account must record. Enlarge to read it.",
+            caption: "The mind map: six categories, the documents to find, and what every account needs to record. Enlarge to read it.",
           },
         ],
       },
-      { kind: "todo", text: "The user-flow diagrams themselves aren’t in the repo. Add an export of one or two (for example the Planner and Non-Planner flow for step 11) if you can share them." },
+      { kind: "todo", text: "The user-flow diagrams themselves aren’t in the repo. Add an export of one or two (for example the Planner and No Planner flow for step 11) if you can share them." },
     ],
   },
   {
     id: "planner",
     nav: "Planner",
-    kicker: "The Planner Experience",
+    kicker: "The Planner Path",
     title: "Verify What’s Already There",
     blocks: [
       {
         kind: "text",
-        text: "The deceased planned ahead: documents, accounts, debts and property were already recorded in the platform’s planning phase. The executor’s job is to check that each record is still right on the date of death, update what changed, and add anything new, without re-entering it.",
+        text: "The deceased planned ahead, so documents, accounts, debts, and property were already recorded during the platform’s planning phase. The executor checks that each record is still accurate as of the date of death, updates what changed, and adds anything new, without re-entering everything.",
       },
       {
         kind: "list",
         items: [
           { title: "Records arrive tagged", text: "Imported accounts, properties and vehicles carry a status and the actions still needed." },
-          { title: "Documents carry over", text: "Planning files arrive attached and labelled; a newer file sits beside them instead of replacing them." },
+          { title: "Documents carry over", text: "Planning files arrive attached and labeled. A newer file is added beside them instead of replacing them." },
           { title: "Review, not Start", text: "In the overview, finished steps say “files from planning” and offer Review/Edit." },
         ],
       },
@@ -198,19 +198,19 @@ export const eoeStory: Milestone[] = [
   },
   {
     id: "nonplanner",
-    nav: "Non-Planner",
-    kicker: "The Non-Planner Experience",
+    nav: "No Planner",
+    kicker: "The No Planner Path",
     title: "Know What to Look For",
     blocks: [
       {
         kind: "text",
-        text: "Nothing was prepared. The executor first has to discover what exists (which documents, which accounts, which debts) and record it, without knowing what to look for.",
+        text: "Nothing was prepared. The executor first has to find out what exists (which documents, accounts, and debts) and record it, often without knowing what to look for.",
       },
       {
         kind: "list",
         items: [
           { title: "A checklist to work through", text: "Eight document tasks, each with its own upload and Mark as Complete, starting at 0 of 8." },
-          { title: "Empty states that guide", text: "Category cards (accounts, investments, retirement…) say where to start, with one clear next action." },
+          { title: "Empty states that guide", text: "Category cards (accounts, investments, retirement…) show where to start, with one clear next action." },
           { title: "Start, with an estimate", text: "In the overview, each step offers Start, with an estimated time." },
         ],
       },
@@ -221,7 +221,7 @@ export const eoeStory: Milestone[] = [
     id: "decisions",
     nav: "Decisions",
     kicker: "Decisions",
-    title: "One Flow, Two Starting States",
+    title: "Two Paths, One Workflow",
     blocks: [
       {
         kind: "compare",
@@ -235,39 +235,39 @@ export const eoeStory: Milestone[] = [
           { label: "Documents", a: "Pre-uploaded during planning, marked as such", b: "Eight document tasks, each with its own upload" },
           { label: "Overview", a: "Review/Edit, “files from planning”", b: "Start, with an estimated time" },
         ],
-        shared: "Shared by both: the same steps 10–15 in the same order, the same task dependencies, the same fields for each record, and one design system.",
+        shared: "Shared by both: steps 10–15 in the same order, the same task dependencies, the same fields for each record, and one design system.",
       },
       {
         kind: "pm",
-        problem: "One set of steps had to serve an executor with organised records and one with nothing, without slowing down the first or abandoning the second.",
-        approach: "Keep one flow and change only each step’s starting state: Planner steps open on imported records to verify; Non-Planner steps open on an empty state that says what to look for.",
-        why: "Both groups face the same tasks, documents and legal dependencies. Only what already exists differs, so that is the only thing that should differ in the product. An account entered by hand and one imported from planning have the same fields, so later stages treat them alike.",
+        problem: "One set of steps had to serve an executor with organized records and one with nothing, without slowing down the first or leaving the second behind.",
+        approach: "Executors with a completed estate plan start with imported records. Those without a plan begin with an empty checklist. Both follow the same guided workflow.",
+        why: "Both groups face the same tasks, documents, and legal dependencies. Only what already exists is different, so that’s the only thing the product changes. An account entered by hand has the same fields as one imported from planning, so later stages treat them the same way.",
         execution: [
           "Traced every task in steps 10–15 through both starting points.",
-          "Defined both journeys step by step: what each one sees first, what it must do, and when the step counts as complete.",
-          "Specified the shared fields once, so a record means the same thing whichever way it got there.",
+          "Defined both paths step by step: what the executor sees first, what they need to do, and when the step counts as complete.",
+          "Specified the shared fields once, so a record means the same thing however it was entered.",
         ],
-        result: "Every step from 10 to 15 was defined in both versions, side by side, within one product.",
+        result: "Steps 10 to 15 were each defined for both paths, side by side, in one product.",
       },
       {
         kind: "decision",
-        title: "Balances that lock",
-        decision: "A confirmed date-of-death balance locks. Changing it takes an explicit update and a fresh confirmation.",
-        why: "The date-of-death value is what later valuation and settlement rely on, so it shouldn’t change by accident.",
+        title: "Protecting confirmed balances",
+        decision: "Once an account’s date-of-death balance is confirmed, it stays locked unless the executor deliberately edits and reconfirms it.",
+        why: "Later valuation and settlement steps rely on the date-of-death value, so it shouldn’t change by accident.",
         media: [pick("tia-planner-3")],
       },
       {
         kind: "decision",
-        title: "Make the gaps visible",
-        decision: "Planning documents carry over attached, and each step counts its documents, so what’s missing is visible.",
+        title: "Carrying financial records forward",
+        decision: "Credit reports and supporting documents from the planning stage carry over automatically. Missing files remain visible so executors know what still needs attention.",
         why: "A missing credit report or loan statement is easy to overlook, and it holds up the later steps that depend on it.",
         media: [pick("liab-planner-2")],
       },
       {
         kind: "decision",
-        title: "Every belonging, tracked to distribution",
-        decision: "Each item records its value, intended recipient, appraisal need and distribution status.",
-        why: "Recipients are captured up front and appraisal needs are flagged early, instead of surfacing at distribution.",
+        title: "Tracking personal assets",
+        decision: "Each item records its estimated value, intended recipient, appraisal status, and distribution progress.",
+        why: "Capturing recipients up front and flagging appraisals early keeps those questions from surfacing at distribution.",
         media: [pick("personal-noplanner-3")],
       },
       { kind: "todo", text: "Which of these decisions were yours, and which were made with the owner or the team; alternatives considered. The evidence behind the two-group split (interviews, owner input), if any." },
@@ -286,10 +286,10 @@ export const eoeStory: Milestone[] = [
       {
         kind: "list",
         items: [
-          { title: "Requirements", text: "Gathered and clarified requirements with the engineers and the owner, and translated them into structured workflows for each step." },
-          { title: "Engineering", text: "Coordinated with the engineers on what each step needed and how its tasks depend on each other." },
-          { title: "Weekly reporting", text: "Reported progress and tasks to the owner every week." },
-          { title: "Documentation", text: "Mind maps, user flows, and the Planner and Non-Planner experiences, defined and documented step by step." },
+          { title: "Requirements", text: "Gathered and clarified requirements with the engineers and the owner, and turned them into structured workflows for each step." },
+          { title: "Engineering", text: "Worked with the engineers on what each step needed and how its tasks depend on one another." },
+          { title: "Weekly reporting", text: "Reported progress and open tasks to the owner every week." },
+          { title: "Documentation", text: "Mind maps, user flows, and the Planner and No Planner paths, documented step by step." },
         ],
       },
       { kind: "todo", text: "One example of something that changed after a weekly review with the owner or the engineers." },
@@ -299,17 +299,17 @@ export const eoeStory: Milestone[] = [
     id: "execution",
     nav: "Outcomes",
     kicker: "Execution & Outcomes",
-    title: "Six Steps, Two Journeys",
+    title: "Six Steps, Two Paths",
     blocks: [
       {
         kind: "list",
         items: [
-          { title: "Step 10 · Find All Real Accounts", text: "Eight document tasks. Non-Planner starts empty; Planner files arrive already attached." },
-          { title: "Step 11 · Track Important Accounts", text: "Accounts and income. A confirmed date-of-death balance stays locked." },
-          { title: "Step 12 · Identify Liabilities & Creditors", text: "Credit reports, loans and bills. Planner debts import automatically." },
-          { title: "Step 13 · Inventory Real Estate & Vehicles", text: "Properties and vehicles, each tagged with its settlement status." },
-          { title: "Step 14 · Personal & Digital Property", text: "Value, recipient, appraisal and distribution status on each item." },
-          { title: "Step 15 · Business Interests & Appraisals", text: "Which assets need a professional valuation, tracked to a confirmed value." },
+          { title: "Step 10 · Identify financial accounts", text: "Locate the key estate documents, such as the will and trust papers, through an eight-task checklist. No Planner starts empty; Planner files are already attached." },
+          { title: "Step 11 · Record and verify account balances", text: "Record each account and income source and confirm its date-of-death balance. No Planner starts from account categories; Planner accounts are imported." },
+          { title: "Step 12 · Identify debts and creditors", text: "List what the estate owes, from credit reports to loans and medical bills. No Planner starts at 0 of 8 tasks; Planner debts are imported." },
+          { title: "Step 13 · Inventory property and vehicles", text: "Record each property and vehicle with its loan, insurance, and transfer status. No Planner adds them one by one; Planner records arrive tagged." },
+          { title: "Step 14 · Inventory personal and digital assets", text: "Catalog belongings and digital assets, starting from category cards, with an appraisal and recipient for each." },
+          { title: "Step 15 · Track business interests and valuations", text: "Flag which assets need a professional valuation, and follow each one until its value is confirmed." },
         ],
       },
       { kind: "subhead", text: "What was delivered" },
@@ -317,7 +317,7 @@ export const eoeStory: Milestone[] = [
         kind: "list",
         items: [
           { title: "Requirements and flows", text: "Product requirements, task dependencies and user flows for steps 10–15." },
-          { title: "Both journeys", text: "Every step defined and designed for Planner and Non-Planner estates." },
+          { title: "Both paths", text: "Every step defined and designed for Planner and No Planner estates." },
           { title: `${EOE_SCREEN_COUNT} designed screens`, text: "Built from one design system and component set; the ones not shown above are in the gallery below." },
         ],
       },
@@ -330,7 +330,7 @@ export const eoeStory: Milestone[] = [
     kicker: "Gallery",
     title: "The Remaining Screens",
     blocks: [
-      { kind: "text", text: "The other screens for steps 10–15, by step, and the components they share. Each is tagged Planner or Non-Planner." },
+      { kind: "text", text: "The other screens for steps 10–15, by step, and the components they share. Each is tagged Planner or No Planner." },
       ...GALLERY.map((g) => ({ ...g, items: g.items.filter((m) => !USED.has(m.src.slice(E.length + 1, -5))) }))
         .filter((g) => g.items.length)
         .map((g) => ({ kind: "gallery" as const, device: "desktop" as const, title: `${g.n} · ${g.title}`, items: g.items })),

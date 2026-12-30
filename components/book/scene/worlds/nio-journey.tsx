@@ -774,7 +774,7 @@ export function Tiananmen() {
         at={[x + 2.75, z + 2.05]}
         spec={signSpec(
           "nio-title",
-          ["NIO", "Brand Management Intern", "Jun – Sep 2026"],
+          ["NIO", "Product Management Intern", "Jun – Sep 2026"],
           {
             w: 2.4,
             h: 0.95,

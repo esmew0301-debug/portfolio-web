@@ -31,10 +31,16 @@ export type RiseState = {
   onLeaf: "L" | "R" | null;
   /** Built ahead of time under the current spread (a neighbouring page): hidden, folded flat, not clickable. */
   dormant: boolean;
+  /**
+   * The turn from the contents to NIO: pieces all fold the same way (forward, unless that is off the page), nearest row
+   * first, about the edge they fold towards, and lie along the curl of the turning leaf. Nothing then passes through its
+   * neighbour or the page (tools/hub_nio_steps.mjs measures it, frame by frame).
+   */
+  snug: boolean;
 };
 
 export const newRise = (o: Partial<RiseState> = {}): RiseState => ({
-  up: false, at: 0, instant: false, cover: 0, strip: 0, stripN: 0, open: Math.PI, onLeaf: null, dormant: false, ...o,
+  up: false, at: 0, instant: false, cover: 0, strip: 0, stripN: 0, open: Math.PI, onLeaf: null, dormant: false, snug: false, ...o,
 });
 
 /** The turning leaf's centre line, read every frame by the pieces that ride on it. */
@@ -133,6 +139,29 @@ export function foldPlan(box: THREE.Box3, at: [number, number], rotY: number) {
 }
 const PAGE_D_HALF = 6;
 
+/** The same for a snug turn: forward wherever it fits; coming up, far rows (lying on top) lead near ones. */
+function snugPlan(box: THREE.Box3, at: [number, number], rotY: number, lo: number) {
+  const h = Math.max(0.01, box.max.y);
+  const dir = box.max.z + Math.abs(Math.cos(rotY)) * h < PAGE_D_HALF - 0.05 ? -1 : 1;
+  return { dir, lo: dir === 1 ? lo : Math.min(Math.PI * 0.88, lo + ((at[1] + PAGE_D_HALF) / (2 * PAGE_D_HALF)) * 0.3) };
+}
+
+/**
+ * Where a rigid piece reaching from s0 to s1 (distances from the gutter) rests on the curled leaf, for the point s of it:
+ * along the chord under its width, raised until no part of the leaf bulges through it. On a flat leaf, the leaf itself.
+ */
+function restOnLeaf(curve: LeafCurve, s: number, s0: number, s1: number, f: 1 | -1) {
+  const a = sampleLeaf(curve, s0), b = sampleLeaf(curve, s1);
+  const phi = Math.atan2(b.y - a.y, b.x - a.x);
+  const c = Math.cos(phi), n = Math.sin(phi);
+  let up = 0;
+  for (let i = 1; i < 8; i++) {
+    const q = sampleLeaf(curve, s0 + ((s1 - s0) * i) / 8);
+    up = Math.max(up, (-(q.x - a.x) * n + (q.y - a.y) * c) * f);
+  }
+  return { x: a.x + c * (s - s0) - n * up * f, y: a.y + n * (s - s0) + c * up * f, phi };
+}
+
 /** A hinged piece: folds back about its base crease and rises with a spring. */
 export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, name, focal, float, allow, children }: PopProps) {
   const rise = useContext(RiseContext);
@@ -165,7 +194,9 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, name, focal, f
   const outer = useRef<THREE.Group>(null);
   const lift = useRef<THREE.Group>(null);
   const hinge = useRef<THREE.Group>(null);
-  const s = useRef({ a: FLAT, v: 0, init: false, gateAt: -1, dir: 1, lo: STAND_LO, planned: false, plan: null as null | { dir: number; lo: number } });
+  const pivot = useRef<THREE.Group>(null);
+  const body = useRef<THREE.Group>(null);
+  const s = useRef({ a: FLAT, v: 0, init: false, gateAt: -1, dir: 1, lo: STAND_LO, planned: false, plan: null as null | { dir: number; lo: number }, snug: false, snugPlan: { dir: 1, lo: STAND_LO, z: 0 }, s0: 0, s1: 0 });
   // the group's userData is a fresh object on every render (the props below), which would drop the fold plan the
   // validator reads: put it back after each render (the fold itself runs from this ref, never from userData)
   useLayoutEffect(() => {
@@ -212,12 +243,20 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, name, focal, f
       // in the piece's own frame, then turned and placed as it stands on the page
       const local = new THREE.Box3().setFromObject(hg).applyMatrix4(new THREE.Matrix4().copy(ox.matrixWorld).invert());
       if (!local.isEmpty()) {
+        const back = local.min.z, front = local.max.z;
         const place = new THREE.Matrix4().makeRotationY(rotY).setPosition(at[0], 0, at[1]);
         const plan = foldPlan(local.applyMatrix4(place), at, rotY);
         st.dir = plan.dir;
         st.lo = plan.lo;
         ox.userData.fold = plan;
         st.plan = plan;
+        // `local` is in page space now
+        const reach = at[0] >= 0 ? [local.min.x, local.max.x] : [-local.max.x, -local.min.x];
+        st.s0 = Math.min(PAGE_W - 0.02, Math.max(0, reach[0]));
+        st.s1 = Math.min(PAGE_W, Math.max(st.s0 + 0.02, reach[1]));
+        // hinged on the edge it folds towards: about any other, the rest of its base would swing down through the page
+        const sp = snugPlan(local, at, rotY, plan.lo);
+        st.snugPlan = { ...sp, z: sp.dir === 1 ? back : front };
       }
       hinges.forEach((c, i) => {
         c.rotation.x = saved[i][0];
@@ -225,6 +264,15 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, name, focal, f
       });
       ox.updateMatrixWorld(true);
       st.planned = true;
+    }
+    // take up (or drop) the snug plan only where it can't be seen: standing still, or folded and not yet drawn
+    if (st.planned && st.plan && st.snug !== r.snug && (Math.abs(st.a) < 0.02 || (st.a === FLAT && r.open <= COVERED))) {
+      st.snug = r.snug;
+      const p = r.snug ? st.snugPlan : { ...st.plan, z: pivotZ };
+      st.dir = p.dir;
+      st.lo = p.lo;
+      if (pivot.current) pivot.current.position.z = p.z;
+      if (body.current) body.current.position.z = -p.z;
     }
     // left-page pieces are between the leaves until the cover has landed; fold-out pieces wait for their panel
     let gate = at[0] > 0 ? r.cover > 1.0 : r.cover > Math.PI * 0.965;
@@ -236,11 +284,14 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, name, focal, f
     const o = outer.current;
     const curve = r.onLeaf === side ? leafGet() : null;
     if (o) {
-      const base = y + stripY(at[0]) + 0.002;
+      let base = y + stripY(at[0]) + 0.002;
+      // on a snug turn the forward folders come down last, on top of what already lies there: a sheet's thickness higher
+      // (less towards the gutter, where the closing page leaves no room)
+      if (st.snug && st.dir === -1) base += 0.07 * Math.min(1, Math.max(0, (2 * st.a) / FLAT)) * Math.min(1, st.s0 / 2);
       if (curve) {
         // front face (right half) or back face (left half) of the board, at this piece's distance from the gutter
-        const p = sampleLeaf(curve, Math.abs(at[0]));
         const f = side === "R" ? 1 : -1;
+        const p = r.snug && st.planned ? restOnLeaf(curve, Math.abs(at[0]), st.s0, st.s1, f) : sampleLeaf(curve, Math.abs(at[0]));
         const h = (LEAF_T / 2 + base) * f;
         o.position.set(p.x - Math.sin(p.phi) * h, p.y + Math.cos(p.phi) * h, at[1]);
         o.rotation.set(0, rotY, side === "R" ? p.phi : p.phi + Math.PI, "ZYX");
@@ -272,7 +323,9 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, name, focal, f
     const sinceGate = panel >= 0 ? now - st.gateAt : Infinity;
     const lateOk = sinceGate > ((6 - at[1]) / 12) * 0.45 + delay;
     const stand = standFor(r.open, st.lo);
-    const target = r.up ? (t > upDelay && lateOk ? FLAT * (1 - stand) : FLAT) : t > downDelay ? FLAT : FLAT * (1 - stand);
+    // a snug turn: nearest row first, and what folds forward waits until what folds back beneath it is down
+    const leave = st.snug ? 0.25 - downDelay + (st.dir === -1 ? 0.09 : 0) : downDelay;
+    const target = r.up ? (t > upDelay && lateOk ? FLAT * (1 - stand) : FLAT) : t > leave ? FLAT : FLAT * (1 - stand);
     if (r.instant || !st.init) {
       st.a = r.instant ? target : FLAT;
       st.v = 0;
@@ -299,9 +352,9 @@ export function Pop({ at, rotY = 0, delay = 0, pivotZ = 0, y = 0, name, focal, f
   return (
     <group ref={outer} name="pop" userData={{ piece: name, focal, float, allow, at, y }} position={[at[0], y, at[1]]} rotation={[0, rotY, 0]}>
       <group ref={lift}>
-        <group position={[0, 0, pivotZ]}>
+        <group ref={pivot} position={[0, 0, pivotZ]}>
           <group ref={hinge} name="hinge">
-            <group position={[0, 0, -pivotZ]}>{built ? children : null}</group>
+            <group ref={body} position={[0, 0, -pivotZ]}>{built ? children : null}</group>
           </group>
         </group>
       </group>

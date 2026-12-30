@@ -21,9 +21,9 @@ export const magazineHero: Hero = {
   frame: "cover",
   media: { src: `${L}/page-hero.jpg`, alt: "The redesigned Leucadia Magazine website" },
   logo: { src: `${L}/logo.png`, alt: "Leucadia Magazine", h: 30, ink: true },
-  line: "A redesign of Leucadia Magazine's website, focused on helping readers explore local stories and giving businesses a clearer way to submit their work.",
+  line: "Leucadia Magazine covers local stories and businesses. I redesigned its website so that readers can browse past issues and businesses can apply to be featured.",
   facts: [
-    { label: "Role", value: "Product Manager Intern, Posse.io" },
+    { label: "Role", value: "AI Systems Intern, Posse.io" },
     { label: "When", value: "May – Jun 2026" },
     { label: "Project", value: "Website redesign (design project)" },
   ],
@@ -34,11 +34,11 @@ export const magazineStory: Milestone[] = [
     id: "problem",
     nav: "Problem",
     kicker: "The Problem",
-    title: "A Cluttered Site, Two Unmet Needs",
+    title: "Problems With the Original Website",
     blocks: [
       {
         kind: "text",
-        text: "The original website was organized around Home, Technology, Photos, Credits, and Contact, which made its content difficult to browse. Businesses also had no dedicated submission process and had to rely on a general contact form.",
+        text: "The original navigation was Home, Technology, Photos, Credits, and Contact. None of those labels told readers where to find stories. Businesses that wanted to be featured had only a general contact form.",
       },
       {
         kind: "media",
@@ -53,39 +53,39 @@ export const magazineStory: Milestone[] = [
     id: "insights",
     nav: "Insights",
     kicker: "Research & Insights",
-    title: "Two Audiences, One Platform",
+    title: "How Readers and Businesses Use the Site",
     blocks: [
       {
         kind: "list",
         items: [
-          { title: "Existing-site analysis", text: "Reviewed the old site's structure, navigation, and the steps a business had to take to get in touch." },
-          { title: "Comparable local magazines", text: "Looked at how similar magazines organize their stories and invite submissions." },
-          { title: "Interviews" },
+          { title: "Existing-site analysis", text: "Reviewed the navigation and the steps a business had to take to get in touch." },
+          { title: "Comparable local magazines", text: "Compared how similar magazines organize stories and invite submissions." },
+          { title: "Interviews and business research", text: "Researched 20+ local businesses, using competitive and task analysis to define what the submission process needed." },
         ],
       },
       { kind: "todo", text: "Who was interviewed (readers, businesses or both), how many, and one thing they said." },
-      { kind: "subhead", text: "Two audiences, two distinct workflows" },
+      { kind: "subhead", text: "What each group needs" },
       {
         kind: "list",
         items: [
-          { title: "Readers", text: "Come to browse. Their path is open-ended: scan the sections, dig into the archive, and read." },
-          { title: "Local businesses", text: "Come to get featured. Their path is a task with a clear end: enter details, check a preview, and submit." },
+          { title: "Readers", text: "Browse without a fixed goal. They need clear sections and an archive they can explore." },
+          { title: "Local businesses", text: "Arrive with a specific task. They need to know what to provide and whether it was received." },
         ],
       },
-      { kind: "text", text: "Two audiences, two distinct workflows, one platform: the redesign had to support both without one getting in the way of the other." },
+      { kind: "text", text: "The two needed separate places on the site so that neither got in the way of the other." },
     ],
   },
   {
     id: "decisions",
     nav: "Decisions",
     kicker: "Decisions",
-    title: "Discovery First, Then a Path In",
+    title: "Reorganizing Content and Submissions",
     blocks: [
       {
         kind: "decision",
-        title: "Make stories easy to discover",
-        decision: "I reorganized the site around four content sections (About, Archive, Submit, Contact) and a browsable archive.",
-        why: "Readers had no clear way to browse the magazine's stories.",
+        title: "Organize the site around its content",
+        decision: "I replaced the old navigation with four sections: About, Archive, Submit, and Contact.",
+        why: "The old menu had pages for Technology and Credits but no clear place to browse stories.",
         media: [
           { src: "/images/book/leucadia/new-home.webp", alt: "The redesigned homepage with the editorial mission", caption: "About: what the magazine is" },
           { src: "/images/book/leucadia/new-archive.webp", alt: "The editorial archive", caption: "Archive: every issue in one place" },
@@ -93,9 +93,9 @@ export const magazineStory: Milestone[] = [
       },
       {
         kind: "decision",
-        title: "Give businesses their own path",
-        decision: "A guided three-step submission flow: enter the details, check a preview, and submit. Contact stays, but only for questions.",
-        why: "A general contact form wasn't built for submissions, so businesses had no clear way in.",
+        title: "Separate submissions from general contact",
+        decision: "Businesses enter their details, check a preview, and submit. The Contact page is now only for questions.",
+        why: "The old form asked only for a name, email, phone number, and comment. The preview lets a business check its entry before it goes to editorial review.",
         media: [
           { src: "/images/book/leucadia/new-submit.webp", alt: "Submit Your Business: name, category and location", caption: "1 · Enter the details" },
           { src: "/images/book/leucadia/new-preview.webp", alt: "Submission preview of a business entry", caption: "2 · Check the preview" },
@@ -109,7 +109,7 @@ export const magazineStory: Milestone[] = [
     id: "execution",
     nav: "Execution",
     kicker: "Execution",
-    title: "From Sketch to Tested Prototype",
+    title: "User Flows, Prototype, and Testing",
     blocks: [
       {
         kind: "steps",
@@ -117,12 +117,12 @@ export const magazineStory: Milestone[] = [
           {
             n: "01",
             title: "User flows",
-            text: "Sketched the flow first: homepage → publications → submit business information (enter details and photos, review, submit) → contact.",
+            text: "Sketched the route from the homepage to publications, business submission (details and photos, review, submit), and contact.",
             media: { src: `${L}/sketch.jpg`, alt: "Hand sketch of the user flow and the four-part page structure", shape: "photo" },
           },
-          { n: "02", title: "Prototyping", text: "Built the flows as a prototype in Figma." },
-          { n: "03", title: "Visual design", text: "Chose ocean photography, a color palette, and typography for the new site." },
-          { n: "04", title: "Usability testing", text: "Ran usability tests on the prototype." },
+          { n: "02", title: "Prototyping", text: "Built the flows in Figma. I reviewed feasibility with engineers and simplified interactions that would have taken too long to build." },
+          { n: "03", title: "Visual design", text: "Selected ocean photography, a black-and-white palette, and typography." },
+          { n: "04", title: "Usability testing", text: "Tested the prototype with users." },
         ],
       },
       { kind: "todo", text: "What usability testing found and what changed because of it." },
@@ -141,9 +141,9 @@ export const magazineStory: Milestone[] = [
       {
         kind: "list",
         items: [
-          { title: "Four clear sections", text: "About, Archive, Submit, and Contact, each with one job." },
-          { title: "Three-step submission", text: "Businesses enter their details, check a preview, and submit for editorial review." },
-          { title: "Contact, for questions", text: "With submissions in their own flow, Contact is just for questions." },
+          { title: "Archive", text: "Every issue is on one page." },
+          { title: "Submission process", text: "Each entry ends with a confirmation that it was sent for editorial review." },
+          { title: "Status", text: "This was a design project. The site has no usage data, so its effect on readers and submissions hasn't been measured." },
         ],
       },
       { kind: "todo", text: "Any result after hand-off (client feedback, launch status). Not stated anywhere yet." },
@@ -175,7 +175,7 @@ export const veganHero: Hero = {
   frame: "cover",
   media: { src: `${V}/page-hero-v3.jpg`, alt: "The staff dashboard and welcome screen on two phones" },
   logo: { src: `${V}/logo.png`, alt: "Vegan Kitchen", h: 52 },
-  line: "An ordering app for a San Diego vegan restaurant, designed around two workflows: helping customers place orders and helping staff manage the menu during busy service hours.",
+  line: "An ordering app for a San Diego vegan restaurant. Customers use it to order, and staff use it to update the menu during service.",
   facts: [
     { label: "My role", value: "UI/UX · usability testing" },
     { label: "Team", value: "Group project, COGS 187A, UC San Diego" },
@@ -188,18 +188,18 @@ export const veganStory: Milestone[] = [
     id: "problem",
     nav: "Problem",
     kicker: "The Problem",
-    title: "Two Sides of One Counter",
+    title: "Ordering and Menu Management",
     blocks: [
       {
         kind: "list",
         items: [
-          { title: "Customers", text: "Need a clear way to browse, customize, and place orders." },
-          { title: "Staff", text: "Need to manage menu items, availability, and incoming orders without slowing down service." },
+          { title: "Customers", text: "Browse the menu, customize items, and place an order." },
+          { title: "Staff", text: "Update items and availability while orders keep coming in." },
         ],
       },
       {
         kind: "text",
-        text: "So we designed one app with two sides: an ordering flow for customers and a dashboard for staff. We built version 1, then tested it.",
+        text: "Our first version put both in one app, with an ordering flow for customers and a dashboard for staff.",
       },
       {
         kind: "media",
@@ -214,11 +214,11 @@ export const veganStory: Milestone[] = [
     id: "insights",
     nav: "Testing",
     kicker: "Usability Testing & Insights",
-    title: "Four Think-Aloud Sessions, Four Problems",
+    title: "What We Learned From Four Think-Aloud Sessions",
     blocks: [
       {
         kind: "text",
-        text: "We ran one think-aloud session per scenario, two with customers and two with staff. Each participant completed a task, then compared the app with DoorDash and Chick-fil-A.",
+        text: "Two participants tested customer scenarios and two tested staff scenarios. Each completed a task while thinking aloud, then compared our app with DoorDash and Chick-fil-A.",
       },
       {
         kind: "media",
@@ -238,14 +238,14 @@ export const veganStory: Milestone[] = [
           { title: "Opening · staff", text: "Reviews availability and restocks before customers order.", meta: "“We want a clear entry for customers or workers.”" },
         ],
       },
-      { kind: "subhead", text: "Every task was completed, but four problems kept coming up" },
+      { kind: "subhead", text: "Everyone finished their task, but we found four problems" },
       {
         kind: "list",
         items: [
-          { title: "Hard-to-find options", text: "Participants struggled to find customization options, and smaller add-on labels were frequently overlooked." },
-          { title: "A crowded home screen", text: "The home screen felt busy at first glance. Participants wanted important actions to stand out more clearly." },
-          { title: "Unclear save status", text: "Staff received no confirmation after saving changes, so they had to check again to make sure updates were applied." },
-          { title: "Missing entry points", text: "Opening directly to the menu left customers and staff without a clear starting point." },
+          { title: "Hard-to-find options", text: "Participants had trouble finding customization options and overlooked the small add-on labels." },
+          { title: "A crowded home screen", text: "There was too much on the first screen, and the main actions didn't stand out." },
+          { title: "Unclear save status", text: "The app gave no confirmation after a save, so staff went back to check." },
+          { title: "Missing entry points", text: "The app opened on the menu, with no separate way in for staff." },
         ],
       },
     ],
@@ -254,20 +254,20 @@ export const veganStory: Milestone[] = [
     id: "decisions",
     nav: "Decisions",
     kicker: "Decisions",
-    title: "What Version 2 Changed",
+    title: "Changes in Version 2",
     blocks: [
       {
         kind: "decision",
-        title: "Two ways in",
-        decision: "Customers and staff have different goals, so the app starts with separate entry points. Customers go directly to the ordering experience, while staff access their management dashboard.",
-        why: "Version 1 opened straight onto the menu, so neither group had a clear place to start.",
+        title: "Separate login for customers and staff",
+        decision: "A new welcome screen asks whether you are a customer or a staff member, then opens the matching side of the app.",
+        why: "One staff participant asked for “a clear entry for customers or workers.”",
         media: [{ src: `${V}/f14.webp`, alt: "Welcome screen with Staff and Customer login" }],
       },
       {
         kind: "decision",
-        title: "Two workflows, one app",
-        decision: "Customers browse the menu and customize orders. Staff manage orders, menu availability, and store operations from a dedicated dashboard.",
-        why: "Customers want to order quickly; staff need to keep the menu accurate during a rush.",
+        title: "Different home screens",
+        decision: "Customers start with the menu. Staff start with a dashboard for orders, availability, and store settings.",
+        why: "Customers want to order quickly, while staff need to keep the menu accurate during a rush.",
         media: [
           { src: `${V}/f15.webp`, alt: "Customer home", caption: "Customer" },
           { src: `${V}/f23.webp`, alt: "Staff dashboard", caption: "Staff" },
@@ -276,8 +276,8 @@ export const veganStory: Milestone[] = [
       {
         kind: "decision",
         title: "Confirm every save",
-        decision: "Every staff save now shows an orange confirmation banner.",
-        why: "Without feedback, staff couldn't tell whether a change had gone through.",
+        decision: "An orange banner appears after every staff save.",
+        why: "A participant marking an item as sold out couldn't tell whether the change had been saved.",
         media: [
           { src: `${V}/f13.webp`, alt: "Availability report without confirmation", caption: "Before" },
           { src: `${V}/f28.webp`, alt: "Availability report with a success banner", caption: "After" },
@@ -285,9 +285,9 @@ export const veganStory: Milestone[] = [
       },
       {
         kind: "decision",
-        title: "Options that are easy to read",
-        decision: "Add-ons are grouped, with larger labels and bigger item counts.",
-        why: "In version 1, the small add-on labels and counts were easy to miss.",
+        title: "Larger, grouped add-ons",
+        decision: "We grouped the add-ons and increased the size of their labels and item counts.",
+        why: "Participants missed them in version 1.",
         media: [
           { src: `${V}/f04.webp`, alt: "Version 1 item page with small add-on text", caption: "Before" },
           { src: `${V}/f18.webp`, alt: "Version 2 item page with grouped, larger add-ons", caption: "After" },
@@ -299,16 +299,16 @@ export const veganStory: Milestone[] = [
     id: "execution",
     nav: "Execution",
     kicker: "Execution",
-    title: "Five Changes, One at a Time",
+    title: "Interface Revisions",
     blocks: [
       {
         kind: "steps",
         items: [
-          { n: "1", title: "Navigation bar", text: "Replaced the drop shadow with a thin line to match the flat interface, and strengthened the blur behind item names." },
-          { n: "2", title: "Text size", text: "Grouped add-ons under larger labels, enlarged item counts, and removed the discount badge." },
-          { n: "3", title: "Borders & margins", text: "Removed tile borders and tightened margins so the grid feels calmer." },
-          { n: "4", title: "Save confirmation", text: "Added an orange banner that appears after every save." },
-          { n: "5", title: "Login entry", text: "Added a welcome screen that separates staff and customers from the start." },
+          { n: "1", title: "Navigation bar", text: "Replaced the drop shadow with a thin line and strengthened the blur behind item names." },
+          { n: "2", title: "Text size", text: "Set a larger size for labels and counts, and removed the discount badge." },
+          { n: "3", title: "Borders & margins", text: "Removed tile borders and tightened the margins to make the grid less busy." },
+          { n: "4", title: "Save confirmation", text: "Added the orange banner to staff screens." },
+          { n: "5", title: "Login entry", text: "Added the welcome screen before the menu." },
         ],
       },
       { kind: "todo", text: "Your own part in the group: which screens, sessions or changes you led." },
@@ -320,14 +320,14 @@ export const veganStory: Milestone[] = [
     kicker: "Outcomes",
     title: "Version 2",
     blocks: [
-      { kind: "text", text: "Version 2 addresses all four problems from testing. It hasn't been tested again since." },
+      { kind: "text", text: "Version 2 responds to all four problems. We haven't tested it with users, so we can't yet say that it solves them." },
       {
         kind: "feature",
         items: [
-          { feature: "A clearer ordering flow", solution: "Menu categories are accessible from Home, with product photos, grouped add-ons, and a step-by-step checkout flow.", media: { src: `${V}/f17.webp`, alt: "Smashburgers category" } },
-          { feature: "Cart & checkout", solution: "Review items, apply promo codes, and choose delivery or pickup in one streamlined flow.", media: { src: `${V}/f19.webp`, alt: "Cart" } },
-          { feature: "Menu management", solution: "Edit menus, categories, and items, including each item's price, availability, and add-ons.", media: { src: `${V}/f24.webp`, alt: "Menu editor" } },
-          { feature: "Availability & schedule", solution: "Mark items as sold out with every save confirmed, and set store hours, prep time, or pause orders.", media: { src: `${V}/f29.webp`, alt: "Schedule and hours" } },
+          { feature: "Ordering", solution: "Menu categories open from the home screen, with a photo for each product.", media: { src: `${V}/f17.webp`, alt: "Smashburgers category" } },
+          { feature: "Cart & checkout", solution: "Customers review items, apply promo codes, and choose delivery or pickup.", media: { src: `${V}/f19.webp`, alt: "Cart" } },
+          { feature: "Menu management", solution: "Staff edit categories and items, including prices, availability, and add-ons.", media: { src: `${V}/f24.webp`, alt: "Menu editor" } },
+          { feature: "Availability & schedule", solution: "Staff mark items as sold out, set store hours and prep times, and pause orders.", media: { src: `${V}/f29.webp`, alt: "Schedule and hours" } },
         ],
       },
       { kind: "todo", text: "Confirm: was version 2 tested again? The classic page doesn't say." },
@@ -346,7 +346,7 @@ export const lorealHero: Hero = {
   pos: "50% 55%",
   media: { src: `${O}/card-box-v5.jpg`, alt: "A black-and-white render of the UniSkin Duo box with both bottles" },
   logo: { src: `${O}/logo.png`, alt: "L'Oréal", h: 22, ink: true },
-  line: "UniSkin Duo is a men's complexion-care concept developed for L'Oréal Brandstorm 2025. We paired a lightweight foundation with a matching cleansing oil to give first-time users a more approachable way to start and remove makeup.",
+  line: "UniSkin Duo is a competition concept for men who are new to makeup. It pairs a lightweight foundation with a matching cleansing oil.",
   facts: [
     { label: "Competition", value: "L'Oréal Brandstorm 2025" },
     { label: "Team", value: "Croissant au San Diego: Yifei Liu · Lechen Tao · Sihan Wang" },
@@ -359,11 +359,11 @@ export const lorealStory: Milestone[] = [
     id: "problem",
     nav: "Problem",
     kicker: "The Brief",
-    title: "A Simpler First Step Into Makeup",
+    title: "A Foundation for Men",
     blocks: [
       {
         kind: "text",
-        text: "The brief asked for a foundation for men. Before deciding what to make, we needed to understand who would use it and what was holding them back.",
+        text: "The brief asked for a men's foundation. We began by finding out who might use one and why they didn't already.",
       },
       {
         kind: "media",
@@ -375,11 +375,11 @@ export const lorealStory: Milestone[] = [
     id: "insights",
     nav: "Research",
     kicker: "Research & Insights",
-    title: "What We Learned",
+    title: "Survey, Interviews, and Competitor Review",
     blocks: [
       {
         kind: "text",
-        text: "We ran a bilingual survey (208 respondents across 3+ countries, though not everyone answered every question), interviewed users, and reviewed competitors.",
+        text: "Our bilingual survey reached 208 respondents in more than three countries, although not everyone answered every question. We also interviewed users and reviewed competing products.",
       },
       {
         kind: "list",
@@ -390,19 +390,19 @@ export const lorealStory: Milestone[] = [
           { title: "53%", text: "of non-users said they knew little about makeup (n = 32)" },
         ],
       },
-      { kind: "subhead", text: "What that told us" },
+      { kind: "subhead", text: "Conclusions" },
       {
         kind: "list",
         items: [
-          { title: "Audience", text: "Male students and young professionals, 18–30, likely with oily skin and new to makeup, who want something convenient, long-lasting, and natural-looking." },
-          { title: "Competitor gap", text: "Four of the five luxury brands we reviewed sell skincare foundations, all marketed to women. None pairs a foundation with a cleansing oil." },
-          { title: "Opportunity", text: "A simple first routine: one product to apply, one to remove." },
+          { title: "Audience", text: "Male students and young professionals aged 18–30 who are new to makeup, likely have oily skin, and want a natural, long-lasting finish." },
+          { title: "Competitor gap", text: "Four of the five luxury brands we reviewed sell skincare foundations, and all market them to women. None sells one with a cleansing oil." },
+          { title: "Opportunity", text: "A set that covers both applying and removing makeup, for someone buying it for the first time." },
         ],
       },
       {
         kind: "gallery",
         device: "doc",
-        title: "The research behind it",
+        title: "Research documents",
         note: "One page at a time. Enlarge any page to read the details.",
         items: [
           { src: `${O}/outline-portrait.webp`, alt: "Product outline: the client portrait, a male student or young professional, 18–30, new to makeup", tag: "Product outline", caption: "The client portrait: who the product is for, their traits and their needs" },
@@ -417,37 +417,37 @@ export const lorealStory: Milestone[] = [
     id: "decisions",
     nav: "Decisions",
     kicker: "Decisions",
-    title: "Four Decisions That Shaped the Concept",
+    title: "Customer, Product, Packaging, and Name",
     blocks: [
       {
         kind: "decision",
         title: "Choosing the customer",
         decision: "Focus on men who are new to makeup.",
-        why: "Research suggested that many potential users wanted natural coverage but lacked familiarity with complexion products. We prioritized an easy first experience over a feature-heavy product.",
-        tradeoff: "A focused entry point may not meet the preferences of experienced makeup users.",
+        why: "Many respondents wanted natural coverage, and over half of non-users said they knew little about makeup. We chose ease of use over extra features.",
+        tradeoff: "Experienced makeup users may want more than this product offers.",
       },
       {
         kind: "decision",
         title: "Choosing the product strategy",
         decision: "Pair foundation with a matching cleansing oil.",
-        why: "First-time users may not know which product to use for makeup removal. A matched set gives them a clear application and removal routine.",
+        why: "First-time users may not know which product removes foundation.",
         alternatives: "Foundation only, leaving shoppers to find a remover on their own.",
-        tradeoff: "The bundle simplifies product selection, but increases the upfront purchase cost and limits flexibility.",
+        tradeoff: "A set costs more upfront, and customers can't choose the two products separately.",
       },
       {
         kind: "decision",
         title: "Choosing the packaging",
-        decision: "Give shoppers a view of the product before opening the box.",
-        why: "The viewing window lets customers see the foundation bottle and its shade before purchasing.",
-        tradeoff: "The window improves product visibility but adds constraints to the packaging structure.",
+        decision: "Add a window to the front of the box.",
+        why: "Shoppers can see the bottle and its shade before they buy.",
+        tradeoff: "The opening limits how the box can be built.",
         media: [{ src: `${O}/render-angle.webp`, alt: "Rendered box with the foundation bottle visible in its window", shape: "photo" }],
       },
       {
         kind: "decision",
-        title: "Choosing the brand expression",
-        decision: "Build the product pair around I Come and I Go.",
-        why: "The names connect the two parts of the routine: applying foundation and removing it. Matching black-and-gold packaging reinforces their relationship.",
-        tradeoff: "The names create a recognizable pair, but the packaging still needs clear product labels so customers know what each bottle contains.",
+        title: "Choosing the names",
+        decision: "Call the foundation I Come and the cleansing oil I Go.",
+        why: "The names refer to putting makeup on and taking it off. Matching black-and-gold packaging shows that the products belong together.",
+        tradeoff: "The names don't say what is inside, so each bottle also needs a plain product label.",
       },
     ],
   },
@@ -455,14 +455,14 @@ export const lorealStory: Milestone[] = [
     id: "execution",
     nav: "Execution",
     kicker: "Execution",
-    title: "From Sketch to Box",
+    title: "Packaging Design",
     blocks: [
       {
         kind: "list",
         items: [
-          { title: "Iterations", text: "Sketched three versions of the box structure by hand, then drew a dimensioned plan in centimeters." },
-          { title: "3D model", text: "Checked the proportions in Cinema 4D." },
-          { title: "Render", text: "Rendered the final box with both bottles." },
+          { title: "Iterations", text: "Three hand sketches of the box structure, followed by a plan with dimensions in centimeters." },
+          { title: "3D model", text: "A Cinema 4D model to check the proportions." },
+          { title: "Render", text: "The final box with both bottles." },
         ],
       },
       {
@@ -472,7 +472,7 @@ export const lorealStory: Milestone[] = [
           { src: `${O}/modeling-screen.webp`, alt: "The box modeled in Cinema 4D", caption: "3D model", shape: "web" },
         ],
       },
-      { kind: "text", text: "This was a team project, and we made the decisions above together." },
+      { kind: "text", text: "The three of us made these decisions together." },
       { kind: "todo", text: "Your own part in the team (for example research, strategy or packaging)." },
     ],
   },
@@ -480,7 +480,7 @@ export const lorealStory: Milestone[] = [
     id: "outcome",
     nav: "Outcomes",
     kicker: "Outcomes",
-    title: "What We Proposed, and What Still Needs Testing",
+    title: "Final Concept and Open Questions",
     blocks: [
       {
         kind: "feature",
@@ -489,16 +489,16 @@ export const lorealStory: Milestone[] = [
           { feature: "I Go", solution: "Cleansing oil made with nourishing oils, in high-transparency PCR plastic.", media: { src: `${O}/final-layout-b.webp`, alt: "I Go cleansing oil pack", shape: "photo" } },
         ],
       },
-      { kind: "subhead", text: "What we still need to validate" },
+      { kind: "subhead", text: "What we haven't tested" },
       {
         kind: "list",
         items: [
-          { title: "Bundle demand", text: "Would customers choose the set over buying the two products separately?" },
-          { title: "Price acceptance", text: "What upfront price would first-time users accept? We proposed $80–100, but haven't tested it." },
-          { title: "Shade selection", text: "Does the window give shoppers enough information to choose the right shade?" },
+          { title: "Bundle demand", text: "Would customers buy the set instead of two separate products?" },
+          { title: "Price acceptance", text: "Would first-time users pay the $80–100 we proposed?" },
+          { title: "Shade selection", text: "Can shoppers choose the right shade through the window?" },
         ],
       },
-      { kind: "lead", text: "The research supported interest in the foundation concept. The two-product bundle was our proposed solution, and its demand, pricing, and overall appeal still need to be tested." },
+      { kind: "lead", text: "Our survey showed interest in a men's foundation. It didn't ask about the two-product set, which was our own proposal." },
     ],
   },
   {
@@ -524,9 +524,9 @@ export const tequilaHero: Hero = {
   frame: "cover",
   media: { src: `${T}/page-hero.jpg`, alt: "A Leucadia 1875 bottle on the website's hero" },
   logo: { src: `${T}/logo.png`, alt: "Leucadia 1875", h: 34, ink: true },
-  line: "A responsive e-commerce website for Leucadia 1875, an organic tequila brand with three distinct expressions: Blanco, Reposado, and Añejo.",
+  line: "An online store for Leucadia 1875, an organic tequila sold in three expressions: Blanco, Reposado, and Añejo.",
   facts: [
-    { label: "Role", value: "Visual & web design, Posse.io" },
+    { label: "Role", value: "AI Systems Intern, Posse.io" },
     { label: "Platforms", value: "Desktop and mobile" },
     { label: "Product", value: "Blanco, Reposado, and Añejo" },
   ],
@@ -542,13 +542,13 @@ export const tequilaStory: Milestone[] = [
     id: "problem",
     nav: "Brief",
     kicker: "The Brief",
-    title: "An Online Storefront, Designed Independently",
+    title: "Designing the Leucadia 1875 Online Store",
     blocks: [
       {
         kind: "text",
-        text: "At Posse.io, I was asked to create the online storefront for Leucadia 1875, the company's tequila brand.",
+        text: "My manager at Posse.io asked me to design a luxury website for the company's tequila brand.",
       },
-      { kind: "text", text: "I reviewed comparable premium spirits websites, then designed the desktop and mobile experience independently." },
+      { kind: "text", text: "I studied comparable luxury websites, then designed the desktop and mobile versions on my own." },
       { kind: "todo", text: "Which sites you compared, and what you took from them." },
     ],
   },
@@ -556,17 +556,17 @@ export const tequilaStory: Milestone[] = [
     id: "decisions",
     nav: "Decisions",
     kicker: "Decisions",
-    title: "One Experience, Three Identities",
+    title: "Distinct Products, Consistent Shopping",
     blocks: [
       {
         kind: "decision",
-        title: "Three identities, one shopping experience",
-        decision: "Each expression has its own visual identity, while the shopping experience remains consistent across desktop and mobile.",
+        title: "A visual identity for each tequila",
+        decision: "Blanco, Reposado, and Añejo each have their own photography and look. The page structure and the steps to buy stay the same.",
       },
       {
         kind: "gallery",
         device: "mobile",
-        title: "Three identities, one layout",
+        title: "Blanco, Reposado, and Añejo on mobile",
         note: "The top of each mobile product page.",
         items: [
           { src: `${T}/m35.webp`, alt: "Blanco product hero on mobile", caption: "Blanco" },
@@ -576,9 +576,9 @@ export const tequilaStory: Milestone[] = [
       },
       {
         kind: "decision",
-        title: "A consistent experience on every screen",
-        decision: "Each mobile product page follows the same content structure and visual direction as its desktop counterpart, preserving the brand experience across devices.",
-        why: "The brand should feel the same whether someone shops on a laptop or a phone.",
+        title: "Matching desktop and mobile pages",
+        decision: "Each mobile product page keeps the sections, order, photography, and type of the desktop page.",
+        why: "A customer who finds the brand on a phone and returns on a laptop should recognize the page.",
       },
     ],
   },
@@ -586,29 +586,29 @@ export const tequilaStory: Milestone[] = [
     id: "execution",
     nav: "Execution",
     kicker: "Execution",
-    title: "From Story to Add to Bag",
+    title: "Product Pages",
     blocks: [
       {
         kind: "text",
-        text: "Every desktop product page follows the same path, from the product story through serving ideas to size, price, and Add to Bag. One recording per expression:",
+        text: "On desktop, each page opens with the story of the tequila, continues with serving ideas, and ends with size, price, and Add to Bag.",
       },
       { kind: "subhead", text: "Blanco" },
-      tequilaScene(1, "Blanco", "The distillation process and agave origins, followed by serving suggestions and a clear path to product selection and purchase."),
+      tequilaScene(1, "Blanco", "Double distillation and ocean-blue agave, then serving ideas and purchase."),
       { kind: "subhead", text: "Añejo" },
-      tequilaScene(2, "Añejo", "The bourbon-barrel aging story and tasting pairings, then delivery options and purchase."),
+      tequilaScene(2, "Añejo", "Two years in bourbon barrels, then pairings, delivery options, and purchase."),
       { kind: "subhead", text: "Reposado" },
-      tequilaScene(3, "Reposado", "The oak, vanilla, and smoky notes, with serving suggestions and the same purchase experience."),
+      tequilaScene(3, "Reposado", "Oak, vanilla, and smoke, then how to enjoy it, purchase, and the other two expressions."),
     ],
   },
   {
     id: "outcome",
     nav: "Outcomes",
     kicker: "Outcomes",
-    title: "Desktop and Mobile",
+    title: "Mobile Homepage",
     blocks: [
       {
         kind: "text",
-        text: "The final design covers desktop and mobile. On mobile, the homepage brings everything into one scroll: the collection, a gift set, accessories, and a newsletter sign-up.",
+        text: "The mobile homepage gathers the collection, a gift set, accessories, and a newsletter sign-up into one scroll. I have no sales or traffic data for the design.",
       },
       {
         kind: "gallery",
@@ -639,7 +639,7 @@ export const tripHero: Hero = {
   media: { src: `${P}/card-interior.jpg`, alt: "The AI trip planner's in-car interface on the centre screen of a blue-lit car at night" },
   frame: "cover",
   pos: "72% 50%",
-  line: "An AI-assisted trip planner that turns natural-language requests into editable multi-stop routes across a vehicle's central display and mobile app.",
+  line: "A concept for planning multi-stop drives by describing the day in your own words. The route can be edited on the car's display or a phone.",
   facts: [
     { label: "Type", value: "Personal project · concept · automotive UX" },
     { label: "Surfaces", value: "In-car display and a phone companion" },
@@ -652,15 +652,15 @@ export const tripStory: Milestone[] = [
     id: "problem",
     nav: "Problem",
     kicker: "The Idea",
-    title: "Plan by Intent, Not by Address",
+    title: "Planning a Day With Several Stops",
     blocks: [
       {
         kind: "text",
-        text: "Planning a day with several stops usually means entering addresses one at a time. This concept starts from what the driver wants to do instead, such as “Take my dog to the beach, then find somewhere for brunch,” and turns it into a multi-stop route on the car's display and phone. The driver stays in control: stops can be added, removed, reordered, or changed before the trip and on the road.",
+        text: "Navigation systems usually ask for one address at a time. Through user research, competitive analysis, and task-flow analysis, I looked at where that breaks down for trips with several stops. I prioritized two things: natural-language requests, such as “Take my dog to the beach, then find somewhere for brunch,” and suggestions the driver can edit. The AI proposes a route, but the driver can add, remove, or reorder stops before or during the trip.",
       },
       {
         kind: "media",
-        items: [{ src: `${P}/live-five-stops.webp`, alt: "The live demo: a five-stop San Diego trip plan beside the route map on the car's centre screen", caption: "The live demo: a five-stop day, planned and mapped" }],
+        items: [{ src: `${P}/live-five-stops.webp`, alt: "The live demo: a five-stop San Diego trip plan beside the route map on the car's centre screen", caption: "The live demo with a five-stop day in San Diego" }],
       },
       { kind: "todo", text: "Role, team and timeline; what research or observation led to this concept." },
     ],
@@ -669,14 +669,14 @@ export const tripStory: Milestone[] = [
     id: "execution",
     nav: "Flows",
     kicker: "Execution: Flows",
-    title: "Every Flow, Phone and Car",
+    title: "Car and Phone Workflows",
     blocks: [
       {
         kind: "list",
         items: [
-          { title: "In the car, before the trip", text: "Plan the first route · choose and adjust a route by hand · adjust it with AI · search past routes · add a stop between two destinations, or swipe to remove one · change the route · find parking near the destination." },
-          { title: "In the car, on the road", text: "Reroute to a café along the way · add a charging stop · change the destination mid-trip, each with HUD guidance." },
-          { title: "On the phone", text: "View past routes · create a new route · change, delete, or reorder stops: drag to reorder, or tap any stop to edit or remove it." },
+          { title: "In the car, before the trip", text: "Plan a route, adjust it by hand or with AI, or reopen a past one. Drivers can add a stop between two destinations, swipe to remove one, and find parking near the destination." },
+          { title: "In the car, on the road", text: "Reroute to a café, add a charging stop, or change the destination. Each change is supported by head-up display guidance." },
+          { title: "On the phone", text: "View past routes or create a new one. Drag stops to reorder them, or tap one to edit or remove it." },
         ],
       },
       {
@@ -694,14 +694,14 @@ export const tripStory: Milestone[] = [
     id: "outcome",
     nav: "Product",
     kicker: "Outcomes: the Live Demo",
-    title: "What the Demo Does",
+    title: "Interactive Demo",
     blocks: [
       {
         kind: "feature",
         items: [
-          { feature: "Ask by voice", solution: "A voice assistant asks, “Where would you like to go?” In the demo, you type what you'd say." },
-          { feature: "A plan you can read at a glance", solution: "Each stop shows its arrival time, how long you'll stay, and the drive in between, next to the route on the map. Then tap Start Route." },
-          { feature: "What still needs checking", solution: "Details the planner isn't sure about are flagged, such as “2 to check” or whether dogs are allowed at a stop." },
+          { feature: "Trip request", solution: "The assistant asks, “Where would you like to go?” Voice input is simulated, so you type your answer." },
+          { feature: "Route plan", solution: "Each stop lists its arrival time, length of stay, and the drive to the next one, beside the map." },
+          { feature: "Unconfirmed details", solution: "The plan flags what it isn't sure about, such as whether a stop allows dogs, so the driver can check first." },
         ],
       },
       { kind: "todo", text: "Why each interaction works this way (the decisions and trade-offs), and any testing." },
@@ -715,7 +715,7 @@ export const tripStory: Milestone[] = [
 export const oceanHero: Hero = {
   factsBelow: true,
   media: { src: "/images/ocean-dive/card-poster.jpg", video: "/videos/ocean_dive_card.mp4", alt: "Ocean Dive gameplay: a right answer takes the submarine deeper" },
-  line: "A multiplayer ocean quiz where teams answer questions to guide their submarines deeper. The faster they answer correctly, the further they dive.",
+  line: "An ocean trivia game for groups. Each team has a submarine, and correct answers take it deeper.",
   facts: [
     { label: "Type", value: "Personal project · multiplayer pixel-art quiz game, live on the web" },
     { label: "Roles", value: "The host shows the results · Players join a team" },
@@ -727,16 +727,16 @@ export const oceanStory: Milestone[] = [
     id: "concept",
     nav: "Concept",
     kicker: "The Game",
-    title: "How Deep Does Your Ocean Knowledge Go?",
+    title: "Team Trivia With Submarines",
     blocks: [
       {
         kind: "bullets",
-        heading: "How a game works",
+        heading: "The idea",
         items: [
-          "One person hosts. Everyone else joins a team as a Player and enters a name.",
-          "Anyone on the team can press Start: seven questions, 30 seconds each.",
-          "The faster the correct answer, the deeper the submarine dives (+30 m, +20 m, or +10 m). A wrong answer costs nothing.",
-          "Teams can’t see each other’s depth. The host reveals the final ranking once every team has finished.",
+          "Teams compete to take a submarine as deep as they can.",
+          "Teammates work out each answer together.",
+          "Quick answers are worth more, but a wrong guess never sends the submarine back up.",
+          "No team knows who is ahead until the end.",
         ],
       },
       { kind: "todo", text: "Role, team, timeline, who it was made for, and why." },
@@ -746,13 +746,13 @@ export const oceanStory: Milestone[] = [
     id: "roles",
     nav: "Roles",
     kicker: "Who Plays",
-    title: "Two Roles: Host and Players",
+    title: "Host and Players",
     blocks: [
       {
         kind: "list",
         items: [
-          { title: "Host", text: "Shows the results and reveals the final ranking once every team has finished." },
-          { title: "Players", text: "Join a team with a name. Anyone on the team can press Start Game." },
+          { title: "Host", text: "Opens the results screen and reveals the ranking after every team has finished." },
+          { title: "Players", text: "Join a team under their own name and answer its questions." },
         ],
       },
       { kind: "media", items: [{ src: "/images/ocean-dive/home.webp", alt: "Ocean Dive start screen: choose Host or Player", caption: "The first choice: Host or Player" }] },
@@ -762,16 +762,16 @@ export const oceanStory: Milestone[] = [
     id: "design",
     nav: "Rules",
     kicker: "Game Design",
-    title: "How It Plays",
+    title: "Rules and Scoring",
     blocks: [
       {
         kind: "steps",
         items: [
-          { n: "1–4", title: "Join a team", text: "Pick your group and enter your name. Anyone on the team can press Start Game." },
-          { n: "7", title: "Answer together", text: "Seven questions for the whole team, 30 seconds each, then a final 3… 2… 1…" },
-          { n: "+30", title: "Speed matters", text: "A correct answer within 10 seconds earns +30 m, within 20 seconds +20 m, and after that +10 m." },
-          { n: "0", title: "Wrong is safe", text: "A wrong answer adds 0 m, and the submarine stays put. Keep trying until time runs out." },
-          { n: "?", title: "A reveal at the end", text: "Other teams' depths stay hidden until the host reveals the final ranking." },
+          { n: "1–4", title: "Join a team", text: "Choose a team, from 1 to 4, and enter a name. Any teammate can press Start Game." },
+          { n: "7", title: "Answer together", text: "There are seven questions, with 30 seconds for each." },
+          { n: "+30", title: "Score by speed", text: "A correct answer earns 30 m within 10 seconds, 20 m within 20 seconds, and 10 m after that." },
+          { n: "0", title: "No penalty", text: "A wrong answer adds 0 m. Teams can keep trying until time runs out." },
+          { n: "?", title: "Hidden scores", text: "Other teams' depths stay hidden during the game." },
         ],
       },
       { kind: "media", items: [{ src: "/images/ocean-dive/how-to-play.webp", alt: "Ocean Dive how-to-play rules", caption: "The rules, as shown in the game" }] },
@@ -790,7 +790,7 @@ export const mahjongHero: Hero = {
   scale: 0.78,
   factsBelow: true,
   media: { src: "/images/mahjong/card-poster.jpg", video: "/videos/mahjong_together_card.mp4", alt: "Mahjong Together: watch a game or play together online" },
-  line: "A guided Mahjong learning experience that helps newcomers understand the rules, watch a game, ask questions, and build confidence before playing.",
+  line: "A web app for people who want to play Mahjong but don't know the rules or anyone to play with. They can learn, watch, and ask questions before joining a game.",
   facts: [
     { label: "Course", value: "COGS 123 Social Computing, UC San Diego · Fall 2026" },
     { label: "Team", value: "Xinyi Liu · Sihan Wang · Xintong Liu · Junyou Feng" },
@@ -803,11 +803,11 @@ export const mahjongStory: Milestone[] = [
     id: "problem",
     nav: "Problem",
     kicker: "The Problem",
-    title: "Established Tables, Invisible Newcomers",
+    title: "Why Beginners Struggle to Join",
     blocks: [
       {
         kind: "text",
-        text: "Mahjong is often played within close-knit groups that have their own rules and house variations. We designed for beginners, enthusiasts, and cross-cultural players.",
+        text: "Mahjong is often played in close-knit groups with their own house rules, which makes it hard for an outsider to join. We designed for beginners, enthusiasts, and cross-cultural players.",
       },
       {
         kind: "list",
@@ -823,11 +823,11 @@ export const mahjongStory: Milestone[] = [
     id: "insights",
     nav: "Research",
     kicker: "Research & Insights",
-    title: "Finding a Game ≠ Participating",
+    title: "Rules Were Only Part of the Problem",
     blocks: [
       {
         kind: "text",
-        text: "We ran a 23-question survey (22 respondents, shared through WeChat, Instagram, Rednote, and personal networks), reviewed discussions on r/Mahjong, and looked at existing products.",
+        text: "We shared a 23-question survey through WeChat, Instagram, Rednote, and personal networks and received 22 responses. We also read discussions on r/Mahjong and reviewed existing products, which was my part of the research.",
       },
       {
         kind: "list",
@@ -840,10 +840,10 @@ export const mahjongStory: Milestone[] = [
       },
       {
         kind: "text",
-        text: "Worry about slowing others down (48%) was almost as common as confusion about the rules (57%). Online, beginners turned to experienced players when written rules weren't enough. Newcomers need the rules, but they also need a low-pressure way to take part and people who will answer their questions.",
+        text: "Concern about slowing others down (48%) was nearly as common as confusion about the rules (57%). Online, beginners turned to experienced players when written rules weren't enough. We concluded that newcomers need people to ask as well as rules to read.",
       },
       { kind: "lead", text: "“It is uncomfortable if the person who teaches the rule talk with a condescending attitude.” — survey respondent" },
-      { kind: "text", text: "Limitation: a small, self-selected sample, recruited mostly through personal networks." },
+      { kind: "text", text: "The sample was small and self-selected, and most respondents came from our own networks." },
       { kind: "todo", text: "What your competitive-space research covered (which products) and what it showed." },
     ],
   },
@@ -851,13 +851,13 @@ export const mahjongStory: Milestone[] = [
     id: "decisions",
     nav: "Decisions",
     kicker: "Decisions",
-    title: "Build, Test, Pivot",
+    title: "From Rules Coach to Shared Table",
     blocks: [
       {
         kind: "decision",
         title: "V1 · AI Mahjong Coach",
-        decision: "A coach for playing at a physical table: step-by-step setup with a group check after each step, four regional styles with every rule linked to a source, and help you can ask for publicly or privately.",
-        why: "Our first hypothesis: clear rule help during play would let newcomers join with confidence.",
+        decision: "We first designed a coach for people playing at a physical table. It guided setup step by step, covered four regional styles with sourced rules, and let players ask for help publicly or privately.",
+        why: "We assumed that newcomers would join if they could get clear help with the rules during play.",
         media: [
           { src: `${M}/v1-phone.webp`, alt: "AI Mahjong Coach on a phone" },
           { src: `${M}/v1-coach.webp`, alt: "AI Mahjong Coach rule help" },
@@ -865,11 +865,11 @@ export const mahjongStory: Milestone[] = [
       },
       {
         kind: "decision",
-        title: "The pivot · Mahjong Together",
-        decision: "A gradual path into the game: learn the rules, watch real games, ask questions in table chat, then play. Newcomers can stay on the sidelines as long as they need.",
-        why: "Testing V1 showed that teaching isn't the same as taking part: time went to explaining features, testers had few chances to act, and it required physical tiles.",
+        title: "V2 · Mahjong Together",
+        decision: "We moved to an online table where newcomers can learn the rules, watch real games, ask questions in chat, and play when they are ready.",
+        why: "In V1 testing, most of the time went to explaining features. Testers had few chances to act, and the coach required a physical set of tiles.",
         alternatives: "Keep improving the instruction-focused coach.",
-        tradeoff: "The path depends on other people being around to answer newcomers' questions.",
+        tradeoff: "The online table only works if experienced players are there to answer questions.",
         media: [{ src: `${M}/concept.webp`, alt: "The concept: learn, watch, ask, play" }],
       },
     ],
@@ -878,21 +878,21 @@ export const mahjongStory: Milestone[] = [
     id: "execution",
     nav: "Execution",
     kicker: "Execution: Prototype & Testing",
-    title: "Two Prototypes, Two Evaluations",
+    title: "Prototypes and Classroom Testing",
     blocks: [
       {
         kind: "steps",
         items: [
           { n: "1", title: "Prototype V1", text: "The AI Mahjong Coach.", media: { src: `${M}/v1-setup.webp`, alt: "V1 setup flow" } },
-          { n: "2", title: "First evaluation · weeks 7–8", text: "A classroom session with a guided walkthrough, observation, and a post-prototype questionnaire. One tester wrote: “Not clear if I play mahjong on app or its tutorial?”" },
-          { n: "3", title: "Prototype V2", text: "Our team designed the flow, screens, and user tests, and used Claude as a coding assistant to turn the designs into a working web app we could test in class.", media: { src: `${M}/wireframes.webp`, alt: "V2 wireframes" } },
+          { n: "2", title: "First evaluation · weeks 7–8", text: "We led a classroom walkthrough, observed testers, and followed up with a questionnaire. One tester wrote: “Not clear if I play mahjong on app or its tutorial?”" },
+          { n: "3", title: "Prototype V2", text: "I led the overall prototype design. The team planned the flow and user tests, then used Claude as a coding assistant to build a working web app for class testing.", media: { src: `${M}/wireframes.webp`, alt: "V2 wireframes" } },
           {
             n: "4",
             title: "Second evaluation · week 10",
-            text: "An in-class test with classmates and a short survey: 5/5 overall satisfaction (3 responses). One barrier came up: some people may not be familiar with Chinese characters.",
+            text: "Classmates tried the app and three completed a short survey, all rating it 5 out of 5. The test raised one barrier: some players may not be familiar with Chinese characters.",
             media: { src: `${M}/eval-session.webp`, alt: "The week 10 evaluation session", shape: "photo" },
           },
-          { n: "5", title: "Tile translation", text: "Added after that feedback: tap any tile to see its English name. Not yet formally evaluated." },
+          { n: "5", title: "Tile translation", text: "In response, we let players tap any tile to see its English name. We haven't evaluated this change." },
         ],
       },
     ],
@@ -901,7 +901,7 @@ export const mahjongStory: Milestone[] = [
     id: "outcome",
     nav: "Outcomes",
     kicker: "Outcomes",
-    title: "A Place at the Table",
+    title: "Final Product and Limitations",
     blocks: [
       {
         kind: "feature",
@@ -915,10 +915,10 @@ export const mahjongStory: Milestone[] = [
       {
         kind: "list",
         items: [
-          { title: "What we learned", text: "Making the rules easier to understand doesn't automatically make the game easier to join. Social barriers matter as much as the rules." },
-          { title: "Would it work?", text: "Only with enough players, and peers willing to answer newcomers. Our demo fills seats with simulated players, which hides this." },
-          { title: "Next step", text: "Pilot it in a real Mahjong club that already has regular players." },
-          { title: "Limits", text: "Both evaluations were small, informal classroom sessions. They suggest a direction; they don't prove it." },
+          { title: "What we learned", text: "Clearer rules don't automatically make a group easier to join." },
+          { title: "Main risk", text: "The app needs enough players, including some willing to help. Our demo uses simulated players, so it doesn't test this." },
+          { title: "Next step", text: "Run a pilot with a Mahjong club that already has regular players." },
+          { title: "Limits", text: "Both evaluations were small, informal classroom sessions, so the results are early feedback rather than proof." },
         ],
       },
     ],

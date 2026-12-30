@@ -108,7 +108,7 @@ const ENTRIES: JourneyEntry[] = [
   {
     n: "06",
     org: "Posse.io",
-    role: "Product Manager Intern",
+    role: "AI Systems Intern",
     when: "Apr 2026 – Jun 2026",
     text: (
       <>

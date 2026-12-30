@@ -69,6 +69,8 @@ export function BookExperience({ serif }: { serif: string }) {
   const [interacted, setInteracted] = useState(false);
   // a turn to a page that could not be built ahead of time (a far jump): say so while it is cut and printed
   const [preparing, setPreparing] = useState(false);
+  // contents to NIO: the page the leaf has already brought into view, so the label changes with it
+  const [halfway, setHalfway] = useState<number | null>(null);
   const markers = useRef(new Map<string, HTMLElement>());
   const drag = useRef<{ x: number; y: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -192,6 +194,7 @@ export function BookExperience({ serif }: { serif: string }) {
     (i: number) => {
       settledAt.current = performance.now();
       setShown(i);
+      setHalfway(null);
       try {
         history.replaceState(null, "", i === 0 ? location.pathname + location.search : `#${pages[i].id}`);
       } catch {}
@@ -353,7 +356,10 @@ export function BookExperience({ serif }: { serif: string }) {
 
   const nextProject = visIndex + 1 < visible.length ? visible[visIndex + 1] : null;
   const prevProject = visIndex > 0 ? visible[visIndex - 1] : null;
-  const pageTag = pages[homeOf(page)];
+  // the label names the page in view: from the contents to NIO it changes as the leaf passes upright
+  const tagPage = turning && pages[shown].id === "contents" && pages[page].id === "nio" && halfway !== page ? shown : page;
+  const tagIndex = visible.findIndex(({ i }) => i === homeOf(tagPage));
+  const pageTag = pages[homeOf(tagPage)];
 
   return (
     <div className="book-root" ref={root} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onWheel={onWheel}>
@@ -380,6 +386,7 @@ export function BookExperience({ serif }: { serif: string }) {
             onArrive={onArrive}
             onDepart={onDepart}
             onPreparing={setPreparing}
+            onHalfway={setHalfway}
           />
         )}
       </div>
@@ -414,12 +421,12 @@ export function BookExperience({ serif }: { serif: string }) {
               <span className="paper-tag-title">{bookOwner.name}</span>
               <span className="paper-tag-sub">
                 {bookOwner.role}
-                <span className="hide-sm"> · UC San Diego CogSci (HCI)</span>
+                <span className="hide-sm"> · UC San Diego · Cognitive Science</span>
               </span>
             </div>
             <div className="paper-tag paper-tag-page" aria-live="polite">
               <span className="paper-tag-folio">
-                {visIndex === 0 ? `${visible.length - 1} chapters` : `${pad(visIndex)} / ${pad(visible.length - 1)}`}
+                {tagIndex === 0 ? `${visible.length - 1} chapters` : `${pad(tagIndex)} / ${pad(visible.length - 1)}`}
               </span>
               <span className="paper-tag-title">{pageTag.chip}</span>
               <span className="paper-tag-sub">
@@ -427,7 +434,7 @@ export function BookExperience({ serif }: { serif: string }) {
                   ? `The journey · stop ${milestone + 1} of ${journey.length}`
                   : headingToJourney
                     ? "Opening the journey…"
-                    : tagLine(pages[page].subtitle)}
+                    : tagLine(pages[tagPage].subtitle)}
               </span>
             </div>
             {journey && (

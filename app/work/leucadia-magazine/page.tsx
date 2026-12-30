@@ -82,7 +82,7 @@ export default function LeucadiaMagazine() {
                 <p className={LABEL}>
                   My role
                 </p>
-                <p className="text-[14px] text-white/80">Product Manager Intern</p>
+                <p className="text-[14px] text-white/80">AI Systems Intern</p>
               </div>
               <div>
                 <p className={LABEL}>

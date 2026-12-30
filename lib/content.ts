@@ -293,7 +293,7 @@ export const footerLinks = [
 // Homepage "Experience" view (same entries as the Experiment page, newest first).
 export const experience = [
   { org: "NIO", role: "Brand Management Intern (UX Design Focus)", when: "Jun 2026 – Sep 2026" },
-  { org: "Posse.io", role: "Product Manager Intern", when: "Apr 2026 – Jun 2026" },
+  { org: "Posse.io", role: "AI Systems Intern", when: "Apr 2026 – Jun 2026" },
   { org: "Cognitive Science Student Association", role: "UX Designer", when: "Mar 2026 – Jun 2026" },
   { org: "Chinese Students and Scholars Association", role: "Publicity Department", when: "Mar 2026 – Present" },
   { org: "End of an Era", role: "Product Development Intern", when: "Feb 2026 – May 2026" },

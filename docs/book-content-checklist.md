@@ -47,8 +47,8 @@ Restructured 2026-12-29 (second pass) from the classic page, which is the source
 & User Flows (the classic `mindmap.webp`) → the Planner experience → the Non-Planner experience → Decisions behind the
 two → Working with the engineers and the owner → Execution & Outcomes → a Gallery of the remaining screens. Each screen
 appears once: 8 are shown in the sections, the gallery holds the other 47 plus the two component sheets. Role: Product
-Development Intern, core member of the design team, working with the engineers and the business owner ("owner", not
-"founder"). Responsibilities are Esme's own account: gathering and clarifying requirements with the engineers and the
+Development Intern, core member of the design team, working with the engineers and the founder ("founder", as on the
+resume; confirmed 2026-12-30). Responsibilities are Esme's own account: gathering and clarifying requirements with the engineers and the
 owner; coordinating with engineering; weekly progress and task reports to the owner; mind maps; user flows; defining and
 documenting the Planner and Non-Planner experiences; translating requirements into structured workflows. The chapter
 title is now just "End of an Era".

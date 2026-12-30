@@ -273,10 +273,15 @@ export function Birds({ count = 3, seed = 1, color = "#4A3F36", center = [0, 0] 
   const wing: Pt[] = [[0, 0], [0.34, 0.1], [0.3, 0.16], [0, 0.05]];
   const spec: CardSpec = { k: `wing-${color}`, outline: wing, base: color, px: 128 };
   const rise = useContext(RiseContext);
-  useFrame((state) => {
+  const size = useRef(0);
+  useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
-    if (group.current) group.current.visible = rise.current.cover > Math.PI * 0.97 && rise.current.up && !rise.current.onLeaf;
+    const out = rise.current.cover > Math.PI * 0.97 && rise.current.up && !rise.current.onLeaf;
+    // on the turn from the contents to NIO they fly off, and in, instead of vanishing between two frames
+    size.current = rise.current.snug ? Math.min(1, Math.max(0, size.current + (out ? dt : -dt) / 0.3)) : out ? 1 : 0;
+    if (group.current) group.current.visible = size.current > 0;
     group.current?.children.forEach((b, i) => {
+      b.scale.setScalar(Math.max(0.001, 0.8 * size.current));
       const o = birds[i];
       const a = o.phase + t * o.speed;
       b.position.set(center[0] + Math.cos(a) * o.rad, o.y + Math.sin(t * 0.7 + i) * 0.12, center[1] + Math.sin(a) * o.rad * 0.55);

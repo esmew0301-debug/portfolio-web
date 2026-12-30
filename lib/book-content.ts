@@ -318,11 +318,11 @@ const nioHero: Hero = {
 const eoeHero: Hero = {
   frame: "cover",
   media: { src: "/images/eoe/page-hero-v3.jpg", alt: "End of an Era: the estate-settlement workflow on a laptop and a phone" },
-  line: "A legal-tech platform that guides executors through settling an estate. I worked on the requirements and workflows for six steps in the asset security and inventory stage, for both pre-planned and unplanned estates.",
+  line: "A legal-tech platform that guides executors through settling an estate. I defined requirements and workflows for the six steps that secure and inventory assets, covering estates with and without a plan.",
   facts: [
     { label: "Role", value: "Product Development Intern, core member of the design team" },
     { label: "When", value: "Feb – May 2026" },
-    { label: "Worked with", value: "Engineers and the business owner" },
+    { label: "Worked with", value: "Engineers and the founder" },
   ],
 };
 
@@ -347,7 +347,7 @@ export const bookPages: BookPage[] = [
   {
     id: "nio",
     chip: "NIO",
-    title: "NIO · Brand Platforms",
+    title: "NIO · ABOVE Rollout",
     subtitle: "Internship · Chinese smart EV company · Shanghai",
     blurb: "An internal platform for tracking brand consistency across NIO's retail network.",
     scene: "nio-preview",
@@ -355,7 +355,7 @@ export const bookPages: BookPage[] = [
     panels: [],
     cover: {
       category: "Product Management Intern",
-      description: "Supported the rollout of two internal brand platforms, working across product coordination, testing, and information architecture.",
+      description: "Supported the rollout of ABOVE, an internal platform for quarterly brand assessments, from stakeholder alignment to pre-launch testing.",
     },
     hero: nioHero,
     story: nioStory,
@@ -377,7 +377,7 @@ export const bookPages: BookPage[] = [
     panels: [],
     cover: {
       category: "Product Development Intern",
-      description: "A legal-tech platform that helps estate executors organize assets, track obligations, and work through settlement tasks.",
+      description: "Defined requirements and workflows that help estate executors locate documents, record assets, and track debts.",
     },
     hero: eoeHero,
     story: eoeStory,
@@ -399,7 +399,7 @@ export const bookPages: BookPage[] = [
     panels: [],
     cover: {
       category: "Visual & web design · Posse.io",
-      description: "Designed a responsive e-commerce experience for Leucadia 1875, built around three distinct tequila expressions.",
+      description: "Designed the desktop and mobile online store for Leucadia 1875, with a separate visual identity for each of its three tequilas.",
     },
     hero: tequilaHero,
     story: tequilaStory,
@@ -419,13 +419,13 @@ export const bookPages: BookPage[] = [
     accent: "#3F6F8C",
     panels: [],
     cover: {
-      category: "Product Manager Intern · Posse.io",
-      description: "Redesigned a local magazine platform to make stories easier to discover and business submissions easier to manage.",
+      category: "AI Systems Intern · Posse.io",
+      description: "Redesigned a local magazine's website around browsing stories and added a submission process for local businesses.",
     },
     hero: magazineHero,
     story: magazineStory,
     summary: {
-      role: "Product Manager Intern · Posse.io",
+      role: "AI Systems Intern · Posse.io",
       when: "May – Jun 2026",
       text: "A website redesign with four content sections and a browsable archive for readers, and a guided three-step submission flow for local businesses.",
       links: [{ label: "Full case study", href: "/work/leucadia-magazine" }],
@@ -464,7 +464,7 @@ export const bookPages: BookPage[] = [
     panels: [],
     cover: {
       category: "UI/UX · Usability testing",
-      description: "An ordering app for a San Diego vegan restaurant, with separate experiences for customers and staff, refined through usability testing.",
+      description: "An ordering app for a San Diego vegan restaurant, with separate sides for customers and staff. We revised it after usability testing.",
     },
     hero: veganHero,
     story: veganStory,
@@ -485,7 +485,7 @@ export const bookPages: BookPage[] = [
     panels: [],
     cover: {
       category: "Team of three · Product strategy",
-      description: "A men's complexion-care concept pairing foundation with cleansing oil to simplify the first makeup routine.",
+      description: "A foundation and cleansing oil sold as a set, designed for men who are new to makeup.",
     },
     hero: lorealHero,
     story: lorealStory,
@@ -509,7 +509,7 @@ export const bookPages: BookPage[] = [
     panels: [],
     cover: {
       category: "Web game · Pixel art",
-      description: "A multiplayer ocean quiz where teams answer questions to guide their submarines deeper.",
+      description: "Teams answer ocean questions to send their submarines deeper. Faster correct answers earn more depth.",
     },
     hero: oceanHero,
     story: oceanStory,
@@ -529,7 +529,7 @@ export const bookPages: BookPage[] = [
     panels: [],
     cover: {
       category: "Team of four · Research & prototyping",
-      description: "A guided learning experience that helps Mahjong beginners learn the rules, watch a game, ask questions, and start playing.",
+      description: "A web app where Mahjong beginners can learn the rules, watch a game, and ask questions before they play.",
     },
     hero: mahjongHero,
     story: mahjongStory,

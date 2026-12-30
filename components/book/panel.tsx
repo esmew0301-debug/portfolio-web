@@ -613,6 +613,20 @@ export function PanelBody({ blocks }: { blocks: Block[] }) {
                 {b.text}
               </h4>
             );
+          case "palette":
+            return (
+              <section key={i} className="panel-palette" aria-label={b.heading}>
+                <h4 className="panel-subhead">{b.heading}</h4>
+                <div className="palette-swatches">
+                  {b.colors.map((c) => (
+                    <figure key={c.hex}>
+                      <span className="palette-chip" style={{ background: c.hex }} role="img" aria-label={c.name ? `${c.name} ${c.hex}` : c.hex} />
+                      <figcaption>{c.hex}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </section>
+            );
           case "bullets":
             return (
               <section key={i} className="panel-bullets">

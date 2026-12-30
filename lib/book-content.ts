@@ -83,6 +83,8 @@ export type Block =
   | { kind: "section"; kicker: string; title: string; id?: string; bare?: boolean }
   /** A small heading inside a section. */
   | { kind: "subhead"; text: string }
+  /** A colour palette as its own block: a heading, then the swatches side by side with their hex codes. */
+  | { kind: "palette"; heading: string; colors: { hex: string; name?: string }[] }
   /** Plain sentences under an optional heading. */
   | { kind: "bullets"; heading?: string; items: string[] }
   /** One piece of work told as a product story: the problem, my approach and why, what I did, what it delivered. */

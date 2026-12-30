@@ -159,9 +159,9 @@ export const magazineStory: Milestone[] = [
         kind: "media",
         items: [
           { src: `${L}/new-contact.webp`, alt: "The redesigned contact page", caption: "The new Contact page", shape: "page" },
-          { src: `${L}/palette.webp`, alt: "Colour palette and type for the redesign", caption: "Palette and type", shape: "photo", small: true },
         ],
       },
+      { kind: "palette", heading: "配色：", colors: [{ hex: "#FFFFFF", name: "White" }, { hex: "#000000", name: "Black" }] },
     ],
   },
 ];

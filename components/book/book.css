@@ -729,6 +729,31 @@ html.has-custom-cursor:has(.book-root) a {
 .panel-bullets .panel-subhead {
   margin: 0 0 8px;
 }
+/* A palette as its own block: heading, then the colours side by side, each with its hex code below. */
+.panel-palette .panel-subhead {
+  margin: 0 0 12px;
+}
+.palette-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.palette-swatches figure {
+  margin: 0;
+  width: 132px;
+}
+.palette-chip {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+}
+.palette-swatches figcaption {
+  margin-top: 8px;
+  font: 500 12px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
 /* One piece of work as a product story: label column, then the text; "My approach" is the row to read first. */
 .pm-story {
   margin: 0;

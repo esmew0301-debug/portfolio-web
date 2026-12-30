@@ -38,7 +38,7 @@ const RESPONSIBILITY = [
   {
     en: (
       <>
-        Organized brand images, logos and guidelines for Brand Protocol, and contributed to its <Hi>UX discussions and information architecture</Hi>.
+        Organized brand images, logos and guidelines for Brand Proto, and contributed to its <Hi>UX discussions and information architecture</Hi>.
       </>
     ),
   },
@@ -89,7 +89,7 @@ export default function NioPage() {
             <div>
               <p className="text-[13px] text-white">Context</p>
               <p className={`${BODY} mt-2`}>
-                Contributed to the rollout of ABOVE, an internal brand-compliance scoring platform across three NIO brands. I coordinated engineering feedback, led pre-launch testing with 14 brand experts, and supported product iterations and regional assessments. I also contributed to the information architecture and content organization of Brand Protocol, an internal brand-resource platform.
+                Contributed to the rollout of ABOVE, an internal brand-compliance scoring platform across three NIO brands. I coordinated engineering feedback, led pre-launch testing with 14 brand experts, and supported product iterations and regional assessments. I also contributed to the information architecture and content organization of Brand Proto, an internal brand-resource platform.
               </p>
             </div>
             <div className="flex flex-wrap gap-8">

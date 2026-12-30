@@ -39,6 +39,8 @@ export type SceneProps = {
   onDepart: () => void;
   /** A turn to a page that wasn't built ahead of time: true while it is being built. */
   onPreparing?: (preparing: boolean) => void;
+  /** Contents to NIO: the leaf has passed upright, so the arriving page is now the one in view. */
+  onHalfway?: (page: number) => void;
 };
 
 
@@ -295,6 +297,11 @@ type Turn = {
   tween: gsap.core.Tween | null;
   /** When the turn started waiting for a page that wasn't built ahead (-1: the page was ready). */
   cold: number;
+  /** Contents to NIO: the town folds down as the leaf lifts, and the camera and label cross over with the leaf. */
+  toNio: boolean;
+  /** The "preparing" notice is up. */
+  told: boolean;
+  half: boolean;
 };
 
 /**
@@ -551,7 +558,7 @@ const idle = (fn: (d?: IdleDeadline) => void) =>
 const cancelIdle = (h: number) => (typeof cancelIdleCallback !== "undefined" ? cancelIdleCallback(h) : clearTimeout(h));
 
 function Book({
-  pages, phase, page, focus, hovered, setHovered, onSelect, onOpened, onSettled, markers, reduced, panelOpen, milestone, onArrive, onDepart, onPreparing,
+  pages, phase, page, focus, hovered, setHovered, onSelect, onOpened, onSettled, markers, reduced, panelOpen, milestone, onArrive, onDepart, onPreparing, onHalfway,
 }: SceneProps) {
   const book = useRef<BookHandle>(null);
   const hot = useRef<HotspotApi>({ hovered: null, setHover: setHovered, select: onSelect, enabled: false });
@@ -561,6 +568,8 @@ function Book({
   // a page turned to that wasn't built ahead (a jump from the contents): built hidden, quickly, before the turn
   const [rush, setRush] = useState<number | null>(null);
   const built = useRef(new Set<number>());
+  // built, and its shaders, textures and draw states are on the GPU too
+  const prepared = useRef(new Set<number>());
   const slots = useRef(new Map<number, RiseState>());
   const register = useCallback((i: number, r: RiseState) => {
     slots.current.set(i, r);
@@ -568,6 +577,7 @@ function Book({
       if (slots.current.get(i) !== r) return;
       slots.current.delete(i);
       built.current.delete(i);
+      prepared.current.delete(i);
     };
   }, []);
   const leafGet = useCallback(() => book.current?.leafCurve() ?? null, []);
@@ -673,7 +683,8 @@ function Book({
       if (PERF) performance.measure(`warm-step:${here}:${steps.length}`, { start: t });
       handles.push(idle(run));
     };
-    const t0 = setTimeout(() => handles.push(idle(run)), 1200);
+    // the contents page gets NIO ready at once, while the cover is still closed: it is the likeliest first turn
+    const t0 = setTimeout(() => handles.push(idle(run)), pages[here].scene === "hub" ? 0 : 1200);
     // free the grounds of pages far behind (each is a 2400 x 1600 print, ~20 MB of GPU memory)
     const keep = new Set([here, ...want]);
     for (const [i, t] of grounds.current) {
@@ -697,21 +708,30 @@ function Book({
    * then upload its textures and draw one piece of each new kind, one step per idle moment. Hidden pieces would
    * otherwise upload, and build their GPU pipelines, on the very frames they first appear: the opening and the turns.
    */
-  const prep = useRef({ pages: [] as THREE.Object3D[], steps: [] as PrepStep[], handle: 0 });
+  const prep = useRef({ pages: [] as { index: number; root: THREE.Object3D }[], steps: [] as PrepStep[], handle: 0, now: null as null | { index: number; compiled: boolean } });
   const onBuilt = useCallback(
     (index: number, root: THREE.Object3D) => {
       built.current.add(index);
       const p = prep.current;
-      p.pages.push(root);
+      p.pages.push({ index, root });
       const pump = () => {
         p.handle = 0;
         if (!p.steps.length) {
-          const next = p.pages.shift();
-          if (!next) return;
+          if (p.now) {
+            // its shaders still compile in parallel: look again shortly
+            if (!p.now.compiled) return void (p.handle = idle(pump));
+            if (built.current.has(p.now.index)) prepared.current.add(p.now.index);
+            p.now = null;
+          }
+          const job = p.pages.shift();
+          if (!job) return;
+          const next = job.root;
+          const mine = { index: job.index, compiled: false };
+          p.now = mine;
           p.steps.push(Object.assign(() => {
             const prev = gl.getRenderTarget();
             gl.setRenderTarget(compileTarget());
-            gl.compileAsync(next, camera, scene).catch(() => {});
+            gl.compileAsync(next, camera, scene).catch(() => {}).finally(() => (mine.compiled = true));
             gl.setRenderTarget(prev);
           }, { label: "compile" }));
           const pending = new Set<THREE.Texture>();
@@ -804,7 +824,7 @@ function Book({
     /* ---- page turns ---- */
     if (c.opened && !c.turn && page !== c.shown) {
       const leaving = !!journeyOf(c.shown);
-      c.turn = { from: c.shown, to: page, dir: page > c.shown ? 1 : -1, t0: now, stage: leaving ? "fold" : "mount", leaving, leaf: { p: 0 }, tween: null, cold: -1 };
+      c.turn = { from: c.shown, to: page, dir: page > c.shown ? 1 : -1, t0: now, stage: leaving ? "fold" : "mount", leaving, leaf: { p: 0 }, tween: null, cold: -1, toNio: pages[c.shown].scene === "hub" && pages[page].scene === "nio-preview", told: false, half: false };
       if (leaving) {
         r.up = false;
         r.at = now;
@@ -829,14 +849,19 @@ function Book({
         // put up the "preparing" notice and build it hidden, in slices between frames, and only then turn: building it
         // in one go stalled the book for over 100ms on a phone. (A neighbour still finishing its build is completed
         // at once instead; only a few pieces are left by then.)
+        // (NIO from the contents always waits until it is complete and on the GPU: this is most visitors' first turn.
+        // Clicked while the town is still springing up, it lets it finish.)
         const waiting =
           !mounted.includes(tr.to) &&
-          (tr.cold < 0 ? !slots.current.has(tr.to) : !(built.current.has(tr.to) && grounds.current.has(tr.to))) &&
+          (tr.toNio ? !(prepared.current.has(tr.to) && grounds.current.has(tr.to) && now - r.at > 1.5) : tr.cold < 0 ? !slots.current.has(tr.to) : !(built.current.has(tr.to) && grounds.current.has(tr.to))) &&
           !(tr.cold >= 0 && now - tr.cold > 6);
         if (waiting) {
           if (tr.cold < 0) {
             tr.cold = now;
-            onPreparing?.(true);
+            if (!tr.toNio) {
+              tr.told = true;
+              onPreparing?.(true);
+            }
             const i = tr.to;
             startTransition(() => setRush(i));
             // its ground: printed, then uploaded, each its own task
@@ -847,6 +872,11 @@ function Book({
                 gl.initTexture(g.R);
               }, 0);
             }, 0);
+          }
+          // a wait too short to notice doesn't flash a notice
+          if (!tr.told && now - tr.cold > 0.9) {
+            tr.told = true;
+            onPreparing?.(true);
           }
         } else if (!mounted.includes(tr.to)) {
           const a = tex(tr.from), b = tex(tr.to);
@@ -876,8 +906,14 @@ function Book({
           to.up = true;
           to.at = now;
           to.instant = false;
+          if (tr.toNio) {
+            // the town folds down, near rows first, while the leaf is only starting to lift
+            from.up = false;
+            from.at = now;
+          }
+          from.snug = to.snug = tr.toNio;
           tr.stage = "leaf";
-          if (tr.cold >= 0) onPreparing?.(false);
+          if (tr.told) onPreparing?.(false);
           tr.tween = gsap.to(tr.leaf, { p: 1, duration: reduced ? 0.01 : 1.55, ease: "power2.inOut" });
         }
       }
@@ -889,6 +925,10 @@ function Book({
         // each spread's opening angle: the one being closed and the one being opened
         if (from) from.open = tr.dir === 1 ? Math.PI - theta : theta;
         if (to) to.open = tr.dir === 1 ? theta : Math.PI - theta;
+        if (tr.toNio && !tr.half && p >= 0.5) {
+          tr.half = true;
+          onHalfway?.(tr.to);
+        }
         // the arriving page's fold-out is revealed under the lifting leaf, still folded
         const jdTo = journeyOf(tr.to);
         if (jdTo && (p > 0.35 || reduced) && jc.current.mounted !== tr.to) {
@@ -966,7 +1006,9 @@ function Book({
       const anchors = world !== null ? WORLDS[pages[world].scene].anchors(pages[world]) : {};
       const a = focus ? anchors[focus] : undefined;
       // a chapter cover: a lower, closer look at its pop-up landmark
-      const view = world !== null ? WORLDS[pages[world].scene].view : undefined;
+      // (to NIO, the camera sets off as the leaf comes over, and arrives with the page instead of after it)
+      const seen = world ?? (c.turn?.toNio && c.turn.leaf.p > 0.35 ? c.turn.to : null);
+      const view = seen !== null ? WORLDS[pages[seen].scene].view : undefined;
       const v = portrait ? view?.portrait : view;
       if (v && !a && !jd) {
         want.target.set(...v.target);
@@ -1133,7 +1175,9 @@ function Book({
         el.style.pointerEvents = "";
       }
     });
-  });
+  // before every piece's own frame (they subscribe first, being children): the pieces on the turning leaf must ride where
+  // it is now. One frame behind, a fast leaf left them up to a unit out of place, through the page.
+  }, -1);
 
   return (
     <HotspotContext.Provider value={hot}>

@@ -11,6 +11,7 @@ import { shade, type Painter, type Pt } from "../paper";
 import { Sway, makeGround, type Ground } from "../kit";
 import { Bar } from "../journey/bicycle";
 import { OpenSign, type CoverView } from "./previews";
+import { EsmeSipping } from "../avatar/roles";
 import { Bob, Rock, Slab, box, ellipse, fillPoly, strokeLine, inkDot, inkRect } from "./craft";
 
 const Q = {
@@ -322,6 +323,10 @@ function TastingTable() {
           <Slab y={0.76} spec={{ k: "tq-seat", outline: ellipse(0.24, 0.24, 0, 0, 16), base: "#7A3E2A", px: 64 }} />
         </group>
       ))}
+      {/* Esme on the right-hand stool, facing out and turned a little to the table, sipping a caballito */}
+      <group position={[1.1, 0, 0.1]} rotation={[0, -0.35, 0]}>
+        <EsmeSipping height={1.75} seat={0.765} />
+      </group>
     </Pop>
   );
 }

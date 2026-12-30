@@ -8,6 +8,73 @@ import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { Bartender } from "../worlds/tequila";
 import { Avatar, idle, wave, type Action, type Outfit } from "./avatar";
+import { EsmeCycling, EsmeScooting, EsmeSipping, EsmeReading, EsmeWatching, EsmeCooking, EsmeBrowsing, EsmeMahjong, EsmeDiving } from "./roles";
+
+/** A plain block, for the props a role needs in the lab (a stool, a stove, a table, a shelf). */
+function Block({ p, s, c = "#B9A58C" }: { p: [number, number, number]; s: [number, number, number]; c?: string }) {
+  return (
+    <mesh position={p} castShadow receiveShadow>
+      <boxGeometry args={s} />
+      <meshLambertMaterial color={c} />
+    </mesh>
+  );
+}
+
+/** Each role at 1.6 tall, with stand-ins for what she sits at or reaches for. */
+function Role({ role }: { role: string }) {
+  switch (role) {
+    case "cycle":
+      return <EsmeCycling height={1.6} speed={0.9} />;
+    case "scoot":
+      return <EsmeScooting height={1.6} />;
+    case "sip":
+      return (
+        <>
+          <Block p={[0, 0.37, 0]} s={[0.36, 0.74, 0.36]} />
+          <EsmeSipping height={1.6} seat={0.76} />
+        </>
+      );
+    case "read":
+      return <EsmeReading height={1.6} />;
+    case "watch":
+      return <EsmeWatching height={1.6} />;
+    case "cook":
+      // the Vegan kitchen at its scale (×1.4): a 0.84 step stool, the range 1.33 high, the soup 1.95 up
+      return (
+        <>
+          <Block p={[0, 0.42, 0]} s={[0.5, 0.84, 0.5]} />
+          <Block p={[1.1, 0.665, 0.17]} s={[0.9, 1.33, 0.9]} c="#D9DDDC" />
+          <mesh position={[1.1, 1.66, 0.17]}>
+            <cylinderGeometry args={[0.5, 0.5, 0.66, 16, 1, true]} />
+            <meshLambertMaterial color="#B5733E" side={THREE.DoubleSide} />
+          </mesh>
+          <group position={[0.15, 0.84, 0]}>
+            <EsmeCooking height={1.8} pot={[0.95 - 0.15, 1.95 - 0.84, 0.17]} r={0.12} />
+          </group>
+        </>
+      );
+    case "browse":
+      return (
+        <>
+          <Block p={[0, 0.5, 0.62]} s={[1.2, 1.0, 0.4]} c="#E6D8C8" />
+          <EsmeBrowsing height={1.6} shelf={[[-0.25, 1.05, 0.55], [-0.05, 1.05, 0.5], [0.25, 1.05, 0.55]]} />
+        </>
+      );
+    case "mahjong":
+      return (
+        <>
+          <Block p={[0, 0.2, -0.12]} s={[0.5, 0.4, 0.5]} />
+          <Block p={[0, 0.37, 0.75]} s={[1.0, 0.74, 0.5]} c="#4E7A5A" />
+          <Block p={[0, 0.8, 0.55]} s={[0.4, 0.1, 0.03]} c="#F4EEDF" />
+          <EsmeMahjong height={1.6} seat={0.4} rack={[0, 0.8, 0.5]} />
+        </>
+      );
+    case "dive":
+      return <EsmeDiving height={1.6} from={-1.2} to={1.2} name="lab-diver" />;
+    default:
+      return null;
+  }
+}
 
 /** The rest pose, held: square to the camera, for the turnaround views. */
 const still: Action = () => ({ ...idle(0), blink: false });
@@ -23,9 +90,13 @@ const VIEWS: Record<string, { pos: [number, number, number]; look: [number, numb
   compare: { pos: [0.25, 1.25, 4.6], look: [0.25, 0.95, 0], fov: 30 },
   compare3q: { pos: [1.9, 1.35, 3.9], look: [0.25, 0.98, 0], fov: 30 },
   compareClose: { pos: [0.1, 1.5, 2.2], look: [0.1, 1.3, 0], fov: 38 },
+  role: { pos: [2.2, 1.9, 3.3], look: [0, 0.8, 0], fov: 32 },
+  roleFront: { pos: [0, 1.5, 3.6], look: [0, 0.8, 0], fov: 32 },
+  roleSide: { pos: [3.6, 1.2, 0], look: [0, 0.8, 0], fov: 32 },
+  roleTop: { pos: [0.6, 3.6, 2.2], look: [0, 0.8, 0.1], fov: 34 },
 };
 
-export default function Lab({ view, act, outfit }: { view: string; act: string; outfit: string }) {
+export default function Lab({ view, act, outfit, role }: { view: string; act: string; outfit: string; role?: string }) {
   const v = VIEWS[view] ?? VIEWS.full;
   return (
     <div style={{ position: "fixed", inset: 0, background: "#CFC5B5" }}>
@@ -48,7 +119,8 @@ export default function Lab({ view, act, outfit }: { view: string; act: string; 
           <planeGeometry args={[20, 20]} />
           <meshLambertMaterial color="#E9E0D2" />
         </mesh>
-        <group position={[view.startsWith("compare") ? -0.3 : 0, 0, 0]}>
+        {role && <Role role={role} />}
+        <group position={[view.startsWith("compare") ? -0.3 : 0, 0, 0]} visible={!role}>
           <Avatar height={1.8} outfit={outfit as Outfit} action={act === "wave" ? wave : act === "still" ? still : idle} />
         </group>
         {view.startsWith("compare") && (

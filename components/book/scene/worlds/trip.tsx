@@ -9,6 +9,7 @@ import { shade, type Pt } from "../paper";
 import { Flat, hillSpec, makeGround, type Ground } from "../kit";
 import { Bar } from "../journey/bicycle";
 import { OpenSign, type CoverView } from "./previews";
+import { EsmeWatching } from "../avatar/roles";
 import { Travel, box, ellipse, fillPoly, strokeLine } from "./craft";
 
 const T = {
@@ -357,6 +358,12 @@ export function TripCoverWorld() {
         <Card {...guardRailSpec(2.2)} />
       </Pop>
       <Flat at={[1.35, 1.0]} rotY={-0.25} spec={exitSign()} />
+      {/* Esme beside the exit sign, watching the traffic go by */}
+      <Pop at={[0.35, 1.55]} name="trip-esme" delay={0.12}>
+        <group rotation={[0, 0.45, 0]}>
+          <EsmeWatching height={1.6} period={5} />
+        </group>
+      </Pop>
       {/* the left page: billboard, gas stop, power line */}
       <Hotspot id="billboard">
         <Flat at={[-4.9, -3.2]} spec={billboardSpec()} />

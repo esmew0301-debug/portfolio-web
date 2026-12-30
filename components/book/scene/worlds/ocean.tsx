@@ -11,6 +11,7 @@ import { shade, type Painter, type Pt } from "../paper";
 import { Birds, Sway, Swell, makeGround, type Ground } from "../kit";
 import { Bar } from "../journey/bicycle";
 import { OpenSign, type CoverView } from "./previews";
+import { EsmeDiving } from "../avatar/roles";
 import { Bob, Rock, Slab, Travel, box, ellipse, fillPoly, strokeLine, inkDot, inkRect } from "./craft";
 
 const O = {
@@ -464,6 +465,10 @@ export function OceanCoverWorld() {
           ))}
         </Travel>
       ))}
+      {/* Esme in dive gear, swimming laps across the right page between the submarine and the fish */}
+      <group position={[0, 1.0, -0.1]}>
+        <EsmeDiving height={1.4} from={2.4} to={7.0} T={18} name="oc-esme" />
+      </group>
       <Birds count={3} seed={21} color="#F4F1EA" center={[3, -5]} />
       <OpenSign at={[6.0, 4.0]} k="oc-cv-open" board="#F4FBFC" ink={O.deep} post="#5A4130" />
     </>

@@ -11,6 +11,7 @@ import { shade, type Painter, type Pt } from "../paper";
 import { Sway, makeGround, type Ground } from "../kit";
 import { Bar } from "../journey/bicycle";
 import { OpenSign, type CoverView } from "./previews";
+import { EsmeMahjong } from "../avatar/roles";
 import { Bob, Rock, Slab, box, ellipse, fillPoly, strokeLine, inkDot, inkRect } from "./craft";
 
 const J = {
@@ -190,13 +191,20 @@ function Player({ seat, i }: { seat: Seat; i: number }) {
         <BoxFold k="mj-chair-seat" w={0.62} d={0.55} h={0.45} wall={J.rosewood} roof={J.rosewoodLight} seed={221} />
         <Card {...CHAIR} position={[0, 0, -0.3]} />
       </group>
-      {/* the player, seated, facing the table centre; the side players turn a little toward the reader */}
+      {/* the far seat is Esme's: seated square to the table, sorting her tiles */}
+      {i === 0 ? (
+        <group position={[0, 0, -R - 0.17]}>
+          <EsmeMahjong height={1.85} seat={0.45} rack={[0, 0.95, R + 0.17 - 1.07]} />
+        </group>
+      ) : (
+      /* the player, seated, facing the table centre; the side players turn a little toward the reader */
       <group position={[0, 0.45, -R + 0.05]}>
         <Rock amp={0.03} speed={0.9} phase={i * 1.3} axis="z">
           <Card {...personSpec(`mj-player-${i}`, seat.shirt, seat.hair, seat.skin, i === 2, seat.bun)} rotation={[0, i === 2 ? Math.PI : i === 1 ? -0.9 : i === 3 ? 0.9 : 0, 0]} position={[0, 0, i === 2 ? 0.05 : 0]} />
           <Arm col={seat.shirt} skin={seat.skin} side={1} phase={i * 1.7} />
         </Rock>
       </group>
+      )}
       {/* their hand: faces toward them, backs toward the middle */}
       <group position={[0, 0.82, -1.0]}>
         <Card {...handSpec(`mj-hand-in-${i}`, 13, false, i)} />

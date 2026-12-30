@@ -30,7 +30,7 @@ import { fibre, mottle, rng } from "../paper";
 /* ------------------------------------------------------------------ proportions (height 1) -------------------------- */
 
 // A miniature-figurine build: about five heads tall (counting the hair), so the face reads from the book's camera.
-const P = {
+export const P = {
   headR: 0.1,
   neck: 0.022,
   chest: 0.135, // chest segment, waist → shoulders
@@ -46,7 +46,7 @@ const P = {
   ankle: 0.03,
 };
 /** Soles to the crown of the hair, in model units: `height` scales this to scene units. */
-const TOTAL = P.hipY + 0.02 + P.spine + P.chest + P.neck + P.headR * 0.92 + P.headR * 1.07;
+export const TOTAL = P.hipY + 0.02 + P.spine + P.chest + P.neck + P.headR * 0.92 + P.headR * 1.07;
 
 /* ------------------------------------------------------------------ palette ------------------------------------------ */
 
@@ -282,7 +282,7 @@ export function weldRigid(top: THREE.Object3D): THREE.BufferGeometry[] {
     let bone: THREE.Object3D | null = null;
     for (let a = mesh.parent; a; a = a.parent) {
       if (a.userData.noMerge) return;
-      if (a === top || BONE.test(a.name)) {
+      if (a === top || BONE.test(a.name) || a.userData.bone) {
         bone = a;
         break;
       }
@@ -528,7 +528,7 @@ export const JOINTS = [
 ] as const;
 export type Joint = (typeof JOINTS)[number];
 
-/** A pose: joint angles (radians, xyz) plus the root's offset and turn. Missing joints rest at zero. */
+/** A pose: joint angles (radians, xyz) plus the root's offset (model units: the figure is TOTAL tall) and turn. Missing joints rest at zero. */
 export type Pose = {
   j: Partial<Record<Joint, [number, number, number]>>;
   root?: { x?: number; y?: number; z?: number; ry?: number; rz?: number; rx?: number };
@@ -552,11 +552,15 @@ type Props = {
   hat?: ReactNode;
   /** The sunglasses pushed up on her head (off by default). */
   shades?: boolean;
+  /** Something she rides or holds still (a bicycle, a scooter, a book), in model units; it does not follow her root. */
+  mount?: ReactNode;
+  /** Worn on the back (a dive tank), in chest space, model units. */
+  back?: ReactNode;
 };
 
 const ZERO: [number, number, number] = [0, 0, 0];
 
-export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, left, right, hat, shades = false }: Props) {
+export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, left, right, hat, shades = false, mount, back }: Props) {
   const o = OUTFITS[outfit];
   const rig = useRef<THREE.Group>(null);
   // the joints, found by name once the rig is mounted (refs can't be read while rendering)
@@ -607,7 +611,7 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
     const r = root;
     if (r) {
       const q = pose.root ?? {};
-      r.position.set(((q.x ?? 0) * TOTAL) / height, ((q.y ?? 0) * TOTAL) / height, ((q.z ?? 0) * TOTAL) / height);
+      r.position.set(q.x ?? 0, q.y ?? 0, q.z ?? 0);
       r.rotation.set(q.rx ?? 0, q.ry ?? 0, q.rz ?? 0);
     }
     if (head) head.material = pose.blink ? m.faceShut : m.faceOpen;
@@ -643,6 +647,9 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
             <Part geometry={g("ankle", () => { const c = new THREE.CylinderGeometry(0.017, 0.019, 0.016, 7); c.translate(0, -0.006, 0.004); return c; })} material={m.skin} shadow={false} />
             {/* a slim shoe, narrowing to the toe */}
             <Part geometry={g("foot", () => { const f = new THREE.CylinderGeometry(0.016, 0.024, 0.09, 7, 1); f.rotateX(Math.PI / 2); f.scale(1.05, 0.95, 1); f.translate(0, -P.ankle + 0.023, 0.024); return f; })} material={m.shoe} />
+            {outfit === "diver" && (
+              <Part geometry={g("fin", () => { const s = new THREE.Shape([new THREE.Vector2(-0.022, 0), new THREE.Vector2(0.022, 0), new THREE.Vector2(0.04, 0.13), new THREE.Vector2(0.012, 0.115), new THREE.Vector2(0, 0.135), new THREE.Vector2(-0.012, 0.115), new THREE.Vector2(-0.04, 0.13)]); const e = new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: false }); e.rotateX(Math.PI / 2); e.translate(0, -P.ankle + 0.012, 0.045); return e; })} material={m.shoe} shadow={false} />
+            )}
           </group>
         </group>
       </group>
@@ -651,6 +658,7 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
 
   return (
     <group ref={rig} scale={height / TOTAL}>
+      {mount}
       <group name="root">
         <group name={set("pelvis")} position={[0, P.hipY, 0]}>
           {/* hips: white jeans, black belt */}
@@ -669,6 +677,7 @@ export function Avatar({ height = 1.8, outfit = "casual", action, phase = 0, lef
               {m.apron && (
                 <Part geometry={g("apron", () => { const b = new THREE.BoxGeometry(0.12, 0.26, 0.008); b.translate(0, -0.03, 0.06); return b; })} material={m.apron} />
               )}
+              {back}
               {arm(1)}
               {arm(-1)}
               <group name={set("neck")} position={[0, P.chest, 0]}>
@@ -931,7 +940,7 @@ export const idle: Action = (t) => {
       anL: [-Math.max(0, w) * 0.12, 0, 0],
       anR: [-Math.max(0, -w) * 0.12, 0, 0],
     },
-    root: { y: -Math.abs(w) * 0.006 },
+    root: { y: -Math.abs(w) * 0.004 },
     blink: blinkAt(t),
   };
 };

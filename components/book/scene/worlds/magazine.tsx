@@ -14,6 +14,7 @@ import { shade, type Painter } from "../paper";
 import { Sway, makeGround, prefersReduced, type Ground } from "../kit";
 import { Bar } from "../journey/bicycle";
 import { OpenSign, type CoverView } from "./previews";
+import { EsmeReading } from "../avatar/roles";
 import { Bob, Rock, Slab, ellipse, fillPoly, strokeLine, inkRect } from "./craft";
 
 const M = {
@@ -346,6 +347,12 @@ export function MagazineCoverWorld() {
       ))}
       <Newsstand />
       <Mailbox />
+      {/* Esme at the bookshop's door, reading a book she's just picked up; turned so its pages show */}
+      <Pop at={[-3.7, -3.1]} name="mag-esme" delay={0.14}>
+        <group rotation={[0, 0.8, 0]}>
+          <EsmeReading height={1.45} />
+        </group>
+      </Pop>
       {[-8.4, -4.2].map((x) => (
         <Pop key={x} at={[x, 2.1]} name={`mag-lamp-${x}`}>
           <Card {...streetLamp} />

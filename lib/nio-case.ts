@@ -1,7 +1,7 @@
 // The NIO case study, told as product and brand-operations work, for the book chapter (lib/book-content.ts). The
 // classic page (app/work/nio/page.tsx) is frozen and keeps its own text.
 //
-// Facts come from Esme's own account of the internship (2026-12-29) and the earlier NIO page. The platforms are under a
+// Copy supplied by Esme (2027-01-01), checked against her account of the internship (2026-12-29) and the earlier NIO page. The platforms are under a
 // non-disclosure agreement: no platform screens at all, no metrics, no outcomes she hasn't given. Gaps are
 // `todo` notes, shown only in the book's draft mode and listed in docs/book-content-checklist.md.
 
@@ -38,15 +38,15 @@ export const NIO_CASE = {
   company: "NIO",
   role: "Product Management Intern",
   when: "Jun – Sep 2026",
-  title: "Product Management Intern · ABOVE Rollout",
+  title: "ABOVE: Scaling Brand Assessment",
   facts: [
     { label: "Company", value: "NIO · Shanghai" },
     { label: "Role", value: "Product Management Intern" },
     { label: "Period", value: "Jun – Sep 2026" },
-    { label: "My scope", value: "Stakeholder alignment, platform configuration, pre-launch testing, and overseas assessments" },
+    { label: "My scope", value: "Requirements alignment, stakeholder coordination, pre-launch testing, and international assessments" },
   ],
   lead:
-    "At NIO, I supported the rollout of ABOVE, an internal platform that digitizes quarterly brand assessments across its three automotive brands. My responsibilities included stakeholder alignment, platform configuration, pre-launch testing, and coordinating overseas assessments.",
+    "ABOVE is an internal brand assessment platform. I helped align requirements across evaluator groups, coordinated testing with brand experts, and worked with engineering and design to address issues before launch.",
   hero: { src: "/images/nio/page-hero.jpg", alt: "A black NIO ET5 from above, its red light bar across the rear" } as NioMedia,
   /** Esme's own photograph (2026-12-30): her desk, laptop, phone and NIO badge at the Shanghai office. */
   workspace: {
@@ -58,46 +58,47 @@ export const NIO_CASE = {
     {
       id: "problem",
       nav: "Context",
-      kicker: "Context",
-      title: "Maintaining Brand Consistency Across Markets",
-      lead: "NIO's brand standards apply to every store in China and abroad, but the team in Shanghai can't inspect each one in person.",
+      kicker: "The Business Problem",
+      title: "Why Brand Assessment Needed to Scale",
+      lead: "NIO operates three electric vehicle brands, NIO, ONVO, and Firefly, serving different customer segments. Each needs consistent standards across an expanding network of locations and markets.",
       text: [
-        "The company operates three automotive brands, NIO, ONVO, and Firefly, each aimed at a different customer. Their standards cover store environments, vehicle displays, marketing materials, and staff appearance.",
-        "Before ABOVE, quarterly assessments ran on online questionnaires and Excel. The process depended on manual work:",
+        "Those standards cover retail environments, employee presentation, marketing materials, and customer-facing assets. As the company expanded across different brands and regions, maintaining them became increasingly difficult through a centralized management approach alone.",
+        "The ABOVE initiative established a recurring assessment process through which regional teams and brand experts could evaluate brand performance, submit supporting evidence, and identify locations requiring further attention.",
+        "Before the introduction of the platform, assessments relied on online questionnaires and manual score consolidation.",
       ],
+      listHeading: "Each assessment cycle required",
       list: [
-        { title: "Manually preparing questionnaires for each assessment cycle" },
-        { title: "Collecting submissions from stores in different locations" },
-        { title: "Manually consolidating scores in Excel" },
-        { title: "Verifying assessment completion" },
-        { title: "Applying the same standards to every store" },
-        { title: "Coordinating evaluators across locations" },
+        { title: "Preparing questionnaires" },
+        { title: "Distributing invitations" },
+        { title: "Monitoring submissions" },
+        { title: "Collecting supporting photographs" },
+        { title: "Organizing results across multiple teams" },
       ],
       aside: {
-        heading: "My scope",
+        heading: "The underlying challenge",
         items: [
-          "ABOVE, my main project: NIO was moving assessments for its stores in China onto this internal scoring platform. I supported the later stages of the rollout, working with my mentor, engineers, and brand stakeholders to prepare it for launch.",
-          "Outside ABOVE: I coordinated questionnaire-based assessments for overseas markets. Separately, I gave design support on Brand Proto, the third-party brand asset platform that NIO planned to replace with an internal system.",
+          "The challenge was not the absence of an assessment framework. It was the amount of coordination required to operate that framework consistently across a growing organization.",
+          "Moving the assessment process onto a digital platform was intended to create a more structured and manageable workflow.",
         ],
       },
     },
     {
       id: "insights",
       nav: "Insights",
-      kicker: "Findings",
-      title: "Balancing Consistency and Regional Needs",
+      kicker: "Defining Product Requirements",
+      title: "Aligning Standardization With Different Evaluator Needs",
       list: [
         {
-          title: "Three evaluator groups",
-          text: "Store and regional managers, brand experts, and senior leaders are responsible for different parts of an assessment, so they needed different questions and scoring requirements.",
+          title: "Different responsibilities",
+          text: "Brand experts, regional representatives, and management took part in the assessment process with different responsibilities. They did not necessarily require identical questionnaires or evaluation configurations.",
         },
         {
-          title: "One evaluation framework",
-          text: "The spreadsheet process made it hard to apply standards evenly. Questionnaires could vary by group, but the framework behind them had to stay the same.",
+          title: "Requirements alignment",
+          text: "I worked with my mentor and relevant stakeholders to clarify these requirements and align platform configurations with their operational needs.",
         },
         {
-          title: "Domestic and overseas scope",
-          text: "ABOVE was designed for NIO's stores in China. Markets such as Germany, Hungary, and Singapore were assessed separately, by questionnaire.",
+          title: "One assessment framework",
+          text: "The goal was to maintain a consistent assessment framework without overlooking the differences between evaluator roles.",
         },
       ],
       media: [{ src: "/images/experiment/photo-10.jpg", alt: "Onboarding presentation in the NIO office", caption: "Onboarding at NIO." }],
@@ -106,36 +107,44 @@ export const NIO_CASE = {
       id: "decisions",
       nav: "Decisions",
       kicker: "Decisions",
-      title: "Key Rollout Decisions",
+      title: "Balancing Consistency, Launch Readiness, and Market Differences",
       story: {
         problem:
-          "Three evaluator groups needed different questionnaires, but their assessments had to follow the same standards.",
-        approach: "Keep one framework in ABOVE and tailor the questionnaire for each group.",
-        why: "Each group would answer only the questions relevant to its role, without creating three separate sets of standards.",
+          "A completely uniform questionnaire could overlook role-specific requirements. However, allowing every team to define its own assessment independently could make results more difficult to compare.",
+        approach:
+          "Maintain standardized assessment criteria where consistency is necessary, while adapting questionnaire configurations to the responsibilities of different evaluator groups.",
+        why: "The product needed to balance consistency with operational flexibility.",
         execution: [
-          "Confirmed the requirements for each group with my mentor and brand stakeholders.",
-          "Helped configure the questionnaires in ABOVE.",
+          "Clarified requirements for each evaluator group with my mentor and relevant stakeholders.",
+          "Helped align the questionnaire configurations in ABOVE with those requirements.",
         ],
-        result: "ABOVE had a questionnaire for each of the three groups, all based on the same framework.",
+        result: "Questionnaires adapted to different evaluator groups, all based on the same assessment framework.",
       },
       more: [
         {
-          problem: "A platform issue surfaced the day before the planned launch.",
-          approach: "Bring the people needed for a fix into one discussion, then retest the platform before launch.",
-          why: "With one day left, handing the issue from team to team would have taken too long.",
+          problem: "Functional issues emerged close to the planned launch.",
+          approach:
+            "Rather than treating every request as an isolated issue, I worked with stakeholders to assess how each problem affected the broader assessment workflow and launch readiness.",
+          why: "Brand experts emphasized real assessment practices, designers focused on usability, engineers considered technical feasibility and stability, and management prioritized business requirements and delivery progress. Decisions had to come back to the product's underlying objectives.",
           execution: [
-            "Coordinated an urgent discussion with my mentor, developers, designers, and stakeholders.",
-            "Helped identify the cause and coordinated the changes.",
-            "Sent test links to brand experts and stakeholders and collected their feedback.",
+            "Joined discussions with engineering, design, and brand management to clarify the problem.",
+            "Helped coordinate the next steps, including retesting.",
           ],
-          result: "The issue was fixed and retested before launch.",
+          result:
+            "An issue that surfaced the day before the planned launch was fixed and retested. It showed me why product execution requires continuous communication and clear priorities throughout development.",
         },
         {
-          problem: "Overseas stores needed brand assessments, but ABOVE covered only stores in China.",
-          approach: "Run overseas assessments by questionnaire and report progress to the department every week.",
-          why: "ABOVE wasn't designed for these markets, so their assessments had to be coordinated and tracked separately.",
-          execution: ["Prepared the questionnaires and sent them to overseas stakeholders.", "Collected the submissions and tracked completion."],
-          result: "Overseas markets were assessed through their own process, with progress reported weekly.",
+          problem:
+            "The domestic assessment platform was not yet available to all international markets. Applying the same implementation approach across every region was therefore not immediately feasible.",
+          approach: "Continue with structured questionnaires for international assessments, with a unified digital platform as the longer-term direction.",
+          why: "Different markets had different levels of implementation readiness. Questionnaires allowed assessments to proceed without making the entire process dependent on immediate platform availability.",
+          execution: [
+            "Developed and distributed questionnaires.",
+            "Coordinated with regional stakeholders and consolidated scoring results.",
+            "Communicated progress through recurring departmental presentations.",
+          ],
+          result:
+            "International assessments could proceed, and relevant teams stayed informed of outstanding requirements. The experience reinforced the importance of adapting execution to operational constraints while maintaining the broader business objective.",
         },
       ],
       todo: ["Optional: one example of a role-specific adjustment (within the NDA)."],
@@ -143,16 +152,28 @@ export const NIO_CASE = {
     {
       id: "execution",
       nav: "Execution",
-      kicker: "Execution",
-      title: "Rollout Coordination and Testing",
+      kicker: "Cross-functional Execution",
+      title: "Translating Requirements Into Launch Priorities",
       list: [
-        { title: "Product coordination", text: "Tracked blockers, delivery estimates, and timelines between the brand and engineering teams, and followed scoring submissions across the three brands." },
-        { title: "Pre-launch testing", text: "Led user acceptance testing with 14 brand experts, covering invitations, score submission, and result records. Logged issues and followed each one through its fix and regression test." },
-        { title: "Assessment Operations", text: "Supported the quarterly assessments by preparing questionnaires, helping with photo reviews, and consolidating scores." },
-        { title: "Overseas reporting", text: "Analyzed the questionnaire responses, organized the results, and prepared the weekly progress presentations." },
+        {
+          title: "Twice-weekly product reviews",
+          text: "I participated in reviews involving brand management, design, and engineering. They helped clarify outstanding requirements, identify functional issues, and evaluate implementation constraints against the planned delivery timeline.",
+        },
+        {
+          title: "User acceptance testing",
+          text: "Ahead of the planned rollout, I coordinated testing with 14 brand experts. It focused on essential assessment workflows, including invitation access, score submission, and evaluation result handling.",
+        },
+        {
+          title: "Issue resolution",
+          text: "I collected feedback, organized identified issues, and worked directly with engineers to follow up on fixes and regression testing.",
+        },
+        {
+          title: "Why testing mattered",
+          text: "A technically functional platform was not necessarily ready for operational use. It needed to work within the existing practices of its evaluators while ensuring that essential information could be submitted and recorded correctly.",
+        },
         {
           title: "Brand Proto (secondary)",
-          text: "Organized brand assets and guidelines from the third-party platform and joined UX discussions about the internal system planned to replace it.",
+          text: "Brand Proto was an existing third-party platform used to manage brand resources. NIO planned to transition toward an internally developed solution. I supported content audits, asset categorization, information architecture, and user workflow mapping, and assisted the design team with selected interface elements.",
         },
       ],
       todo: ["Did the launch go ahead on the planned date? Any feedback from the first assessment round you can share?"],
@@ -161,15 +182,16 @@ export const NIO_CASE = {
       id: "outcomes",
       nav: "Outcomes",
       kicker: "Outcomes",
-      title: "Deliverables and Impact",
+      title: "What Was Delivered and What I Learned",
+      text: ["I don't have measured results to share for the rollout. Platform screens and further details are confidential."],
       list: [
-        { title: "ABOVE questionnaires", text: "Configured for three evaluator groups. The intended benefit is less manual preparation and more consistent scoring across stores in China." },
-        { title: "Launch readiness", text: "Testing completed with 14 brand experts, and a last-minute issue fixed and retested before launch." },
-        { title: "Overseas assessments", text: "Questionnaires, organized results, and weekly reports for markets outside China." },
-        { title: "Brand Proto support", text: "Content maps, user-flow documentation, and small icons for the design team." },
+        { title: "Assessment requirements", text: "Supported the alignment of questionnaire configurations across evaluator groups." },
+        { title: "Pre-launch testing", text: "Coordinated testing with 14 brand experts, consolidated their feedback into actionable product issues, and supported the assessment of launch readiness." },
+        { title: "International assessments", text: "Supported assessment operations through questionnaires, consolidated scoring results, and recurring progress updates." },
+        { title: "Brand resources", text: "Helped organize brand resources for a future internal platform." },
       ],
-      note: "I don't have measured results to share for the rollout. Platform screens and further details are confidential.",
-      todo: ["Outcome you can share (adoption, feedback, what changed for the brand team) and what you learned. No numbers unless you have them."],
+      note: "This experience taught me that product ownership is not simply about defining features or monitoring development. It requires understanding why different stakeholders have different priorities, identifying which requirements are essential, and supporting decisions that keep the product aligned with its business objectives.",
+      todo: ["Outcome you can share (adoption, feedback, what changed for the brand team). No numbers unless you have them."],
     },
   ] as NioSection[],
 };

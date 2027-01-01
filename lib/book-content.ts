@@ -23,15 +23,33 @@ import {
   veganStory,
 } from "@/lib/book-stories";
 
-// The book lists NIO by the role this case is about; the classic site (lib/content.ts, frozen) keeps its own wording.
-const bookExperience = experience.map((x) => (x.org.startsWith("NIO") ? { ...x, role: "Product Management Intern" } : x));
+// The book's own titles and descriptions (Esme, 2027-01-01); the classic site (lib/content.ts, frozen) keeps its wording.
+const BOOK_ROLES: Record<string, { role: string; text: string }> = {
+  NIO: {
+    role: "Product Management Intern",
+    text: "Supported the development and rollout of ABOVE, an internal brand assessment platform across three NIO brands. Coordinated cross-functional product reviews, led pre-launch testing with 14 brand experts, and supported international assessment operations and product requirements alignment.",
+  },
+  "Posse.io": {
+    role: "Product Management Intern",
+    text: "Contributed to the development of two digital products, a local magazine platform and a premium tequila brand website. Conducted customer discovery, translated research into product requirements, developed interactive prototypes, and evaluated implementation feasibility with engineers.",
+  },
+  "End of an Era": {
+    role: "Product Development Intern",
+    text: "Translated more than 20 interconnected estate settlement tasks into structured product requirements. Refined workflows for Planner and Non-Planner users through weekly collaboration with the founder and engineering team.",
+  },
+  "Runchina Company": {
+    role: "Product Assistant",
+    text: "Supported product development for Mathzoos by translating feature requirements into structured workflows and clarifying implementation dependencies. Maintained product content for marathon event websites across multiple U.S. cities.",
+  },
+};
+const bookExperience = experience.map((x) => ({ ...x, role: BOOK_ROLES[x.org]?.role ?? x.role, text: BOOK_ROLES[x.org]?.text }));
 
 
 export const bookOwner = {
   name: "Esme Wang",
   role: "Product Manager",
   tagline: "Product Thinking, Made Tangible.",
-  intro: "A pop-up book of the products I've worked on, and the decisions behind them.",
+  intro: "A collection of products I've worked on, the problems behind them, and the decisions that shaped their development.",
   school: "Cognitive Science · Human-Computer Interaction, UC San Diego",
 };
 
@@ -148,9 +166,9 @@ export type Milestone = {
 export const CASE_ORDER = [
   { title: "Problem", text: "The business or user problem, and who had it." },
   { title: "Insights", text: "What I learned: the research, the constraints, and what the problem really was." },
-  { title: "Decisions", text: "What I decided or helped decide, why, and what it cost." },
+  { title: "Decisions", text: "What I decided or helped decide, why, and the trade-offs." },
   { title: "Execution", text: "How the work got done, and who I worked with." },
-  { title: "Outcomes", text: "What was delivered, and what's still open." },
+  { title: "Outcomes", text: "What was delivered or validated, and what still needs testing." },
   { title: "Design evidence", text: "The screens and artifacts that show the work." },
 ];
 
@@ -211,9 +229,9 @@ const hubPanels: Panel[] = [
         photo: { src: "/images/book/esme-portrait.jpg", alt: "Esme Wang at dusk on a palm-lined street" },
         greeting: "Hi, I'm Esme! 👋",
         paragraphs: [
-          "I'm a Cognitive Science student at UC San Diego, working toward a career in product management.",
-          "I care about products that make people think less, wait less, and guess less. I usually start by figuring out what someone is actually trying to do, then work on making the information clear and the first experience intuitive.",
-          "In my internships I've worked between brand, engineering, and design teams, and I like that part of the job: getting people on the same page and keeping the work moving. I'm curious, I ask a lot of questions, and I enjoy working with people from different backgrounds.",
+          "I'm a Cognitive Science student at UC San Diego with experience in product management, user research, and product development.",
+          "My interest in product management grew from working across design, research, and engineering. These experiences taught me that building a successful product requires more than creating a good interface. It requires understanding the problem, identifying what matters most to users and the business, and making decisions within real constraints.",
+          "I enjoy breaking down complex problems, challenging initial assumptions, and turning research into practical product requirements. I am particularly interested in AI products and how emerging technologies can address meaningful user needs.",
         ],
         signoff: "Always happy to meet new people. 😊",
         focus: ["Product Management", "Product Thinking", "Human-Computer Interaction"],
@@ -244,7 +262,7 @@ const hubPanels: Panel[] = [
     blocks: [
       {
         kind: "text",
-        text: "Every case follows the same order, so you can compare how I worked across very different products. The problem and the decisions come first; the screens come last.",
+        text: "Each case study explains the product context, the problem I worked on, the reasoning behind key decisions, and how those decisions were translated into product requirements or implementation. I also distinguish between validated outcomes and opportunities that require further testing.",
       },
       { kind: "list", items: CASE_ORDER },
     ],
@@ -256,7 +274,7 @@ const hubPanels: Panel[] = [
     blocks: [
       {
         kind: "list",
-        items: bookExperience.map((x) => ({ title: x.org, text: x.role, meta: x.when })),
+        items: bookExperience.map((x) => ({ title: `${x.org} | ${x.role}`, text: x.text, meta: x.when })),
       },
       {
         kind: "links",
@@ -318,7 +336,7 @@ const nioHero: Hero = {
 const eoeHero: Hero = {
   frame: "cover",
   media: { src: "/images/eoe/page-hero-v3.jpg", alt: "End of an Era: the estate-settlement workflow on a laptop and a phone" },
-  line: "A legal-tech platform that guides executors through settling an estate. I defined requirements and workflows for the six steps that secure and inventory assets, covering estates with and without a plan.",
+  line: "A digital platform that guides executors through settling an estate. I worked on differentiating workflows for Planner and Non-Planner users, and on how information is collected, inherited, confirmed, and updated.",
   facts: [
     { label: "Role", value: "Product Development Intern, core member of the design team" },
     { label: "When", value: "Feb – May 2026" },
@@ -347,15 +365,15 @@ export const bookPages: BookPage[] = [
   {
     id: "nio",
     chip: "NIO",
-    title: "NIO · ABOVE Rollout",
+    title: "NIO",
     subtitle: "Internship · Chinese smart EV company · Shanghai",
-    blurb: "An internal platform for tracking brand consistency across NIO's retail network.",
+    blurb: "An internal platform for standardizing brand assessments across NIO's automotive brands and regional operations.",
     scene: "nio-preview",
     accent: "#A8322D",
     panels: [],
     cover: {
       category: "Product Management Intern",
-      description: "Supported the rollout of ABOVE, an internal platform for quarterly brand assessments, from stakeholder alignment to pre-launch testing.",
+      description: "An internal brand assessment platform supporting NIO's three automotive brands across domestic and international markets.",
     },
     hero: nioHero,
     story: nioStory,
@@ -371,18 +389,18 @@ export const bookPages: BookPage[] = [
     chip: "End of an Era",
     title: "End of an Era",
     subtitle: "Internship · Legal-tech platform · San Diego",
-    blurb: "A guided platform that helps estate executors organize assets, manage obligations, and settle an estate.",
+    blurb: "A legal-tech platform that guides executors through complex estate settlement workflows.",
     scene: "eoe-preview",
     accent: "#E07A5F",
     panels: [],
     cover: {
       category: "Product Development Intern",
-      description: "Defined requirements and workflows that help estate executors locate documents, record assets, and track debts.",
+      description: "A San Diego-based legal-tech product that guides executors through estate settlement.",
     },
     hero: eoeHero,
     story: eoeStory,
     summary: {
-      title: "End of an Era",
+      title: "Simplifying Estate Settlement Workflows",
       role: "End of an Era · Product Development Intern · Feb – May 2026",
       text: "A legal-tech platform that guides executors through settling an estate.",
       links: [{ label: "Classic case study", href: "/work/end-of-an-era" }],
@@ -391,41 +409,43 @@ export const bookPages: BookPage[] = [
   {
     id: "tequila",
     chip: "Tequila Website",
-    title: "Leucadia 1875 Tequila",
+    title: "Tequila Website",
     subtitle: "Internship · Leucadia 1875 tequila brand website",
-    blurb: "A responsive e-commerce website for an organic tequila brand with three distinct expressions.",
+    blurb: "A luxury e-commerce website concept for Leucadia 1875's three tequila expressions.",
     scene: "tequila-cover",
     accent: "#8C7A55",
     panels: [],
     cover: {
-      category: "Visual & web design · Posse.io",
-      description: "Designed the desktop and mobile online store for Leucadia 1875, with a separate visual identity for each of its three tequilas.",
+      category: "Product Management Intern · Posse.io",
+      description: "A premium e-commerce website concept for Leucadia 1875 and its three tequila expressions.",
     },
     hero: tequilaHero,
     story: tequilaStory,
     summary: {
+      title: "Building a Consistent Luxury Shopping Experience",
       role: "Posse.io",
-      text: "A responsive e-commerce website for Leucadia 1875, an organic tequila brand, designed at Posse.io for desktop and mobile.",
+      text: "A premium e-commerce website concept for Leucadia 1875 and its three tequila expressions.",
       links: [{ label: "Full case study", href: "/web/leucadia-tequila" }],
     },
   },
   {
     id: "magazine-website",
     chip: "Magazine Website",
-    title: "Leucadia Magazine",
+    title: "Magazine Website",
     subtitle: "Internship · Leucadia Magazine · Local magazine platform",
-    blurb: "A website redesign that makes local stories easier to explore and business submissions easier to manage.",
+    blurb: "A local publication platform connecting readers with stories and businesses with editorial opportunities.",
     scene: "magazine-cover",
     accent: "#3F6F8C",
     panels: [],
     cover: {
-      category: "AI Systems Intern · Posse.io",
-      description: "Redesigned a local magazine's website around browsing stories and added a submission process for local businesses.",
+      category: "Product Management Intern · Posse.io",
+      description: "A local publication platform connecting readers with editorial content and businesses with opportunities to be featured.",
     },
     hero: magazineHero,
     story: magazineStory,
     summary: {
-      role: "AI Systems Intern · Posse.io",
+      title: "Connecting Local Businesses With Local Readers",
+      role: "Product Management Intern · Posse.io",
       when: "May – Jun 2026",
       text: "A website redesign with four content sections and a browsable archive for readers, and a guided three-step submission flow for local businesses.",
       links: [{ label: "Full case study", href: "/work/leucadia-magazine" }],
@@ -438,17 +458,18 @@ export const bookPages: BookPage[] = [
     chip: "AI Trip Planning",
     title: "AI Trip Planning",
     subtitle: "Personal project · Tesla-inspired in-car trip planning",
-    blurb: "An AI-powered trip planner that turns natural-language requests into multi-stop routes for drivers.",
+    blurb: "An AI-powered automotive trip planner that generates personalized, multi-stop itineraries.",
     scene: "trip-cover",
     accent: "#6E8A9E",
     panels: [],
     cover: {
-      category: "Concept · Automotive UX",
-      description: "Turns a driver's natural-language request into an editable multi-stop route across the car display and phone.",
+      category: "Independent AI Product Development",
+      description: "An AI-powered automotive trip planner that creates personalized, multi-stop itineraries through natural language interaction.",
     },
     hero: tripHero,
     story: tripStory,
     summary: {
+      title: "Designing AI That Understands the Trip",
       text: "An AI-assisted trip planner that turns natural-language requests into editable multi-stop routes across a car's display and a phone.",
       links: [{ label: "View website", href: tripPlanningLiveDemo, external: true }],
     },
@@ -458,18 +479,19 @@ export const bookPages: BookPage[] = [
     chip: "Vegan Kitchen",
     title: "Vegan Kitchen",
     subtitle: "Student project · Restaurant ordering app",
-    blurb: "An ordering app that helps customers place orders and restaurant staff manage daily operations.",
+    blurb: "A restaurant ordering and management application designed for customers and staff.",
     scene: "vegan-cover",
     accent: "#7F9467",
     panels: [],
     cover: {
-      category: "UI/UX · Usability testing",
-      description: "An ordering app for a San Diego vegan restaurant, with separate sides for customers and staff. We revised it after usability testing.",
+      category: "Academic Team Project",
+      description: "A mobile ordering and restaurant management product designed for customers and staff.",
     },
     hero: veganHero,
     story: veganStory,
     summary: {
-      role: "UI/UX · usability testing",
+      title: "Designing for Two Different User Workflows",
+      role: "Product research, prototyping, and usability testing",
       text: "An ordering app for a San Diego vegan restaurant, with one workflow for customers and one for staff, refined through usability testing.",
       links: [{ label: "Full case study", href: "/playground/vegan-kitchen" }],
     },
@@ -477,19 +499,20 @@ export const bookPages: BookPage[] = [
   {
     id: "loreal",
     chip: "L'Oréal",
-    title: "L'Oréal Brandstorm 2025",
-    subtitle: "Student competition · Men's beauty product concept",
-    blurb: "A men's beauty concept pairing foundation with cleansing oil to simplify the makeup routine.",
+    title: "L'Oréal",
+    subtitle: "Brandstorm Innovation Challenge · Men's beauty concept",
+    blurb: "A consumer product concept that simplifies the makeup routine for men new to cosmetics.",
     scene: "loreal-cover",
     accent: "#A9705E",
     panels: [],
     cover: {
-      category: "Team of three · Product strategy",
-      description: "A foundation and cleansing oil sold as a set, designed for men who are new to makeup.",
+      category: "Consumer Product Research and Concept Development",
+      description: "A consumer product concept that simplifies the makeup routine for men new to cosmetics.",
     },
     hero: lorealHero,
     story: lorealStory,
     summary: {
+      title: "Making Men's Makeup More Accessible",
       role: "Team of three",
       text: "A men's complexion-care concept for L'Oréal Brandstorm 2025: research, product strategy, and packaging for a foundation and cleansing-oil set.",
       links: [
@@ -502,18 +525,19 @@ export const bookPages: BookPage[] = [
     id: "ocean-dive",
     chip: "Ocean Dive",
     title: "Ocean Dive",
-    subtitle: "Personal project · Ocean quiz game for groups",
-    blurb: "A multiplayer ocean quiz game where teams compete to guide their submarines deeper.",
+    subtitle: "Personal academic project · Ocean quiz for groups",
+    blurb: "An interactive multiplayer ocean knowledge quiz designed for shared learning.",
     scene: "ocean-cover",
     accent: "#3E7FA0",
     panels: [],
     cover: {
-      category: "Web game · Pixel art",
-      description: "Teams answer ocean questions to send their submarines deeper. Faster correct answers earn more depth.",
+      category: "Independent Product Development",
+      description: "An interactive ocean knowledge quiz designed for shared learning.",
     },
     hero: oceanHero,
     story: oceanStory,
     summary: {
+      title: "Turning Ocean Knowledge Into an Interactive Experience",
       text: "A multiplayer ocean quiz where teams answer questions to guide their submarines deeper.",
       links: [{ label: "View website", href: "https://bubbledive-sage.vercel.app/", external: true }],
     },
@@ -523,17 +547,18 @@ export const bookPages: BookPage[] = [
     chip: "Mahjong Together",
     title: "Mahjong Together",
     subtitle: "Student project · Mahjong learning & online play",
-    blurb: "A guided Mahjong learning experience that helps beginners learn the rules and join a game.",
+    blurb: "A social learning platform that helps Mahjong beginners progress from observation to active participation.",
     scene: "mahjong-cover",
     accent: "#4F7A5A",
     panels: [],
     cover: {
-      category: "Team of four · Research & prototyping",
-      description: "A web app where Mahjong beginners can learn the rules, watch a game, and ask questions before they play.",
+      category: "Research, Prototype Design and User Testing",
+      description: "A social learning platform helping Mahjong beginners move from observation to active participation.",
     },
     hero: mahjongHero,
     story: mahjongStory,
     summary: {
+      title: "From Teaching Rules to Enabling Participation",
       role: "Team of four",
       when: "Fall 2026",
       text: "From an AI Mahjong Coach to Mahjong Together: a guided way for newcomers to learn the rules, watch a game, ask questions, and play.",

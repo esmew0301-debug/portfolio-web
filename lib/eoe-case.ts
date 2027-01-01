@@ -12,10 +12,10 @@ import type { Media, Milestone } from "@/lib/book-content";
 
 const E = "/images/eoe";
 const P = "Planner";
-const N = "No Planner";
+const N = "Non-Planner";
 const shot = (name: string, tag: string, caption: string): Media => ({ src: `${E}/${name}.webp`, alt: `${tag}: ${caption}`, caption, tag });
 
-/** Every screen, step by step, Planner and No Planner side by side where both exist. Captions say what the screen shows. */
+/** Every screen, step by step, Planner and Non-Planner side by side where both exist. Captions say what the screen shows. */
 const GALLERY: { n: string; title: string; items: Media[] }[] = [
   {
     n: "Overview",
@@ -28,7 +28,7 @@ const GALLERY: { n: string; title: string; items: Media[] }[] = [
   },
   {
     n: "Step 10",
-    title: "Identify financial accounts",
+    title: "Find All Real Accounts",
     items: [
       shot("find-noplanner-1", N, "The checklist: eight document tasks, 0 of 8 done"),
       shot("find-noplanner-2", N, "Find the Will & Codicils: an empty upload step"),
@@ -43,7 +43,7 @@ const GALLERY: { n: string; title: string; items: Media[] }[] = [
   },
   {
     n: "Step 11",
-    title: "Record and verify account balances",
+    title: "Track Important Accounts",
     items: [
       shot("tia-noplanner-1", N, "No accounts or income sources yet; categories to start from"),
       shot("tia-noplanner-2", N, "Add Account, with a Confirm Balance action"),
@@ -65,7 +65,7 @@ const GALLERY: { n: string; title: string; items: Media[] }[] = [
   },
   {
     n: "Step 12",
-    title: "Identify debts and creditors",
+    title: "Identify Liabilities and Creditors",
     items: [
       shot("liab-noplanner-1", N, "The debts checklist: eight tasks, 0 of 8 done"),
       shot("liab-noplanner-2", N, "Pull Credit Reports: nothing uploaded"),
@@ -88,7 +88,7 @@ const GALLERY: { n: string; title: string; items: Media[] }[] = [
   },
   {
     n: "Step 13",
-    title: "Inventory property and vehicles",
+    title: "Inventory Real Estate and Vehicles",
     items: [
       shot("realestate-noplanner-1", N, "No properties or vehicles yet; categories to start from"),
       shot("realestate-noplanner-2", N, "Add Primary Residence: ownership, mortgage, property tax, transfer readiness"),
@@ -100,7 +100,7 @@ const GALLERY: { n: string; title: string; items: Media[] }[] = [
   },
   {
     n: "Step 14",
-    title: "Inventory personal and digital assets",
+    title: "Personal and Digital Property",
     items: [
       shot("personal-noplanner-1", N, "No belongings or digital assets yet; categories to start from"),
       shot("personal-noplanner-2", N, "Add Jewelry and Watches: value, recipient, appraisal, distribution status"),
@@ -109,7 +109,7 @@ const GALLERY: { n: string; title: string; items: Media[] }[] = [
   },
   {
     n: "Step 15",
-    title: "Track business interests and valuations",
+    title: "Business Interests and Appraisals",
     items: [shot("business-noplanner-2", N, "Which assets need a professional valuation, tracked to a confirmed value")],
   },
 ];
@@ -133,19 +133,23 @@ export const eoeStory: Milestone[] = [
   {
     id: "problem",
     nav: "Problem",
-    kicker: "Problem & Context",
-    title: "The Complexity of Estate Settlement",
+    kicker: "Understanding the Product Problem",
+    title: "Estate Settlement Is Not a Linear Checklist",
     blocks: [
       {
         kind: "text",
-        text: "An executor has to inventory everything a person owned and owed, pay the debts, and file the taxes, often under legal deadlines and without legal or financial training. End of an Era organizes this work into more than 20 connected tasks, many of which can’t start until another provides a document or a decision.",
+        text: "Settling an estate requires identifying financial accounts, managing liabilities, collecting documents, recording assets, and coordinating their eventual distribution. These responsibilities are interconnected and often unfamiliar to the individuals carrying them out.",
+      },
+      {
+        kind: "text",
+        text: "An executor may need to locate financial records before confirming account balances, identify assets before arranging appraisals, and collect documents before completing other settlement tasks. Users must understand not only what needs to be completed, but also which information is required and what should happen when that information is unavailable.",
       },
       {
         kind: "list",
         items: [
-          { title: "Who it’s for", text: "Executors settling a loved one’s estate, usually for the first time." },
-          { title: "My Scope", text: "Requirements and workflows for Secure & Inventory Assets, steps 10 to 15, about one-third of the product. This stage covers estate documents, accounts, debts, property, belongings, and business interests." },
-          { title: "The Product Challenge", text: "Some estates come with a completed plan (Planner). Others have no records at all (No Planner). The same six steps had to support both." },
+          { title: "Product objective", text: "Reduce this uncertainty while preserving the integrity of the settlement process." },
+          { title: "My scope", text: "Six stages within Secure & Inventory Assets, involving more than 20 interconnected tasks." },
+          { title: "Central challenge", text: "Support users with different levels of preparation without creating unnecessary complexity." },
         ],
       },
       { kind: "media", items: [pick("business-noplanner-1")] },
@@ -155,12 +159,16 @@ export const eoeStory: Milestone[] = [
   {
     id: "mapping",
     nav: "Mind Map",
-    kicker: "Mind Map & User Flows",
-    title: "Mapping Requirements and Task Dependencies",
+    kicker: "Requirements Definition",
+    title: "Mapping Business Rules and Functional Dependencies",
     blocks: [
       {
         kind: "text",
-        text: "Estate settlement was new to me, so I mapped the stage before writing requirements. The map lists six asset categories, the legal documents an executor has to locate, and the information each account must record. From there, I worked out which tasks depend on others and drew the user flows for Planner and No Planner estates.",
+        text: "Before designing individual workflows, I mapped more than 20 settlement tasks to understand their relationships and information requirements. The mind map identified asset categories, supporting documents, required data fields, and dependencies across different stages.",
+      },
+      {
+        kind: "text",
+        text: "This helped establish a clearer foundation for product requirements and made it easier to discuss workflow decisions with the founder and engineers.",
       },
       {
         kind: "media",
@@ -168,28 +176,28 @@ export const eoeStory: Milestone[] = [
           {
             src: `${E}/mindmap.webp`,
             alt: "Mind map of the Secure & Inventory stage: six asset categories, the legal documents to locate, and the fields each account must record",
-            caption: "Mind map of the Secure & Inventory stage. Enlarge to read it.",
+            caption: "Mapping settlement requirements and functional dependencies before defining individual product workflows.",
           },
         ],
       },
-      { kind: "todo", text: "The user-flow diagrams themselves aren’t in the repo. Add an export of one or two (for example the Planner and No Planner flow for step 11) if you can share them." },
+      { kind: "todo", text: "The user-flow diagrams themselves aren’t in the repo. Add an export of one or two (for example the Planner and Non-Planner flow for step 11) if you can share them." },
     ],
   },
   {
     id: "planner",
     nav: "Planner",
-    kicker: "The Planner Path",
-    title: "Reviewing Existing Records",
+    kicker: "Starting Point 1: Planner",
+    title: "Reviewing Information That Already Exists",
     blocks: [
       {
         kind: "text",
-        text: "When the deceased completed a plan, documents, accounts, debts, and property are already in the platform. The executor confirms that each record was accurate on the date of death, updates what has changed, and adds anything missing.",
+        text: "Planner users had access to information collected during the deceased person’s previous estate planning process, including recorded assets and supporting documents. The workflow prioritizes reviewing, confirming, and updating existing records.",
       },
       {
         kind: "list",
         items: [
           { title: "Imported records", text: "Accounts, properties, and vehicles show their current status and any actions still needed." },
-          { title: "Planning documents", text: "Files from planning are already attached and labeled. A newer version is added next to the original instead of replacing it." },
+          { title: "Planning documents", text: "Files from planning are already attached. A newer version is added next to the original instead of replacing it." },
           { title: "Review/Edit", text: "In the overview, steps with imported records are marked “files from planning” and open for review." },
         ],
       },
@@ -198,20 +206,20 @@ export const eoeStory: Milestone[] = [
   },
   {
     id: "nonplanner",
-    nav: "No Planner",
-    kicker: "The No Planner Path",
-    title: "Building the Inventory from Scratch",
+    nav: "Non-Planner",
+    kicker: "Starting Point 2: Non-Planner",
+    title: "Making Missing Requirements Visible",
     blocks: [
       {
         kind: "text",
-        text: "Without a plan, the executor has to find out which documents, accounts, and debts exist before recording them. The workflow therefore names what to look for at each step.",
+        text: "Non-Planner users begin without previously established records, and may not know which documents or information are missing. The workflow guides them through identifying assets, collecting documents, and completing required information step by step.",
       },
       {
         kind: "list",
         items: [
-          { title: "Document checklist", text: "Eight tasks, each with its own upload and a Mark as Complete action. Progress starts at 0 of 8." },
+          { title: "Incomplete requirements", text: "A checklist of eight document tasks shows what has been completed and what remains outstanding." },
           { title: "Guided empty states", text: "Before anything is recorded, category cards such as accounts, investments, and retirement suggest where to begin." },
-          { title: "Time estimates", text: "In the overview, each step shows a Start button and an estimated time." },
+          { title: "Next action", text: "The objective is to help users understand the next required action without relying on extensive prior knowledge of estate settlement." },
         ],
       },
       { kind: "media", items: [pick("find-noplanner-1"), pick("tia-noplanner-1")] },
@@ -220,54 +228,58 @@ export const eoeStory: Milestone[] = [
   {
     id: "decisions",
     nav: "Decisions",
-    kicker: "Decisions",
-    title: "One Workflow for Both Paths",
+    kicker: "Key Product Decisions",
+    title: "One Product, Two Starting Points",
     blocks: [
       {
         kind: "compare",
         columns: [
-          { label: P, title: "An estate plan exists", text: "Review and update recorded information." },
-          { label: N, title: "No plan exists", text: "Complete each required task from scratch." },
+          { label: P, title: "Begins with available records", text: "Review, confirm, and update existing information." },
+          { label: N, title: "Begins without records", text: "Identify assets, collect documents, and complete required information." },
         ],
         rows: [
-          { label: "Needs most", a: "To confirm records without entering them again", b: "To know what to look for and in what order" },
-          { label: "Main risk", a: "A record that was no longer accurate on the date of death", b: "An account, debt, or document that is never found" },
-          { label: "Documents", a: "Uploaded during planning and labeled", b: "Eight document tasks, each with its own upload" },
+          { label: "Needs most", a: "To confirm records without entering them again", b: "To know what is required and what remains outstanding" },
+          { label: "Risk of one identical workflow", a: "Repeating work that was already completed", b: "Not receiving sufficient guidance" },
+          { label: "Documents", a: "Carried forward from planning", b: "Collected through eight document tasks" },
           { label: "Overview", a: "Review/Edit, “files from planning”", b: "Start, with an estimated time" },
         ],
-        shared: "Shared by both: the order of steps 10–15, the task dependencies, the fields in each record, and the design system.",
+        shared: "Shared by both: the underlying settlement workflow and the requirements that follow it.",
       },
       {
         kind: "pm",
-        problem: "An executor with organized records shouldn’t have to enter them again. An executor with none needs detailed guidance.",
-        approach: "Executors with an existing estate plan can review and update previously recorded information, while those without a plan are guided through the required tasks from scratch. Both paths share the same underlying workflow, avoiding unnecessary duplication while accommodating different levels of preparation.",
-        why: "The tasks and legal dependencies are the same with or without a plan. Only the starting information differs. Because an account entered by hand has the same fields as an imported one, later stages can handle both in the same way.",
+        problem: "The platform needed to support two user groups with fundamentally different levels of preparation. Prepared users could be required to repeat work, while unprepared users might not receive sufficient guidance.",
+        approach: "Differentiate the information collection process according to the user’s starting point while maintaining a consistent underlying settlement workflow.",
+        why: "The distinction is not simply a difference in interface design. It reflects the different information available to each user and determines which activities are necessary in the settlement process.",
         execution: [
-          "Traced each task in steps 10–15 for both paths.",
-          "Defined what the executor sees first, what they need to do, and when each step is complete.",
-          "Specified one set of fields for each type of record.",
+          "Worked on differentiating the workflows for Planner and Non-Planner users.",
+          "Identified functional dependencies across the six stages.",
+          "Defined how information should be collected, inherited, confirmed, and updated.",
         ],
-        result: "Requirements and flows for all six steps, covering both paths. The design is intended to reduce duplicate entry; that benefit hasn’t been measured.",
+        result: "Structured requirements for both starting points. The approach is designed to reduce duplication for prepared users and give others more structured guidance. These benefits have not been measured.",
+      },
+      {
+        kind: "text",
+        text: "The trade-off is additional product complexity, because separate workflow states have to be maintained. However, forcing both user groups through identical data-entry requirements would transfer that complexity to the users. The product preserves differences where they serve a functional purpose while maintaining common downstream requirements.",
       },
       {
         kind: "decision",
-        title: "Protecting confirmed balances",
-        decision: "Once an account’s date-of-death balance is confirmed, it stays locked unless the executor deliberately edits and reconfirms it.",
-        why: "Later valuation and settlement steps use this figure, so an accidental edit would carry through to them.",
+        title: "Protect confirmed financial information",
+        decision: "Distinguish between unconfirmed and confirmed date-of-death balances. Once a value is confirmed, subsequent changes require another confirmation.",
+        why: "The balance is an important record in the settlement process. This protects it from unintended changes while preserving a way to correct it when necessary.",
         media: [pick("tia-planner-3")],
       },
       {
         kind: "decision",
-        title: "Carrying financial records forward",
-        decision: "Credit reports and supporting documents from planning are attached automatically, and missing files stay listed.",
-        why: "A missing credit report or loan statement is easy to overlook, and later steps depend on it.",
+        title: "Reuse information that already exists",
+        decision: "Carry financial records, asset details, and relevant documents forward from planning, and define when they can be reviewed, updated, or supplemented.",
+        why: "Planner users should not have to enter the same information again.",
         media: [pick("liab-planner-2")],
       },
       {
         kind: "decision",
-        title: "Tracking personal assets",
-        decision: "Each item records its estimated value, intended recipient, appraisal status, and distribution progress.",
-        why: "Recording recipients and appraisal needs during the inventory means they don’t have to be worked out at distribution.",
+        title: "Track assets throughout the settlement process",
+        decision: "Structure each asset record to include appraisal information, intended recipients, settlement status, and distribution progress.",
+        why: "An asset record may involve more than its description and financial value. The product needs to maintain relevant information beyond the initial entry.",
         media: [pick("personal-noplanner-3")],
       },
       { kind: "todo", text: "Which of these decisions were yours, and which were made with the founder or the team; alternatives considered. The evidence behind the two-group split (interviews, founder input), if any." },
@@ -277,19 +289,19 @@ export const eoeStory: Milestone[] = [
     id: "collaboration",
     nav: "Collaboration",
     kicker: "Working With Engineering and the Founder",
-    title: "Translating Requirements into Product Workflows",
+    title: "Using Prototypes to Clarify Requirements",
     blocks: [
       {
         kind: "text",
-        text: "As a core member of the design team, I worked with the engineers and the founder to turn product requirements into workflows.",
+        text: "As a core member of the design team, I refined product requirements through weekly reviews with the founder and engineering team.",
       },
       {
         kind: "list",
         items: [
-          { title: "Requirements", text: "Gathered requirements from the founder and clarified them with engineering before defining each step." },
-          { title: "Engineering", text: "Worked through task dependencies and implementation questions with the engineers." },
-          { title: "Weekly reviews", text: "Presented progress to the founder and engineers each week, then revised the Figma prototypes to resolve workflow issues." },
-          { title: "Documentation", text: "Produced the mind maps, user flows, and step-by-step definitions of both paths." },
+          { title: "Workflow logic", text: "Interactive prototypes served as a way to communicate workflow logic and clarify functional dependencies." },
+          { title: "Implementation", text: "We used them to evaluate how requirements could be implemented." },
+          { title: "Scope", text: "These discussions helped determine which product behaviors were necessary to support the settlement process and which interactions could be simplified." },
+          { title: "My contribution", text: "I translated business requirements into usable workflows while maintaining alignment with implementation constraints." },
         ],
       },
       { kind: "todo", text: "One example of something that changed after a weekly review with the founder or the engineers." },
@@ -299,29 +311,34 @@ export const eoeStory: Milestone[] = [
     id: "execution",
     nav: "Outcomes",
     kicker: "Execution & Outcomes",
-    title: "Supporting Two Estate-Settlement Scenarios",
+    title: "Translating Requirements Into Six Product Stages",
     blocks: [
       {
         kind: "list",
         items: [
-          { title: "Step 10 · Identify financial accounts", text: "Locate the will, trust papers, and other key documents through an eight-task checklist. In a Planner estate, planning files are already attached." },
-          { title: "Step 11 · Record and verify account balances", text: "Record accounts and income sources and confirm each date-of-death balance. Planner accounts are imported; No Planner executors choose from account categories." },
-          { title: "Step 12 · Identify debts and creditors", text: "Use credit reports, loan records, and medical bills to list what the estate owes. Planner debts are imported; No Planner executors complete eight tasks." },
-          { title: "Step 13 · Inventory property and vehicles", text: "Record each property and vehicle with its loan, insurance, and transfer status. Planner records are imported with status tags; No Planner records are added individually." },
-          { title: "Step 14 · Inventory personal and digital assets", text: "Catalog belongings and digital assets, with an appraisal status and recipient for each." },
-          { title: "Step 15 · Track business interests and valuations", text: "Identify assets that need a professional valuation and track each one until its value is confirmed." },
+          { title: "Step 10 · Find All Real Accounts", text: "Define the document collection requirements and distinguish between previously available records and documents that still need to be located." },
+          { title: "Step 11 · Track Important Accounts", text: "Capture financial accounts and relevant income information while defining how account balances are reviewed and confirmed." },
+          { title: "Step 12 · Identify Liabilities and Creditors", text: "Organize outstanding liabilities, credit reports, mortgages, and other financial obligations, including information carried forward from estate planning." },
+          { title: "Step 13 · Inventory Real Estate and Vehicles", text: "Establish structured records for property and vehicles, including their availability, supporting information, and settlement status." },
+          { title: "Step 14 · Personal and Digital Property", text: "Define information requirements for personal belongings and digital assets, including valuation, recipients, and distribution status." },
+          { title: "Step 15 · Business Interests and Appraisals", text: "Identify assets requiring appraisal and support the transition from preliminary asset information to confirmed valuation records." },
         ],
       },
-      { kind: "subhead", text: "Deliverables" },
+      { kind: "subhead", text: "Outcomes" },
       {
         kind: "list",
         items: [
-          { title: "Requirements and flows", text: "Product requirements, task dependencies, and user flows for steps 10–15." },
-          { title: "Planner and No Planner", text: "Definitions of how each step works with and without an estate plan." },
-          { title: `${EOE_SCREEN_COUNT} designed screens`, text: "This count includes the empty, in-progress, and completed states of a screen. All use one design system." },
+          { title: "Requirements and workflows", text: "Structured requirements and interactive workflows covering six settlement stages and more than 20 interconnected tasks." },
+          { title: "Product approach", text: "Differentiated Planner and Non-Planner experiences, defined how existing information could be reused, and established clearer workflows for collecting and managing estate records." },
+          { title: "Supporting screens", text: `${EOE_SCREEN_COUNT} screens, including the empty, in-progress, and completed states of the same page.` },
         ],
       },
-      { kind: "todo", text: "What shipped and any feedback received (no numbers unless you have them); what you learned." },
+      { kind: "subhead", text: "What I learned" },
+      {
+        kind: "text",
+        text: "This project taught me to approach complex products as systems of relationships rather than collections of screens. A seemingly small interface decision can affect information integrity, downstream requirements, and the user’s ability to complete an entire workflow.",
+      },
+      { kind: "todo", text: "What shipped and any feedback received (no numbers unless you have them)." },
     ],
   },
   {
@@ -330,7 +347,7 @@ export const eoeStory: Milestone[] = [
     kicker: "Gallery",
     title: "Full Product Gallery",
     blocks: [
-      { kind: "text", text: "Screens for steps 10–15 that don’t appear above, grouped by step and labeled Planner or No Planner, followed by the shared components." },
+      { kind: "text", text: "Screens for steps 10–15 that don’t appear above, grouped by step and labeled Planner or Non-Planner, followed by the shared components." },
       ...GALLERY.map((g) => ({ ...g, items: g.items.filter((m) => !USED.has(m.src.slice(E.length + 1, -5))) }))
         .filter((g) => g.items.length)
         .map((g) => ({ kind: "gallery" as const, device: "desktop" as const, title: `${g.n} · ${g.title}`, items: g.items })),
